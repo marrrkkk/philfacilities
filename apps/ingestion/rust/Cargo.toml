@@ -1,0 +1,3 @@
+[workspace]
+members = ["philfacilities-native"]
+resolver = "2"

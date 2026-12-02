@@ -207,12 +207,12 @@ jobs:
         run: pnpm build
 
       - name: Install Playwright Chromium
-        run: pnpm --filter @philfacilities/web exec playwright install --with-deps chromium
+        run: pnpm --filter @philfacilities/website exec playwright install --with-deps chromium
 
       - name: Start API and web server
         run: |
           PHILFACILITIES_RATE_LIMIT_PER_MINUTE=100000 uv run uvicorn philfacilities_api.main:app --host 127.0.0.1 --port 8010 > /tmp/philfacilities-api.log 2>&1 &
-          pnpm --filter @philfacilities/web start > /tmp/philfacilities-web.log 2>&1 &
+          pnpm --filter @philfacilities/website start > /tmp/philfacilities-web.log 2>&1 &
           for _ in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:8010/healthz > /dev/null \
               && curl --fail --silent http://127.0.0.1:3000/ > /dev/null; then
@@ -227,14 +227,14 @@ jobs:
           exit 1
 
       - name: Playwright functional and axe checks
-        run: pnpm --filter @philfacilities/web test:e2e
+        run: pnpm --filter @philfacilities/website test:e2e
 
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: apps/web/playwright-report
+          path: apps/website/playwright-report
           if-no-files-found: ignore
 
   # Single required check for branch protection. Any failed or skipped

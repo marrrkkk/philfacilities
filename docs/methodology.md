@@ -3,7 +3,7 @@
 > **Purpose** — Explain how PhilFacilities gathers, checks, links and publishes facility data, and how a reader can trace a published value back to its source.
 > **Audience** — Contributors, reviewers, researchers and anyone checking what a record does and does not mean.
 > **Authoritative sources** — [Ingestion](ingestion.md), [Sources](sources.md), [Data policy](data-policy.md), [Data model](data-model.md), [Adding a source](adding-a-source.md), [Data dictionary](data-dictionary.md). Where this guide disagrees with those documents or the code, they win.
-> **Public page** — `/facilities/methodology`, built from `apps/web/src/app/methodology/page.tsx` and `apps/web/src/lib/methodology.ts`.
+> **Public page** — `/facilities/methodology`, built from `apps/website/src/app/methodology/page.tsx` and `apps/website/src/lib/methodology.ts`.
 
 ## 1. The shape of the method
 
@@ -158,4 +158,4 @@ If a publisher or someone authorized to speak for them says a field should come 
 
 ## 14. Changing the public explanation
 
-Edit `apps/web/src/lib/methodology.ts` for the copy, `apps/web/src/components/methodology/methodology-nav.tsx` for the in-page links, `apps/web/src/app/methodology/page.tsx` for layout and figures, and this guide for the authoritative detail. Update `apps/web/e2e/app.spec.ts` when the navigation or table behaviour changes. Run `pnpm lint`, `pnpm typecheck`, `pnpm build`, the link check and the relevant E2E tests in the same change.
+Edit `apps/website/src/lib/methodology.ts` for the copy, `apps/website/src/components/methodology/methodology-nav.tsx` for the in-page links, `apps/website/src/app/methodology/page.tsx` for layout and figures, and this guide for the authoritative detail. Update `apps/website/e2e/app.spec.ts` when the navigation or table behaviour changes. Run `pnpm lint`, `pnpm typecheck`, `pnpm build`, the link check and the relevant E2E tests in the same change.

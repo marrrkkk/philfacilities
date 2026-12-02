@@ -1,6 +1,6 @@
 # Web app
 
-> **Implementation** — `apps/web/`
+> **Implementation** — `apps/website/`
 > **Stack** — Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui primitives, MapLibre GL JS (facility profiles), Three.js atlas
 > **Data source** — the public API only, through `packages/api-client`
 > **See also** — [Public API](api.md) · [Design system](design-system.md) · [Data dictionary](data-dictionary.md)
@@ -34,18 +34,18 @@ redirects to `/facilities` at the edge.
 | `/status` | Service and ingestion status measured from the API |
 | `/error`, `/not-found`, `/loading` | Shared error, 404, and loading states |
 
-Route files live in `apps/web/src/app/`; reusable components in `apps/web/src/components/`.
+Route files live in `apps/website/src/app/`; reusable components in `apps/website/src/components/`.
 
 ## 2. Rendering and data flow
 
-- Server components fetch from the API in `apps/web/src/lib/api.ts` using `API_BASE_URL`.
+- Server components fetch from the API in `apps/website/src/lib/api.ts` using `API_BASE_URL`.
 - Browser components call the API through the Next.js same-origin proxy at `/facilities/api`, which `next.config.ts` rewrites to `API_BASE_URL`. A LAN client therefore needs only the web port: the API stays on its loopback origin and needs no CORS entry for every LAN address. Set `NEXT_PUBLIC_API_URL` only when the browser should call a separate public API origin; it is inlined at build time and allowed by the CSP.
 - Live facility data uses `cache: "no-store"`. Reference data (administrative units, source register) may use short `revalidate` windows (30–300 seconds). Never cache facility data indefinitely.
 - Live data pages use `export const dynamic = "force-dynamic"` so counts, status, and provenance are not frozen at build time.
 - A 404 from a detail endpoint maps to `notFound()`. Other failures surface an error state; they do not render invented fallback data.
 - The browser map calls `/facilities/api/v1/facilities/map`; server components use the internal API origin.
 - All API types come from `@philfacilities/api-client/schema`. Do not redeclare response shapes by hand.
-- Category, subtype, inclusion, ownership, operator, kind, access, and contact labels come from `GET /v1/taxonomy`, mapped in `apps/web/src/lib/taxonomy.ts`. Do not add a second hardcoded vocabulary.
+- Category, subtype, inclusion, ownership, operator, kind, access, and contact labels come from `GET /v1/taxonomy`, mapped in `apps/website/src/lib/taxonomy.ts`. Do not add a second hardcoded vocabulary.
 
 ```text
 browser → Next.js server component → lib/api.ts → API_BASE_URL → FastAPI /v1
@@ -56,7 +56,7 @@ browser → facility-profile map → MapLibre → OpenStreetMap tiles
 
 ## 3. Directory
 
-`apps/web/src/app/directory/page.tsx` reads every filter from the URL, so results are linkable and reloadable. It sends the same filter vocabulary as the API: query, type, subtype, inclusion class, ownership, ownership type, operator type, facility kind, function, PSGC levels, source, coordinate presence, precision, reference period, and update time.
+`apps/website/src/app/directory/page.tsx` reads every filter from the URL, so results are linkable and reloadable. It sends the same filter vocabulary as the API: query, type, subtype, inclusion class, ownership, ownership type, operator type, facility kind, function, PSGC levels, source, coordinate presence, precision, reference period, and update time.
 
 - The directory has two states. The landing state follows the open-data portal pattern: headline, search, a measured coverage strip, and a "Recently updated" list of compact facility rows. Once a query or filter is submitted, the coverage strip is replaced by a "Browse facilities" heading, a "Showing … of … facilities" count, and the full result list. Coverage figures come from `/v1/statistics` and `/v1/sources`; they are never invented and disappear as soon as a search starts.
 - Filters are always visible in one wash panel: search plus a primary row (category, location, sort) and a "More filters" disclosure holding every other API filter. The disclosure opens automatically when an advanced filter is present in the URL and shows the number of active advanced filters. Applying or resetting filters uses the same in-place request as search: the query is preserved, the URL is updated for reloads, and the button spinner and result skeletons show progress without navigation.
@@ -75,7 +75,7 @@ When adding a filter: add it to the API query builder first with an API test; th
 
 ## 4. Map
 
-`apps/web/src/app/map/page.tsx` renders the client component
+`apps/website/src/app/map/page.tsx` renders the client component
 `components/atlas/facility-atlas.tsx`. The 3D/2D drawing lives in
 `components/atlas/atlas-map.tsx`, `atlas-scene.tsx`, and `atlas-three.ts`;
 satellite imagery is rendered by `components/atlas/satellite-map.tsx`.
@@ -177,7 +177,7 @@ satellite imagery is rendered by `components/atlas/satellite-map.tsx`.
 ### Basemaps
 
 Facility-profile location maps still use MapLibre with `BASEMAP_STYLE` from
-`apps/web/src/lib/map-style.ts`. MapLibre's worker is copied by
+`apps/website/src/lib/map-style.ts`. MapLibre's worker is copied by
 `scripts/copy-maplibre-worker.mjs`; `configureMapLibreWorker()` must run before
 creating a map.
 
@@ -210,12 +210,12 @@ When `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED=true`, the profile also mounts an op
 
 `/api` is the human-readable entry to the public contract. It links to the interactive docs and OpenAPI document, shows the base URL and a copyable curl request, and provides a searchable endpoint catalogue in `components/api-reference.tsx`. The catalogue is a navigation aid: endpoint paths, descriptions, and examples live in `lib/api-endpoints.ts`, while OpenAPI remains the contract. The page keeps the `#examples` and `#openapi` anchors used by the footer and landing page.
 
-`/mcp` is the human-readable entry to the read-only MCP adapter described in [MCP](mcp.md). It shows stdio and Streamable HTTP client configuration, the curated tool list with the API path each tool calls, result-reading rules, and configuration defaults. The tool list on the page is documentation only; `apps/mcp/philfacilities_mcp/tools/` owns the tool surface and the contract test keeps its paths aligned with OpenAPI.
+`/mcp` is the human-readable entry to the read-only MCP adapter described in [MCP](mcp.md). It shows stdio and Streamable HTTP client configuration, the curated tool list with the API path each tool calls, result-reading rules, and configuration defaults. The tool list on the page is documentation only; `packages/mcp/philfacilities_mcp/tools/` owns the tool surface and the contract test keeps its paths aligned with OpenAPI.
 
 ## 7. Styling and components
 
-- Global tokens and base styles: `apps/web/src/app/globals.css`.
-- UI primitives: `apps/web/src/components/ui/`.
+- Global tokens and base styles: `apps/website/src/app/globals.css`.
+- UI primitives: `apps/website/src/components/ui/`.
 - Use `container-page`, `eyebrow`, `rule-label`, and token utilities rather than new hardcoded palettes.
 - Keep square corners (`--radius-*: 0`) and borders/rules instead of drop shadows.
 - The global header is `SiteHeader`; do not replace it with a dashboard sidebar.
@@ -225,7 +225,7 @@ See [Design system](design-system.md) for measured values and the change procedu
 
 ## 8. Security and rendering constraints
 
-- CSP is generated per request in `apps/web/src/proxy.ts` with a fresh nonce; the root layout awaits `connection()` so Next.js can attach it.
+- CSP is generated per request in `apps/website/src/proxy.ts` with a fresh nonce; the root layout awaits `connection()` so Next.js can attach it.
 - Do not add a second CSP header in `next.config.ts`; multiple policies combine and can block nonce-bearing scripts.
 - The policy allows only configured API, tile, and HMR origins; re-check after changing either provider.
 - Security headers (`nosniff`, `DENY` framing, referrer and permissions policies) are in `next.config.ts`.
@@ -243,12 +243,12 @@ The E2E suite asserts the hydration marker (`<html data-hydrated="true">`) befor
 pnpm lint
 pnpm typecheck
 pnpm build
-pnpm --filter @philfacilities/web test:e2e
-pnpm --filter @philfacilities/web capture:responsive
-pnpm --filter @philfacilities/web check:responsive
+pnpm --filter @philfacilities/website test:e2e
+pnpm --filter @philfacilities/website capture:responsive
+pnpm --filter @philfacilities/website check:responsive
 ```
 
-`apps/web/e2e/app.spec.ts` covers search, filters, profiles, map mode switching, satellite tile failure, directory filters on the map, mobile navigation, accessibility (axe), CSP nonce, the same-origin API proxy, the root redirect, keyboard focus, responsive capture, and precision labels. `e2e/atlas.spec.ts` covers the `/map` drill-down, seamless drill transitions without a rendering overlay, marker selection, 3D/2D/satellite modes, cluster division on zoom, reset, and mobile layout. E2E defaults to the real local database; CI overrides fixture names/IDs for its synthetic demo.
+`apps/website/e2e/app.spec.ts` covers search, filters, profiles, map mode switching, satellite tile failure, directory filters on the map, mobile navigation, accessibility (axe), CSP nonce, the same-origin API proxy, the root redirect, keyboard focus, responsive capture, and precision labels. `e2e/atlas.spec.ts` covers the `/map` drill-down, seamless drill transitions without a rendering overlay, marker selection, 3D/2D/satellite modes, cluster division on zoom, reset, and mobile layout. E2E defaults to the real local database; CI overrides fixture names/IDs for its synthetic demo.
 
 ## 11. Environment
 

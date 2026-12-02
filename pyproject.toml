@@ -16,12 +16,12 @@ dev = [
   "pyyaml>=6.0",
 ]
 # Optional: build philfacilities-native with maturin. Pure-Python fallbacks in
-# apps/ingest/philfacilities_ingest/native.py keep the workspace usable without
+# apps/ingestion/philfacilities_ingest/native.py keep the workspace usable without
 # Cargo or this group.
 native = ["maturin>=1.7"]
 
 [tool.uv.workspace]
-members = ["apps/api", "apps/ingest", "apps/mcp"]
+members = ["apps/api", "apps/ingestion", "packages/mcp"]
 
 [tool.uv.sources]
 philfacilities-api = { workspace = true }
@@ -31,14 +31,14 @@ philfacilities-mcp = { workspace = true }
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["apps/web", "packages", ".venv", "var"]
+extend-exclude = ["apps/website", ".plan", ".venv", "var"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 ignore = ["B008"]
 
 [tool.pytest.ini_options]
-testpaths = ["apps/ingest/tests", "apps/mcp/tests", "tests"]
+testpaths = ["apps/ingestion/tests", "packages/mcp/tests", "tests"]
 addopts = "-ra"
 markers = [
   "integration: requires a live PostgreSQL/PostGIS database",
@@ -47,15 +47,15 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["apps/api/philfacilities_api", "apps/ingest/philfacilities_ingest", "apps/mcp/philfacilities_mcp"]
+source = ["apps/api/philfacilities_api", "apps/ingestion/philfacilities_ingest", "packages/mcp/philfacilities_mcp"]
 
 [tool.mypy]
 python_version = "3.12"
 files = [
-  "apps/ingest/philfacilities_ingest/contracts.py",
-  "apps/ingest/philfacilities_ingest/storage.py",
-  "apps/ingest/philfacilities_ingest/replay.py",
-  "apps/ingest/philfacilities_ingest/pipeline/locking.py",
+  "apps/ingestion/philfacilities_ingest/contracts.py",
+  "apps/ingestion/philfacilities_ingest/storage.py",
+  "apps/ingestion/philfacilities_ingest/replay.py",
+  "apps/ingestion/philfacilities_ingest/pipeline/locking.py",
 ]
 check_untyped_defs = true
 no_implicit_optional = true

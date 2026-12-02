@@ -164,8 +164,8 @@ default shadcn pills. Panels may use `1px` rules instead of shadows.
 
 ## 9. Implementation mapping
 
-- CSS variables live in `apps/web/src/app/globals.css`; Tailwind v4 `@theme inline` maps them to utilities.
-- shadcn/ui primitives live in `apps/web/src/components/ui`; visual overrides preserve 0 radius, 1px rules,
+- CSS variables live in `apps/website/src/app/globals.css`; Tailwind v4 `@theme inline` maps them to utilities.
+- shadcn/ui primitives live in `apps/website/src/components/ui`; visual overrides preserve 0 radius, 1px rules,
   40px controls, and the measured focus ring.
 - `Header` component implements 68px/60px geometry, desktop link row, ghost/primary actions, and a
   full-width mobile menu panel with 52px rows.

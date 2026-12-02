@@ -169,7 +169,7 @@ importers:
 
   .: {}
 
-  apps/web:
+  apps/website:
     dependencies:
       '@philfacilities/api-client':
         specifier: workspace:*

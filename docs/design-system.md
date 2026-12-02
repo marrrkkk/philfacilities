@@ -2,7 +2,7 @@
 
 > **Reference** — https://fellowship.bettergov.ph/
 > **Audit evidence** — [`design-audit/reference-measurements.md`](design-audit/reference-measurements.md), `design-audit/reference/`, `design-audit/implementation/`
-> **Implementation** — `apps/web/src/app/globals.css`, `apps/web/src/components/`
+> **Implementation** — `apps/website/src/app/globals.css`, `apps/website/src/components/`
 > **See also** — [Web app](web.md) · [Contributing](contributing.md)
 
 PhilFacilities borrows the fellowship reference's **visual language** — type, colour, geometry, header treatment, focus states — and not its campaign graphics, fellowship information architecture, or assets. The product layout is a task-oriented directory, map, and facility profile. The directory's two-state layout (landing coverage strip and "Recently updated" list; browse counts with a compact filter panel) is measured separately from the BetterGov open-data portal in [`design-audit/reference-measurements.md`](design-audit/reference-measurements.md) §10.
@@ -25,7 +25,7 @@ All three are SIL Open Font License, loaded through `next/font` with `display: s
 
 ## 3. Colour tokens
 
-Implemented in `apps/web/src/app/globals.css`.
+Implemented in `apps/website/src/app/globals.css`.
 
 | Token | Value | Use |
 |---|---|---|
@@ -80,13 +80,13 @@ Keep square corners and 1px rules; do not round controls into default shadcn pil
 
 ## 6. Header and navigation
 
-`apps/web/src/components/site-header.tsx` reproduces the reference header treatment with PhilFacilities labels: sticky full-width deep-blue header at 94% opacity with a 1px bottom rule; original PF mark and wordmark (never BetterGov/Fellowship marks); desktop links Directory, Map, Data & Sources, API, About; active link with sun-yellow underline; primary "Browse facilities" action in sun yellow. Desktop links/actions hide at 1024px and below, replaced by a 40px ghost Menu button; the mobile menu is a full-width panel with 52px ruled rows, trailing arrows, and a primary action. Menu changes to Close, `aria-expanded`/`aria-controls` are set, Escape closes and returns focus.
+`apps/website/src/components/site-header.tsx` reproduces the reference header treatment with PhilFacilities labels: sticky full-width deep-blue header at 94% opacity with a 1px bottom rule; original PF mark and wordmark (never BetterGov/Fellowship marks); desktop links Directory, Map, Data & Sources, API, About; active link with sun-yellow underline; primary "Browse facilities" action in sun yellow. Desktop links/actions hide at 1024px and below, replaced by a 40px ghost Menu button; the mobile menu is a full-width panel with 52px ruled rows, trailing arrows, and a primary action. Menu changes to Close, `aria-expanded`/`aria-controls` are set, Escape closes and returns focus.
 
 Do not replace the global header with a dashboard sidebar. A directory filter sidebar is a page-level control, not global navigation.
 
 ## 7. Components
 
-Use shadcn/ui primitives for accessible behavior, then apply the measured visual system. Local primitives live in `apps/web/src/components/ui/`.
+Use shadcn/ui primitives for accessible behavior, then apply the measured visual system. Local primitives live in `apps/website/src/components/ui/`.
 
 | Component | Rule |
 |---|---|
@@ -123,8 +123,8 @@ WCAG 2.2 AA target. Global focus ring `3px solid #ffcf4a`, offset `3px`, visible
 
 1. Re-inspect the reference at 1440, 1024, 768, and 390px if the change depends on a reference value.
 2. Record new measurements and evidence in `docs/design-audit/reference-measurements.md`.
-3. Change tokens in `apps/web/src/app/globals.css`, not ad hoc component colours.
+3. Change tokens in `apps/website/src/app/globals.css`, not ad hoc component colours.
 4. Update the relevant primitive or layout.
-5. Run `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm --filter @philfacilities/web test:e2e`, `capture:responsive`, and `check:responsive`.
+5. Run `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm --filter @philfacilities/website test:e2e`, `capture:responsive`, and `check:responsive`.
 
 The E2E suite checks the measured focus ring, header geometry, mobile navigation, accessibility, CSP, and precision labels. A visual change that breaks those assertions is not complete.

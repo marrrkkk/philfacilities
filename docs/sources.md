@@ -3,7 +3,7 @@
 > **Purpose** — The evidence catalog of Philippine facility and enrichment sources used to decide what ingestion may acquire and publish.
 > **Audience** — Contributors adding a source, agents researching coverage, and anyone auditing why a dataset is published or blocked.
 > **Research baseline:** 15 November 2026; category-search additions 16 November 2026.
-> **Machine contract** — This file is parsed by `apps/ingest/philfacilities_ingest/source_inventory.py`. Keep the `# A.`–`# M.` section headings, the `| \`source.id\` — Custodian |` row format on a single line, and evidence labels in backticks. Validate with `uv run philfacilities-ingest source-inventory --check`.
+> **Machine contract** — This file is parsed by `apps/ingestion/philfacilities_ingest/source_inventory.py`. Keep the `# A.`–`# M.` section headings, the `| \`source.id\` — Custodian |` row format on a single line, and evidence labels in backticks. Validate with `uv run philfacilities-ingest source-inventory --check`.
 > **See also** — [Adding a source](adding-a-source.md) · [Ingestion](ingestion.md) · [Data policy](data-policy.md) · [Data dictionary](data-dictionary.md)
 
 This is a catalog, not an approval list. A reachable, complete source can still be unusable: the exact release must be acquired, inspected, parsed, validated, and rights-reviewed before it becomes a dataset. Registration in `sources/registry_data.py` is also not a publication decision — see [Data policy](data-policy.md).

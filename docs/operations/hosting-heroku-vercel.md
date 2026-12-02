@@ -114,9 +114,9 @@ Import the same GitHub repo. Configure:
 | Setting | Value |
 |---|---|
 | Framework | Next.js (auto-detected) |
-| Root Directory | **repository root** (not `apps/web`; pnpm needs the workspace files) |
-| Build Command | `pnpm --filter @philfacilities/web build` |
-| Output Directory | `apps/web/.next` |
+| Root Directory | **repository root** (not `apps/website`; pnpm needs the workspace files) |
+| Build Command | `pnpm --filter @philfacilities/website build` |
+| Output Directory | `apps/website/.next` |
 | Install Command | `pnpm install --frozen-lockfile` |
 
 Environment variables (set for **Production** and, if used, **Preview**):
@@ -147,7 +147,7 @@ NEXT_PUBLIC_MAP_TILE_MAXZOOM=20
   list (`config.py` does no wildcard matching). Include the apex and `www`
   web origins. Vercel preview URLs are not covered; add them explicitly or use
   previews only for UI work that does not call the API.
-- The web CSP is generated per request in `apps/web/src/proxy.ts` from
+- The web CSP is generated per request in `apps/website/src/proxy.ts` from
   `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_MAP_TILE_URL`; verify with
   `curl -sI https://<web-domain> | grep -i content-security-policy`.
 
@@ -201,7 +201,7 @@ Record these in any launch review:
 | Vercel function region | `iad1` (project default) |
 
 Both services deploy **only from GitHub `main`**: Vercel through its Git
-integration (project Root Directory `apps/web`), and Heroku through
+integration (project Root Directory `apps/website`), and Heroku through
 [`.github/workflows/deploy-heroku.yml`](../../.github/workflows/deploy-heroku.yml).
 Never run `vercel deploy` or `git push heroku` from a workstation with a large
 local `.venv`: the CLI uploads source files and can exhaust memory. The

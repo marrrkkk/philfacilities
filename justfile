@@ -52,10 +52,10 @@ restore-verify *args:
 
 # Native encoder crate (optional; pure-Python fallbacks remain available).
 native-test:
-    cargo test --manifest-path crates/philfacilities-native/Cargo.toml
+    cargo test --manifest-path apps/ingestion/rust/Cargo.toml --workspace
 
 native-build:
-    uv run --group native maturin develop --release --manifest-path crates/philfacilities-native/Cargo.toml --features python
+    uv run --group native maturin develop --release --manifest-path apps/ingestion/rust/philfacilities-native/Cargo.toml --features python
 
 # Build the public-only read model that Heroku serves (does not touch Heroku).
 # Requires PHILFACILITIES_DATABASE_URL pointing at the authoritative database.
@@ -80,7 +80,7 @@ api:
     PHILFACILITIES_DATABASE_URL="{{database_url}}" uv run uvicorn philfacilities_api.main:app --host 127.0.0.1 --port 8010 --reload
 
 web:
-    pnpm --filter @philfacilities/web dev
+    pnpm --filter @philfacilities/website dev
 
 # Local stdio MCP server. Requires the API to be running (just api).
 mcp:
@@ -91,7 +91,7 @@ mcp-http:
     uv run philfacilities-mcp-http
 
 mcp-test:
-    uv run pytest apps/mcp/tests -q
+    uv run pytest packages/mcp/tests -q
 
 test:
     uv run pytest
@@ -116,7 +116,7 @@ build:
     pnpm build
 
 e2e:
-    pnpm --filter @philfacilities/web test:e2e
+    pnpm --filter @philfacilities/website test:e2e
 
 typegen: openapi-export
     pnpm typegen

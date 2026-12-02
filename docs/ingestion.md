@@ -1,6 +1,6 @@
 # Ingestion
 
-> **Implementation** — `apps/ingest/philfacilities_ingest/`
+> **Implementation** — `apps/ingestion/philfacilities_ingest/`
 > **Authority for source metadata** — `sources/registry_data.py` + `sources/catalog.py`
 > **Authority for publication** — [Data policy](data-policy.md)
 > **See also** — [Adding a source](adding-a-source.md) · [Data model](data-model.md) · [Sources](sources.md)
@@ -47,7 +47,7 @@ discover → acquire → preserve → parse → validate → normalize
 | `pipeline/stats.py` | Population observations |
 | `pipeline/runner.py` | The single facility-release orchestration path |
 | `native.py` | Optional Rust encoders with verified pure-Python fallbacks (COPY frames, JSONB, EWKB, hashes, UUIDv7) |
-| `crates/philfacilities-native/` | `PyO3`/`maturin` crate: `pg_binary`, `hash_canon`, `uuid7`, and streaming `parsers::geoparquet`, `parsers::xlsx`, `parsers::csv_bukas`, `parsers::html_tables` row streams; used behind the same `HAS_NATIVE` check |
+| `apps/ingestion/rust/philfacilities-native/` | `PyO3`/`maturin` crate: `pg_binary`, `hash_canon`, `uuid7`, and streaming `parsers::geoparquet`, `parsers::xlsx`, `parsers::csv_bukas`, `parsers::html_tables` row streams; used behind the same `HAS_NATIVE` check |
 | `validators.py` | Shared coordinate, PSGC-shape, required-field, duplicate-key checks |
 | `identity.py`, `matching.py`, `aggregation.py` | Name folding, deterministic candidates, whole-registry clustering |
 | `fusion.py` | Attribute assertions/fusions and safe allowlisted application |
@@ -332,7 +332,7 @@ Operator procedures: [source monitoring](operations/source-monitoring-runbook.md
   `source.records`, preserving existing IDs and their facility links. Unchanged
   flags are computed set-wise before the upsert. No `SourceRecord` ORM objects
   are pending during the insert; the apply loop receives lightweight ID-only
-  records. Verify with `apps/ingest/tests/test_binary_copy_staging.py` and the
+  records. Verify with `apps/ingestion/tests/test_binary_copy_staging.py` and the
   exact `test_golden_replay.py` snapshot.
 - **Polite async acquisition pool.** `AsyncHttpAcquirer` issues conditional GETs
   concurrently, with one semaphore per hostname so a publisher's per-host

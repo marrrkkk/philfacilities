@@ -33,7 +33,7 @@ Add the source to [Sources](sources.md) and the rights register [`DATA-LICENSES.
 
 ## 3. Add source metadata
 
-In `apps/ingest/philfacilities_ingest/sources/registry_data.py`, add a `RealSource` to `REAL_SOURCES`:
+In `apps/ingestion/philfacilities_ingest/sources/registry_data.py`, add a `RealSource` to `REAL_SOURCES`:
 
 ```python
 "foo-directory": RealSource(
@@ -61,7 +61,7 @@ Add a short, accurate public description to `SOURCE_DESCRIPTIONS` in the same mo
 
 ## 4. Write the adapter
 
-Create `apps/ingest/philfacilities_ingest/sources/foo.py`. The adapter only parses preserved bytes, validates them, and returns normalized candidates. It never downloads and never invents values. Check headings/columns inside `parse()` with `require_columns()` from `.common` and raise an error naming missing fields.
+Create `apps/ingestion/philfacilities_ingest/sources/foo.py`. The adapter only parses preserved bytes, validates them, and returns normalized candidates. It never downloads and never invents values. Check headings/columns inside `parse()` with `require_columns()` from `.common` and raise an error naming missing fields.
 
 ```python
 from ..contracts import (
@@ -171,11 +171,11 @@ At minimum, test that:
 - normalization does not invent a coordinate, PSGC code, ownership, or status;
 - `source validate <key> --fixture <path>` succeeds.
 
-Put tests in `apps/ingest/tests/` (usually `test_parsers.py` or a source-specific module), using deterministic fixtures — never live downloads:
+Put tests in `apps/ingestion/tests/` (usually `test_parsers.py` or a source-specific module), using deterministic fixtures — never live downloads:
 
 ```bash
-uv run pytest apps/ingest/tests/test_parsers.py -q
-uv run pytest apps/ingest/tests/test_adapter_contract.py -q
+uv run pytest apps/ingestion/tests/test_parsers.py -q
+uv run pytest apps/ingestion/tests/test_adapter_contract.py -q
 ```
 
 ## 7. Validate before writing

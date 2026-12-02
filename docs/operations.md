@@ -62,7 +62,7 @@ The web app calls the API over HTTP; ingest writes the database and raw store; t
 | `PHILFACILITIES_MCP_ALLOWED_HOSTS` / `ALLOWED_ORIGINS` | MCP | Required Host/Origin allowlists for hosted use |
 | `PHILFACILITIES_MCP_FORWARDED_ALLOW_IPS` | MCP | Trusted proxy addresses |
 
-The web app issues a fresh nonce CSP per document in `apps/web/src/proxy.ts`; the root layout awaits `connection()` so Next.js can attach it. The policy derives an optional direct API origin from `NEXT_PUBLIC_API_URL` and tile origin from `NEXT_PUBLIC_MAP_TILE_URL` — re-check both after changing providers.
+The web app issues a fresh nonce CSP per document in `apps/website/src/proxy.ts`; the root layout awaits `connection()` so Next.js can attach it. The policy derives an optional direct API origin from `NEXT_PUBLIC_API_URL` and tile origin from `NEXT_PUBLIC_MAP_TILE_URL` — re-check both after changing providers.
 
 ## 4. Database
 

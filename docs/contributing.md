@@ -57,7 +57,7 @@ uv run pytest
 pnpm lint
 pnpm typecheck
 pnpm build
-pnpm --filter @philfacilities/web test:e2e
+pnpm --filter @philfacilities/website test:e2e
 uv run python scripts/check_markdown_links.py
 ```
 
@@ -94,7 +94,7 @@ Every adapter contribution includes: official URL and publisher; acquisition met
 ## 7. Web and design changes
 
 - Re-inspect the live reference in a real browser before changing a value that depends on it; record new measurements in [`design-audit/reference-measurements.md`](design-audit/reference-measurements.md).
-- Change tokens in `apps/web/src/app/globals.css`, not ad hoc component colours.
+- Change tokens in `apps/website/src/app/globals.css`, not ad hoc component colours.
 - Keep square corners, rules instead of shadows, the global header, and the measured focus ring; keep the directory usable without heavy JavaScript and a text alternative for every map result.
 - Do not copy the reference site's layout, content, logo, or campaign graphics. Run responsive capture and E2E checks after a visual or navigation change.
 

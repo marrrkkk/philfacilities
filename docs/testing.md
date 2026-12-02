@@ -10,11 +10,11 @@ A passing API test is not proof that source data is correct. The suite has separ
 
 | Path | Coverage |
 |---|---|
-| `apps/ingest/tests/` | Adapter contract, parser/golden replay, registry integrity, pipeline idempotency, fusion, matching/merge, manifest, LGU inventory, source report, stats |
-| `apps/mcp/tests/` | MCP client boundary, curated tool surface, tool/contract checks, stateless HTTP transport |
+| `apps/ingestion/tests/` | Adapter contract, parser/golden replay, registry integrity, pipeline idempotency, fusion, matching/merge, manifest, LGU inventory, source report, stats |
+| `packages/mcp/tests/` | MCP client boundary, curated tool surface, tool/contract checks, stateless HTTP transport |
 | `tests/` | API contract and integration, rights, identity matching, inclusion model, population/PSGC, release rollback, scheduling, discovery/scraper, storage integrity, source candidates/inventory, validation gates, pipeline hardening, domain source tests |
 | `tests/contract/`, `tests/data-quality/`, `tests/integration/` | OpenAPI/client drift fixtures, data-quality invariants, PostGIS fixtures |
-| `apps/web/e2e/` | Playwright end-to-end, accessibility, responsive, CSP, keyboard tests |
+| `apps/website/e2e/` | Playwright end-to-end, accessibility, responsive, CSP, keyboard tests |
 | `conftest.py` | Test database setup/reset and application settings isolation |
 
 ## 2. Commands
@@ -30,12 +30,12 @@ uv run pytest --require-integration -q --cov --cov-fail-under=60
 pnpm lint
 pnpm typecheck
 pnpm build
-pnpm --filter @philfacilities/web test:e2e
+pnpm --filter @philfacilities/website test:e2e
 
 uv run python scripts/check_markdown_links.py
 
 # Optional native encoder crate (pure-Python fallbacks need neither command)
-cargo test --manifest-path crates/philfacilities-native/Cargo.toml
+cargo test --manifest-path apps/ingestion/rust/philfacilities-native/Cargo.toml
 just native-build   # maturin develop --release --features python; enables HAS_NATIVE parity tests
 
 # Exact row/cell parity for native readers against preserved var/raw releases
@@ -46,17 +46,17 @@ uv run python scripts/parser_parity.py --parser html
 uv run python scripts/parser_parity.py --parser pdf
 ```
 
-The Rust crate's unit tests cover PostgreSQL COPY frames, EWKB points, JSONB bytes, canonical SHA-256, UUIDv7 monotonicity, Arrow struct/null conversion, and XLSX cell types. `apps/ingest/tests/test_native_bridge.py` and `test_native_parsers.py` verify the pure-Python fallbacks and, when the extension is installed, compares native output against the Python contract. `scripts/parser_parity.py` is the stricter gate: it walks `var/raw`, hashes every row from both readers with the pipeline's canonical JSON hash, reports the first mismatches, writes evidence to `var/reports/parser-parity.json`, and exits non-zero on any divergence. Fail closed on a mismatch — do not wire that reader into an adapter. Float payloads stay on the Python path because Rust's float formatter can differ from `json.dumps` — hashes must not churn.
+The Rust crate's unit tests cover PostgreSQL COPY frames, EWKB points, JSONB bytes, canonical SHA-256, UUIDv7 monotonicity, Arrow struct/null conversion, and XLSX cell types. `apps/ingestion/tests/test_native_bridge.py` and `test_native_parsers.py` verify the pure-Python fallbacks and, when the extension is installed, compares native output against the Python contract. `scripts/parser_parity.py` is the stricter gate: it walks `var/raw`, hashes every row from both readers with the pipeline's canonical JSON hash, reports the first mismatches, writes evidence to `var/reports/parser-parity.json`, and exits non-zero on any divergence. Fail closed on a mismatch — do not wire that reader into an adapter. Float payloads stay on the Python path because Rust's float formatter can differ from `json.dumps` — hashes must not churn.
 
 `just check` runs lint, typecheck, pytest, build, and the link check; `just test-required` runs the suite with the integration guard CI uses. Mypy is deliberately scoped in `pyproject.toml` to four ingest core modules (`contracts.py`, `storage.py`, `replay.py`, `pipeline/locking.py`); widen it module by module. The coverage floor (60%) is measured on the full suite under Python 3.12 including integration tests; the 3.14 leg runs without `--cov` because coverage is unreliable with the SQLAlchemy C-extension.
 
 Focused runs:
 
 ```bash
-uv run pytest apps/ingest/tests/test_parsers.py -q
-uv run pytest apps/ingest/tests/test_adapter_contract.py -q
+uv run pytest apps/ingestion/tests/test_parsers.py -q
+uv run pytest apps/ingestion/tests/test_adapter_contract.py -q
 uv run pytest tests/test_api_contract.py -q
-uv run pytest apps/mcp/tests -q
+uv run pytest packages/mcp/tests -q
 uv run pytest tests/test_pipeline_reprocess.py -q
 uv run pytest -m "not integration"
 ```
@@ -112,7 +112,7 @@ Contract tests run without a live database; integration tests need the test data
 uv run philfacilities-ingest generate-fixtures
 ```
 
-Deterministic synthetic fixtures and their checksum manifest live in `database/fixtures/`. They are for tests and demos only; every synthetic facility, dataset, and release is labelled. The working database is real publication-approved data.
+Deterministic synthetic fixtures and their checksum manifest live in `apps/ingestion/fixtures/`. They are for tests and demos only; every synthetic facility, dataset, and release is labelled. The working database is real publication-approved data.
 
 ## 7. Data-quality checks
 

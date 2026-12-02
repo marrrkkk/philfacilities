@@ -135,10 +135,10 @@ PostgreSQL/PostGIS → FastAPI → directory, map, downloads, MCP, third-party c
 
 | Workspace | Responsibility |
 |---|---|
-| `apps/web` | Next.js App Router directory, map, and facility profiles; a read-only API client |
+| `apps/website` | Next.js App Router directory, map, and facility profiles; a read-only API client |
 | `apps/api` | FastAPI read API, SQLAlchemy 2 models, Alembic migrations |
-| `apps/ingest` | Acquisition, source adapters, validation, matching, fusion, publication gates, reports |
-| `apps/mcp` | Read-only MCP adapter over `/v1` (stdio and Streamable HTTP) |
+| `apps/ingestion` | Acquisition, source adapters, validation, matching, fusion, publication gates, reports |
+| `packages/mcp` | Read-only MCP adapter over `/v1` (stdio and Streamable HTTP) |
 | `packages/api-client` | OpenAPI contract and generated TypeScript client |
 | `database/`, `infra/` | Fixtures and local PostgreSQL/PostGIS Compose services |
 
@@ -207,7 +207,7 @@ uv run pytest --require-integration
 pnpm lint
 pnpm typecheck
 pnpm build
-pnpm --filter @philfacilities/web test:e2e
+pnpm --filter @philfacilities/website test:e2e
 
 uv run python scripts/check_markdown_links.py
 ```

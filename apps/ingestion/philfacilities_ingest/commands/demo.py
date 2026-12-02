@@ -48,7 +48,7 @@ from .support import (
 
 def generate_fixtures(
     output: Annotated[Path, typer.Option(help="Directory for generated fixture files.")] = Path(
-        "database/fixtures/synthetic"
+        "apps/ingestion/fixtures/synthetic"
     ),
 ) -> None:
     """Write deterministic synthetic fixture files and a checksum manifest."""

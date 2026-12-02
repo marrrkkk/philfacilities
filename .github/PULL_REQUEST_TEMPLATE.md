@@ -31,7 +31,7 @@ pnpm typecheck
 pnpm build
 ```
 
-<!-- Add pnpm --filter @philfacilities/web test:e2e, smoke, backup/restore, or source-specific checks when relevant. -->
+<!-- Add pnpm --filter @philfacilities/website test:e2e, smoke, backup/restore, or source-specific checks when relevant. -->
 
 ## Checklist
 

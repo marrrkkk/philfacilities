@@ -32,11 +32,11 @@ The canonical data, provenance, API, and source connectors are the product. The 
 | Path | Responsibility |
 |---|---|
 | `apps/api` | FastAPI read API, SQLAlchemy models, Alembic migrations, API tests |
-| `apps/ingest` | Acquisition, source registry/catalog, connectors, adapters, pipeline, matching, fusion, reports, CLI |
-| `apps/web` | Next.js App Router directory, map, facility profiles, data/source pages, and the public methodology page (`lib/methodology.ts`, `components/methodology/`) |
-| `apps/mcp` | Read-only MCP adapter over `/v1` for AI clients (stdio and Streamable HTTP) |
+| `apps/ingestion` | Acquisition, source registry/catalog, connectors, adapters, pipeline, matching, fusion, reports, CLI |
+| `apps/website` | Next.js App Router directory, map, facility profiles, data/source pages, and the public methodology page (`lib/methodology.ts`, `components/methodology/`) |
+| `packages/mcp` | Read-only MCP adapter over `/v1` for AI clients (stdio and Streamable HTTP) |
 | `packages/api-client` | OpenAPI document and generated TypeScript client |
-| `database/fixtures` | Deterministic synthetic fixtures and checksum manifest |
+| `apps/ingestion/fixtures` | Deterministic synthetic fixtures and checksum manifest |
 | `data/sources` | Candidate index, probe ledger, Geoportal layer index |
 | `infra` | PostgreSQL/PostGIS (and optional MinIO) Compose services |
 | `scripts` | Backups, smoke checks, benchmarks, report generation, link checks |
@@ -54,7 +54,7 @@ The canonical data, provenance, API, and source connectors are the product. The 
 
 Key modules: `main.py` (app, middleware, health), `api/` (route families), `services/` (facility queries and publication filters), `rights.py` (rights vocabulary), `taxonomy.py` (public vocabularies), `schemas.py` (response models), `models.py` (schema). See [Public API](api.md).
 
-### Ingest (`apps/ingest`)
+### Ingest (`apps/ingestion`)
 
 - `sources/registry_data.py` + `sources/catalog.py` — the single source registry and connector catalog.
 - `sources/connectors/` — acquisition: URLs, paging, conditional requests, signatures, PDF indexes, OSM layers.
@@ -66,7 +66,7 @@ Key modules: `main.py` (app, middleware, health), `api/` (route families), `serv
 
 No source-specific branch belongs in `pipeline/`; new sources register metadata and a connector. See [Ingestion](ingestion.md).
 
-### Web (`apps/web`)
+### Web (`apps/website`)
 
 - Next.js App Router with server components for data fetching.
 - Consumes the API through `packages/api-client`; never connects to PostgreSQL.
@@ -77,7 +77,7 @@ No source-specific branch belongs in `pipeline/`; new sources register metadata 
 
 Generated from `openapi.json`. Do not hand-edit `src/schema.ts`; regenerate with `just typegen`.
 
-### MCP (`apps/mcp`)
+### MCP (`packages/mcp`)
 
 - Read-only MCP server with a curated set of task-named tools, not an endpoint dump.
 - Calls the public `/v1` API over HTTP only: no database credentials, no imports of `philfacilities_api`, no arbitrary URLs, no second copy of the publication gate.
@@ -131,15 +131,15 @@ Never use restricted FOI files or agreement-bound data in a public staging or pr
 | Change | Start here |
 |---|---|
 | New source | [Adding a source](adding-a-source.md) |
-| Parser/validation bug | `apps/ingest/philfacilities_ingest/sources/<source>.py`, then `source validate` |
-| Pipeline lifecycle | `apps/ingest/philfacilities_ingest/pipeline/` |
+| Parser/validation bug | `apps/ingestion/philfacilities_ingest/sources/<source>.py`, then `source validate` |
+| Pipeline lifecycle | `apps/ingestion/philfacilities_ingest/pipeline/` |
 | New public field/endpoint | `apps/api/philfacilities_api/`, migration, OpenAPI, client, data dictionary |
 | Identity matching | `matching.py`, `aggregation.py`, `quality.match_candidates`, API review endpoints |
 | Attribute conflicts | `fusion.py`, `core.facility_attribute_fusions` |
 | Rights/publication | `rights.py`, dataset/release rows, [Data policy](data-policy.md) |
-| Web route or component | `apps/web/src/app/`, `apps/web/src/components/` |
-| MCP tool or transport | `apps/mcp/philfacilities_mcp/tools/`, `server.py`, `http.py`, [MCP](mcp.md) |
-| Visual token | `apps/web/src/app/globals.css`, [Design system](design-system.md) |
+| Web route or component | `apps/website/src/app/`, `apps/website/src/components/` |
+| MCP tool or transport | `packages/mcp/philfacilities_mcp/tools/`, `server.py`, `http.py`, [MCP](mcp.md) |
+| Visual token | `apps/website/src/app/globals.css`, [Design system](design-system.md) |
 | Deployment/backup/monitoring | [Operations](operations.md), `docs/operations/` |
 | Architecture decision | New ADR in `docs/decisions/` |
 

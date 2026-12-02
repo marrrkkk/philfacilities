@@ -15,7 +15,7 @@
 | Docker + Compose | current |
 | `just` (optional) | any recent version |
 
-The repository is a uv workspace (`apps/api`, `apps/ingest`, `apps/mcp`) and a pnpm workspace (`apps/web`, `packages/api-client`). The lowercase `justfile` wraps the commands below; nothing requires `just`.
+The repository is a uv workspace (`apps/api`, `apps/ingestion`, `packages/mcp`) and a pnpm workspace (`apps/website`, `packages/api-client`). The lowercase `justfile` wraps the commands below; nothing requires `just`.
 
 ## 2. Install dependencies
 
@@ -99,7 +99,7 @@ PHILFACILITIES_DATABASE_URL=postgresql+psycopg://philfacilities:philfacilities@l
 In a separate terminal:
 
 ```bash
-pnpm --filter @philfacilities/web dev
+pnpm --filter @philfacilities/website dev
 ```
 
 Open `http://127.0.0.1:3000` (or the LAN address Next.js prints). The web app is mounted at `/facilities`, so the root redirects there. `API_BASE_URL` is used by server components and by the same-origin `/facilities/api` proxy, which is how browsers reach the API without a second exposed port or a CORS allowlist. `NEXT_PUBLIC_API_URL` is optional; set it only when the browser should call a separate public API origin, and rebuild because it is inlined at build time.
@@ -149,7 +149,7 @@ scripts/smoke_check.sh
 | Benchmark API endpoints | `uv run python scripts/api_benchmark.py` |
 | Generate measured reports | `uv run python scripts/generate_data_reports.py` |
 | Capture API examples | `PHILFACILITIES_API_URL=http://127.0.0.1:8010 uv run python scripts/capture_api_examples.py` |
-| Capture responsive screenshots | `pnpm --filter @philfacilities/web capture:responsive` |
+| Capture responsive screenshots | `pnpm --filter @philfacilities/website capture:responsive` |
 | Read how the data is gathered | [Methodology](methodology.md) · in-app `/facilities/methodology` |
 
 Generated reports go to `var/reports/` and raw files to `var/raw/`; both are gitignored.
@@ -166,7 +166,7 @@ uv run pytest --require-integration
 pnpm lint
 pnpm typecheck
 pnpm build
-pnpm --filter @philfacilities/web test:e2e
+pnpm --filter @philfacilities/website test:e2e
 
 uv run python scripts/check_markdown_links.py
 ```
@@ -183,4 +183,4 @@ uv run python scripts/check_markdown_links.py
 
 **`psycopg` cannot connect.** The apps read `PHILFACILITIES_DATABASE_URL`; Alembic reads `DATABASE_URL`. Set both or pass the variable inline.
 
-**Map tiles fail.** The directory must still work without tiles. Check `NEXT_PUBLIC_MAP_TILE_URL` and the CSP `connect-src`/`img-src` origins derived in `apps/web/src/proxy.ts`.
+**Map tiles fail.** The directory must still work without tiles. Check `NEXT_PUBLIC_MAP_TILE_URL` and the CSP `connect-src`/`img-src` origins derived in `apps/website/src/proxy.ts`.

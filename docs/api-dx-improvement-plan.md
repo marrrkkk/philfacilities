@@ -82,7 +82,7 @@ The fix is to tell the truth about 16 categories and make the generic API work w
 
 ### 1.5 Working-tree constraint
 
-At the time of writing, the checkout has uncommitted user changes, including `apps/api/philfacilities_api/main.py`, `middleware.py`, `apps/web/src/app/api/page.tsx`, `docs/api.md`, and a new `scalar_theme.py` (Scalar reference UI). The plan must be applied on top of that work, not over it. Re-read those files before implementing each phase; do not overwrite them from a stale base.
+At the time of writing, the checkout has uncommitted user changes, including `apps/api/philfacilities_api/main.py`, `middleware.py`, `apps/website/src/app/api/page.tsx`, `docs/api.md`, and a new `scalar_theme.py` (Scalar reference UI). The plan must be applied on top of that work, not over it. Re-read those files before implementing each phase; do not overwrite them from a stale base.
 
 ## 2. Design rules for every phase
 
