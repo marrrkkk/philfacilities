@@ -8,8 +8,8 @@ The working database is real and publication-gated, but this is still one client
 over loopback, not a representative production load test.
 
 Usage:
-    uv run python scripts/api_benchmark.py
-    uv run python scripts/api_benchmark.py --samples 20 --json
+    uv run python apps/api/scripts/api_benchmark.py
+    uv run python apps/api/scripts/api_benchmark.py --samples 20 --json
 """
 
 from __future__ import annotations

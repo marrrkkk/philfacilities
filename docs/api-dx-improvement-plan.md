@@ -30,7 +30,7 @@
 
 ## 1. Evidence baseline
 
-All numbers below were measured locally; timing figures are single-run observations, not p50/p95. Treat them as directional and capture repeatable numbers with `scripts/api_benchmark.py` in Phase 0.
+All numbers below were measured locally; timing figures are single-run observations, not p50/p95. Treat them as directional and capture repeatable numbers with `apps/api/scripts/api_benchmark.py` in Phase 0.
 
 ### 1.1 Response weight
 
@@ -101,7 +101,7 @@ At the time of writing, the checkout has uncommitted user changes, including `ap
 
 ### Tasks
 
-1. Add `scripts/api_dx_audit.py` (read-only):
+1. Add `apps/api/scripts/api_dx_audit.py` (read-only):
    - Connect with `PHILFACILITIES_DATABASE_URL`.
    - Emit per-field non-null/populated counts for public facilities, overall and grouped by `facility_type`, using the same gate as the API.
    - Emit list/detail payload sizes and timings against a running API if `--api` is passed.
@@ -109,7 +109,7 @@ At the time of writing, the checkout has uncommitted user changes, including `ap
    - Reuse `public_facility_index_filter()` semantics; do not open a second gate implementation.
 2. Capture the dated baseline:
    - Save one run as `docs/operations/evidence/2026-11-21-api-dx-baseline.json` (the testing guide already puts benchmark evidence in `docs/operations/evidence/`).
-   - Record p50/p95 with `scripts/api_benchmark.py` rather than single-run timings.
+   - Record p50/p95 with `apps/api/scripts/api_benchmark.py` rather than single-run timings.
 3. Add a contract test that asserts the API index links to taxonomy, statistics, and any endpoint added later, so discovery cannot silently drift.
 
 ### Acceptance
@@ -273,7 +273,7 @@ Additive aliases only — never rename or remove:
 
 ### 6.2 Performance and caching
 
-- Re-run `scripts/api_benchmark.py` after each phase; store dated evidence in `docs/operations/evidence/`.
+- Re-run `apps/api/scripts/api_benchmark.py` after each phase; store dated evidence in `docs/operations/evidence/`.
 - Optimize `build_summaries()` path used by lists: avoid repeated gate subqueries, verify `facility_source_links` / `facility_locations` indexes with `EXPLAIN ANALYZE`, and consider caching `conditional_json` for taxonomy, `/v1/fields`, and source catalogue responses.
 - Consider `total=false` on list endpoints to skip the `count(*)` when clients only need pages. Additive parameter, default unchanged.
 - Map clusters already avoid per-row heap lookups; keep the national-viewport bound. Benchmark any change to `max_map_points` / `max_map_clusters`.

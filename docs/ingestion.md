@@ -352,7 +352,7 @@ Operator procedures: [source monitoring](operations/source-monitoring-runbook.md
   synthetic PhilHealth PDFs; the production adapter still uses pdfplumber's
   ruled-table geometry until real-file table parity is proven. Both preserve `parser_version`, `schema_version`, source-row
   references, raw payloads, and the pure-Python fallback adapters. Their output
-  is gated by `scripts/parser_parity.py` against every preserved release before
+  is gated by `apps/ingestion/scripts/parser_parity.py` against every preserved release before
   wiring; a mismatch must fail closed.
 - **Scratch rebuilds.** `ingest source run --bulk-rebuild` drops the nine
   read-side trigram/`tsvector` GIN indexes for the run (it never touches unique

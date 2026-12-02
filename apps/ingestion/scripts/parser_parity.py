@@ -6,8 +6,8 @@ hash the pipeline uses for provenance. The harness is the gate before a native
 reader may be wired into a source adapter: any mismatch fails the command.
 
 Usage:
-    uv run python scripts/parser_parity.py --parser all --limit 3
-    uv run python scripts/parser_parity.py --parser xlsx --json
+    uv run python apps/ingestion/scripts/parser_parity.py --parser all --limit 3
+    uv run python apps/ingestion/scripts/parser_parity.py --parser xlsx --json
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_RAW = ROOT / "var" / "raw"
 DEFAULT_OUTPUT = ROOT / "var" / "reports" / "parser-parity.json"
 

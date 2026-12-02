@@ -204,7 +204,7 @@ Then record in [Sources](sources.md) and `DATA-LICENSES.md`:
 - actual parsed/accepted/rejected counts and known exclusions;
 - quality issues, coordinate precision, and coverage limits.
 
-If the source is skipped, record the controlled reason, detail, official alternate route, and next retry; do not load it and do not send it to a human queue. For a large source, run `scripts/ingest_benchmark.py` before and after and store the JSON under `docs/operations/evidence/`.
+If the source is skipped, record the controlled reason, detail, official alternate route, and next retry; do not load it and do not send it to a human queue. For a large source, run `apps/ingestion/scripts/ingest_benchmark.py` before and after and store the JSON under `docs/operations/evidence/`.
 
 ## 9. Common mistakes
 

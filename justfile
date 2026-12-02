@@ -74,7 +74,7 @@ smoke:
     scripts/smoke_check.sh
 
 benchmark-api *args:
-    uv run python scripts/api_benchmark.py {{args}}
+    uv run python apps/api/scripts/api_benchmark.py {{args}}
 
 api:
     PHILFACILITIES_DATABASE_URL="{{database_url}}" uv run uvicorn philfacilities_api.main:app --host 127.0.0.1 --port 8010 --reload

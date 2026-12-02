@@ -15,10 +15,10 @@ records SQL statement counts.
 
 Examples::
 
-    uv run python scripts/ingest_benchmark.py --workload ebeis --json
-    uv run python scripts/ingest_benchmark.py --workload osm --json
-    uv run python scripts/ingest_benchmark.py --workload philhealth --json
-    uv run python scripts/ingest_benchmark.py --workload ebeis --full-write \
+    uv run python apps/ingestion/scripts/ingest_benchmark.py --workload ebeis --json
+    uv run python apps/ingestion/scripts/ingest_benchmark.py --workload osm --json
+    uv run python apps/ingestion/scripts/ingest_benchmark.py --workload philhealth --json
+    uv run python apps/ingestion/scripts/ingest_benchmark.py --workload ebeis --full-write \
         --database-url postgresql+psycopg://.../philfacilities_bench --migrate
 
 Safety: full-write mode refuses any database whose name does not end in
@@ -42,8 +42,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_RAW_ROOTS = (ROOT / "var" / "raw", ROOT / "apps" / "ingest" / "var" / "raw")
+ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_RAW_ROOTS = (ROOT / "var" / "raw", ROOT / "apps" / "ingestion" / "var" / "raw")
 OUTPUT_DIR = ROOT / "docs" / "operations" / "evidence" / "2026-11-16-ingest-performance"
 
 

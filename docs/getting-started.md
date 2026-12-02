@@ -146,9 +146,9 @@ scripts/smoke_check.sh
 | Remove synthetic records | `uv run philfacilities-ingest purge-synthetic` |
 | Back up the database | `scripts/db_backup.sh` |
 | Verify a restore | `scripts/db_restore_verify.sh <dump>` |
-| Benchmark API endpoints | `uv run python scripts/api_benchmark.py` |
-| Generate measured reports | `uv run python scripts/generate_data_reports.py` |
-| Capture API examples | `PHILFACILITIES_API_URL=http://127.0.0.1:8010 uv run python scripts/capture_api_examples.py` |
+| Benchmark API endpoints | `uv run python apps/api/scripts/api_benchmark.py` |
+| Generate measured reports | `uv run python apps/ingestion/scripts/generate_data_reports.py` |
+| Capture API examples | `PHILFACILITIES_API_URL=http://127.0.0.1:8010 uv run python apps/api/scripts/capture_api_examples.py` |
 | Capture responsive screenshots | `pnpm --filter @philfacilities/website capture:responsive` |
 | Read how the data is gathered | [Methodology](methodology.md) · in-app `/facilities/methodology` |
 

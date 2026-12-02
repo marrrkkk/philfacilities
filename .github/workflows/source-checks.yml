@@ -92,7 +92,7 @@ jobs:
 
       - name: Refresh approved sources
         if: steps.database.outputs.configured == 'true'
-        run: scripts/refresh_approved_sources.sh
+        run: apps/ingestion/scripts/refresh_approved_sources.sh
 
   discover-sources:
     name: Probe discovery-only sources

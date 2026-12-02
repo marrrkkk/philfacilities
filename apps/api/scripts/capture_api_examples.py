@@ -7,8 +7,9 @@ Synthetic demonstration records are called out explicitly and are not presented 
 official government data.
 
 Usage:
-    uv run python scripts/capture_api_examples.py
-    PHILFACILITIES_API_URL=http://127.0.0.1:8010 uv run python scripts/capture_api_examples.py
+    uv run python apps/api/scripts/capture_api_examples.py
+    PHILFACILITIES_API_URL=http://127.0.0.1:8010 \
+      uv run python apps/api/scripts/capture_api_examples.py
 """
 
 from __future__ import annotations

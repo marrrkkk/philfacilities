@@ -7,8 +7,8 @@ estimated or filled in. The generated Markdown is an operational snapshot, not a
 legal opinion.
 
 Usage:
-    uv run python scripts/generate_data_reports.py
-    uv run python scripts/generate_data_reports.py --output-dir var/reports
+    uv run python apps/ingestion/scripts/generate_data_reports.py
+    uv run python apps/ingestion/scripts/generate_data_reports.py --output-dir var/reports
 """
 
 from __future__ import annotations

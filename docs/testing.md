@@ -39,14 +39,14 @@ cargo test --manifest-path apps/ingestion/rust/philfacilities-native/Cargo.toml
 just native-build   # maturin develop --release --features python; enables HAS_NATIVE parity tests
 
 # Exact row/cell parity for native readers against preserved var/raw releases
-uv run python scripts/parser_parity.py --parser all --limit 2
-uv run python scripts/parser_parity.py --parser geoparquet
-uv run python scripts/parser_parity.py --parser csv
-uv run python scripts/parser_parity.py --parser html
-uv run python scripts/parser_parity.py --parser pdf
+uv run python apps/ingestion/scripts/parser_parity.py --parser all --limit 2
+uv run python apps/ingestion/scripts/parser_parity.py --parser geoparquet
+uv run python apps/ingestion/scripts/parser_parity.py --parser csv
+uv run python apps/ingestion/scripts/parser_parity.py --parser html
+uv run python apps/ingestion/scripts/parser_parity.py --parser pdf
 ```
 
-The Rust crate's unit tests cover PostgreSQL COPY frames, EWKB points, JSONB bytes, canonical SHA-256, UUIDv7 monotonicity, Arrow struct/null conversion, and XLSX cell types. `apps/ingestion/tests/test_native_bridge.py` and `test_native_parsers.py` verify the pure-Python fallbacks and, when the extension is installed, compares native output against the Python contract. `scripts/parser_parity.py` is the stricter gate: it walks `var/raw`, hashes every row from both readers with the pipeline's canonical JSON hash, reports the first mismatches, writes evidence to `var/reports/parser-parity.json`, and exits non-zero on any divergence. Fail closed on a mismatch — do not wire that reader into an adapter. Float payloads stay on the Python path because Rust's float formatter can differ from `json.dumps` — hashes must not churn.
+The Rust crate's unit tests cover PostgreSQL COPY frames, EWKB points, JSONB bytes, canonical SHA-256, UUIDv7 monotonicity, Arrow struct/null conversion, and XLSX cell types. `apps/ingestion/tests/test_native_bridge.py` and `test_native_parsers.py` verify the pure-Python fallbacks and, when the extension is installed, compares native output against the Python contract. `apps/ingestion/scripts/parser_parity.py` is the stricter gate: it walks `var/raw`, hashes every row from both readers with the pipeline's canonical JSON hash, reports the first mismatches, writes evidence to `var/reports/parser-parity.json`, and exits non-zero on any divergence. Fail closed on a mismatch — do not wire that reader into an adapter. Float payloads stay on the Python path because Rust's float formatter can differ from `json.dumps` — hashes must not churn.
 
 `just check` runs lint, typecheck, pytest, build, and the link check; `just test-required` runs the suite with the integration guard CI uses. Mypy is deliberately scoped in `pyproject.toml` to four ingest core modules (`contracts.py`, `storage.py`, `replay.py`, `pipeline/locking.py`); widen it module by module. The coverage floor (60%) is measured on the full suite under Python 3.12 including integration tests; the 3.14 leg runs without `--cov` because coverage is unreliable with the SQLAlchemy C-extension.
 
@@ -122,7 +122,7 @@ Current counts and open issues come from `/v1/statistics`, `/v1/quality/summary`
 
 ## 8. Performance
 
-`scripts/api_benchmark.py` records p50/p95 latency and response sizes for health, statistics, facility list/detail, a bbox query, and the source catalogue against a running API — a smoke benchmark, not a load test. `scripts/ingest_benchmark.py` measures large ingestion workloads; store JSON evidence under `docs/operations/evidence/`. Known pre-launch gaps: unfiltered facility-list latency, bulk-export duration, and production caching.
+`apps/api/scripts/api_benchmark.py` records p50/p95 latency and response sizes for health, statistics, facility list/detail, a bbox query, and the source catalogue against a running API — a smoke benchmark, not a load test. `apps/ingestion/scripts/ingest_benchmark.py` measures large ingestion workloads; store JSON evidence under `docs/operations/evidence/`. Known pre-launch gaps: unfiltered facility-list latency, bulk-export duration, and production caching.
 
 ## 9. Release gates
 

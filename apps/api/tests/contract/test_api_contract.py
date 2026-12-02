@@ -136,7 +136,7 @@ def test_committed_openapi_document_matches_the_application():
 
     from philfacilities_api.main import app
 
-    contract_path = Path(__file__).resolve().parents[1] / "packages/api-client/openapi.json"
+    contract_path = Path(__file__).resolve().parents[4] / "packages/api-client/openapi.json"
     committed = json.loads(contract_path.read_text(encoding="utf-8"))
     assert committed == app.openapi()
 
@@ -396,7 +396,7 @@ def test_documented_error_example_matches_a_real_422_response(openapi_client):
     import re
     from pathlib import Path
 
-    api_doc = (Path(__file__).resolve().parents[1] / "docs/api.md").read_text(encoding="utf-8")
+    api_doc = (Path(__file__).resolve().parents[4] / "docs/api.md").read_text(encoding="utf-8")
     errors_section = api_doc.split("## 8. Errors", 1)[1]
     example = json.loads(re.search(r"```json\n(.*?)\n```", errors_section, re.S).group(1))
     actual = openapi_client.get("/v1/facilities", params={"limit": 0}).json()

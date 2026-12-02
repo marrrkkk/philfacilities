@@ -194,7 +194,7 @@ Start with the [documentation index](docs/README.md), or jump directly to:
 14. [Contributing](docs/contributing.md)
 15. [Decisions](docs/decisions/README.md) — architecture decision records
 
-Generated reports go to `var/reports/` and are not source-controlled. Regenerate them with `uv run python scripts/generate_data_reports.py` and `PHILFACILITIES_API_URL=http://127.0.0.1:8010 uv run python scripts/capture_api_examples.py`.
+Generated reports go to `var/reports/` and are not source-controlled. Regenerate them with `uv run python apps/ingestion/scripts/generate_data_reports.py` and `PHILFACILITIES_API_URL=http://127.0.0.1:8010 uv run python apps/api/scripts/capture_api_examples.py`.
 
 ## Checks
 

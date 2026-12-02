@@ -14,18 +14,56 @@ ROOT = Path(__file__).resolve().parents[1]
 
 APP_PACKAGES = {"philfacilities_api", "philfacilities_ingest", "philfacilities_mcp"}
 FORBIDDEN: list[tuple[str, set[str], str]] = [
-    ("apps/website", {"sqlalchemy", "psycopg", *APP_PACKAGES}, "website must not use Python packages or a database driver"),
-    ("apps/ingestion", {"philfacilities_api", "philfacilities_mcp", "fastapi"}, "ingestion may only depend on core"),
-    ("apps/api", {"philfacilities_ingest", "philfacilities_mcp"}, "api must not depend on ingestion"),
-    ("packages/core/philfacilities_core/domain", {"sqlalchemy", "fastapi", "typer", "httpx", *APP_PACKAGES}, "core.domain must stay ORM-free and app-free"),
-    ("packages/core", {"fastapi", "typer", "alembic", *APP_PACKAGES}, "core must stay HTTP/CLI/app-free"),
-    ("packages/mcp", {"sqlalchemy", "psycopg", "philfacilities_core", "philfacilities_api", "philfacilities_ingest"}, "mcp calls the HTTP API only"),
+    (
+        "apps/website",
+        {"sqlalchemy", "psycopg", *APP_PACKAGES},
+        "website must not use Python packages or a database driver",
+    ),
+    (
+        "apps/ingestion",
+        {"philfacilities_api", "philfacilities_mcp", "fastapi"},
+        "ingestion may only depend on core",
+    ),
+    (
+        "apps/api",
+        {"philfacilities_ingest", "philfacilities_mcp"},
+        "api must not depend on ingestion",
+    ),
+    (
+        "packages/core/philfacilities_core/domain",
+        {"sqlalchemy", "fastapi", "typer", "httpx", *APP_PACKAGES},
+        "core.domain must stay ORM-free and app-free",
+    ),
+    (
+        "packages/core",
+        {"fastapi", "typer", "alembic", *APP_PACKAGES},
+        "core must stay HTTP/CLI/app-free",
+    ),
+    (
+        "packages/mcp",
+        {
+            "sqlalchemy",
+            "psycopg",
+            "philfacilities_core",
+            "philfacilities_api",
+            "philfacilities_ingest",
+        },
+        "mcp calls the HTTP API only",
+    ),
 ]
 
 # The API co-hosts the MCP HTTP transport. These are the only documented host edges.
 ALLOWED_EXCEPTIONS: list[tuple[str, str, str]] = [
-    ("apps/api/philfacilities_api/main.py", "philfacilities_mcp", "ADR 0009: API hosts the MCP HTTP transport at /mcp"),
-    ("apps/api/philfacilities_api/mcp_mount.py", "philfacilities_mcp", "ADR 0009: thin host for packages/mcp"),
+    (
+        "apps/api/philfacilities_api/main.py",
+        "philfacilities_mcp",
+        "ADR 0009: API hosts the MCP HTTP transport at /mcp",
+    ),
+    (
+        "apps/api/philfacilities_api/mcp_mount.py",
+        "philfacilities_mcp",
+        "ADR 0009: thin host for packages/mcp",
+    ),
 ]
 
 

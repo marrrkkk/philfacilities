@@ -7,8 +7,8 @@ sizes against a running API. Output goes to ``var/reports/`` only: generated
 evidence never belongs in ``docs/``.
 
 Usage:
-    uv run python scripts/api_dx_audit.py
-    uv run python scripts/api_dx_audit.py --api http://127.0.0.1:8010 \
+    uv run python apps/api/scripts/api_dx_audit.py
+    uv run python apps/api/scripts/api_dx_audit.py --api http://127.0.0.1:8010 \
         --samples 5
 """
 
@@ -31,7 +31,7 @@ from philfacilities_api.services.field_coverage import (
     collect_field_coverage,
 )
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3]
 REPORT_DIR = ROOT / "var" / "reports"
 
 GATE_DEFINITION = (

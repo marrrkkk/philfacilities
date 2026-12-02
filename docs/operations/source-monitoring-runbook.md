@@ -12,7 +12,7 @@ Scheduling is deliberately thin:
 | Job | Command | Frequency in `.github/workflows/source-checks.yml` | Effect |
 |---|---|---|---|
 | Due-source checks | `philfacilities-ingest source check --due` | Daily at 03:17 UTC | Appends `source.source_checks`; no data is downloaded or published. |
-| Approved refresh | `scripts/refresh_approved_sources.sh` | Weekly on Sunday at 04:17 UTC, or manual dispatch | Re-runs only rights-cleared loaders; unchanged checksums are skipped. |
+| Approved refresh | `apps/ingestion/scripts/refresh_approved_sources.sh` | Weekly on Sunday at 04:17 UTC, or manual dispatch | Re-runs only rights-cleared loaders; unchanged checksums are skipped. |
 
 The check schedule is data-driven. Each check writes a `next_check_at` derived from the
 source's declared update pattern, so a daily workflow does not re-probe every source every
@@ -68,7 +68,7 @@ uv run philfacilities-ingest source check --due --source psa-psgc --source doh-n
 uv run philfacilities-ingest monitoring
 
 # Refresh only rights-cleared sources (idempotent).
-scripts/refresh_approved_sources.sh
+apps/ingestion/scripts/refresh_approved_sources.sh
 
 # Confirm measured totals and release state.
 uv run philfacilities-ingest status
@@ -89,7 +89,7 @@ access.
 17 3 * * * cd /srv/philfacilities && /usr/bin/uv run philfacilities-ingest source check --due >> /var/log/philfacilities/checks.log 2>&1
 
 # Weekly rights-cleared refresh.
-17 4 * * 0 cd /srv/philfacilities && scripts/refresh_approved_sources.sh >> /var/log/philfacilities/refresh.log 2>&1
+17 4 * * 0 cd /srv/philfacilities && apps/ingestion/scripts/refresh_approved_sources.sh >> /var/log/philfacilities/refresh.log 2>&1
 ```
 
 A systemd timer can wrap the same commands. Set `PHILFACILITIES_DATABASE_URL` in an
@@ -132,7 +132,7 @@ Then confirm:
 Regenerate the measured reports after a material refresh:
 
 ```bash
-uv run python scripts/generate_data_reports.py
+uv run python apps/ingestion/scripts/generate_data_reports.py
 ```
 
 ## 7. Current limitations

@@ -103,7 +103,7 @@ Private ACL by default; do not public-host a raw file unless terms permit — pu
 | Job | Command | Schedule | Effect |
 |---|---|---|---|
 | Due-source checks | `philfacilities-ingest source check --due` | Daily 03:17 UTC | Appends `source.source_checks`; no download or publication |
-| Approved refresh | `scripts/refresh_approved_sources.sh` | Weekly Sunday 04:17 UTC, or manual | Re-runs rights-cleared loaders; unchanged checksums skipped |
+| Approved refresh | `apps/ingestion/scripts/refresh_approved_sources.sh` | Weekly Sunday 04:17 UTC, or manual | Re-runs rights-cleared loaders; unchanged checksums skipped |
 | Discovery probes | `philfacilities-ingest discover-sources` | Monthly | Probes discovery-only endpoints; uploads JSON evidence; registers/publishes nothing |
 
 The workflow requires a `PHILFACILITIES_DATABASE_URL` secret and skips cleanly when absent. A successful check does **not** publish data; publication requires a new release, successful parse/validation, and a satisfied rights gate. See the [source monitoring runbook](operations/source-monitoring-runbook.md).
@@ -116,7 +116,7 @@ The workflow requires a `PHILFACILITIES_DATABASE_URL` secret and skips cleanly w
 
 Production monitoring and paging are **not configured**. Use `scripts/smoke_check.sh` as a post-deploy/uptime check.
 
-- **API** — uptime, error rate, p50/p95 latency, DB pool/query latency, 429 and 5xx rates. `scripts/api_benchmark.py` is a local regression signal, not a load test.
+- **API** — uptime, error rate, p50/p95 latency, DB pool/query latency, 429 and 5xx rates. `apps/api/scripts/api_benchmark.py` is a local regression signal, not a load test.
 - **ETL** — last successful run per source, discovery/download failures, parser/schema drift, row-count anomalies, acceptance/rejection rates, quarantined releases, PSGC match rate, ambiguous matches, quality backlog, gate status.
 - **Web/map** — page/client errors, API failures, tile availability, map response sizes, accessibility regressions.
 - **MCP** — `/healthz`, `/readyz`, tool error rate, upstream 429/5xx. The server aggregates callers behind one IP: apply edge rate limiting to `/mcp` before public launch.

@@ -1,7 +1,7 @@
 """Declarative field-coverage definitions shared by the API and the DX audit.
 
 This module is the single place that maps a public schema path to the canonical
-tables behind it. The endpoint ``GET /v1/fields`` and ``scripts/api_dx_audit.py``
+tables behind it. The endpoint ``GET /v1/fields`` and ``apps/api/scripts/api_dx_audit.py``
 both derive their counts from these definitions, so they cannot drift apart.
 It is an implementation detail, not a second public vocabulary: taxonomy codes
 still come from ``taxonomy.py`` and ``/v1/taxonomy``.

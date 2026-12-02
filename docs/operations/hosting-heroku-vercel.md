@@ -97,7 +97,7 @@ in `.github/workflows/source-checks.yml` is already wired.
 1. GitHub repo → **Settings → Secrets and variables → Actions → New repository
    secret** → `PHILFACILITIES_DATABASE_URL` = the same converted URL.
 2. **Actions → Source monitoring → Run workflow** → tick **"Also refresh
-   rights-cleared sources"**. This runs `scripts/refresh_approved_sources.sh`
+   rights-cleared sources"**. This runs `apps/ingestion/scripts/refresh_approved_sources.sh`
    (PSGC, population, PhilHealth, NHFR, OSM health/education) idempotently
    through the publication gate.
 3. Confirm with `curl -s https://<api-domain>/v1/statistics`.
