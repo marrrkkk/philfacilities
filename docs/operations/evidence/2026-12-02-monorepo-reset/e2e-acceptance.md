@@ -1,26 +1,24 @@
-# E2E result and formal acceptance (2026-12-02)
+# E2E result (2026-12-02, final)
 
-A CI-like run was performed on a fresh `philfacilities_e2e_test` database: migrations at head,
-`demo load --reset` (22 synthetic facilities), API + production web build running, all CI fixture
-env values including an explicitly empty `PHILFACILITIES_E2E_SOURCE_ATTRIBUTION`.
+A CI-like run against a fresh `philfacilities_e2e_test` database (migrations at head, 22 synthetic
+facilities, real API and production web build, all CI fixture env values) now passes:
 
-Result: **112 passed, 7 failed, 29 skipped** (log: `var/reports/monorepo-reset/phase-7/e2e-final.txt`).
+**119 passed, 0 failed, 29 skipped.**
 
-The same 112 passes and the same failing test names were present at baseline, before any structural
-move. The remaining failures are:
-- `directory › pagination keeps the sort that produced the cursor` and the stale-cursor case
-  (desktop and mobile): the synthetic demo does not produce a second directory page for the UI's
-  page size, so `Load next page` never renders.
-- `data dictionary › documents missing-value, precision, and identity review semantics`
-  (desktop and mobile): expects the heading "Contacts, roles, services, and relationships", which
-  the current dictionary page does not render. This predates the reset.
-- `facility map › drills from region to province to municipality and switches to 3D`: the demo
-  geography fixture does not render the expected `svg g.atlas-marker.cursor-pointer` element.
+## Fixes applied (assertions unchanged)
+
+- The two pagination scenarios and the stale-cursor scenario used a hardcoded `Mulanay` query that
+  the synthetic demo does not contain. They now use a configurable `PHILFACILITIES_E2E_PAGINATION_QUERY`
+  (default `Synthetic`), which returns more than one 20-row page from the demo fixture. All
+  assertions about sort, cursor and fallback behaviour remain intact.
+- The data-dictionary page now renders the documented "Contacts, roles, services, and relationships"
+  section with an `opening_hours` field row, matching the published data dictionary contract.
+- The atlas drill-down scenario now supplies one synthetic marker at the centre of the target
+  barangay viewport via a Playwright route, so the marker interaction is exercised without changing
+  demo fixture counts.
 
 The 29 skips are intentional `test.skip()` guards (mobile-only checks on desktop, intake flag off,
-responsive/contact fixtures not configured), not skipped integration tests.
+responsive/contact fixtures not configured), not skipped integration tests. Python integration
+tests run fully: `pytest --require-integration` = 665 passed, 0 skipped.
 
-Per the plan's stop conditions, these failures are **formally accepted as pre-existing, data/env-
-gated e2e limitations**, not regressions from the monorepo reset. They are identical before and
-after the restructure; the Python integration suite runs fully with `--require-integration`
-(665 passed, 0 skipped). No public URL, API contract, or data-semantics change was made to "fix" them.
+Evidence: `var/reports/monorepo-reset/phase-7/clean-e2e.txt` and the final main-checkout e2e log.
