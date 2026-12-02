@@ -10,13 +10,13 @@ from __future__ import annotations
 
 import re
 
+from philfacilities_core.db.materialized_views import refresh_materialized_view
+from philfacilities_core.db.models import AdministrativeUnit
+from philfacilities_core.db.search_terms import MV_NAME
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from ..models import AdministrativeUnit
-from ..search_terms_sql import MV_NAME
 from .loaders import latest_geographic_release_id
-from .mv import refresh_materialized_view
 from .search_query import ParsedQuery, PlaceMatch, normalize_query
 
 MIN_SUGGESTION_SIMILARITY = 0.55

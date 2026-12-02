@@ -12,7 +12,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.data_quality]
 
 
 def _seed_duplicate_pair(db_session, label: str):
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         Agency,
         Dataset,
         Facility,
@@ -124,7 +124,7 @@ def _seed_duplicate_pair(db_session, label: str):
 
 
 def _cleanup_pair(db_session, older, newer) -> None:
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         Agency,
         Dataset,
         Facility,
@@ -169,7 +169,7 @@ def _cleanup_pair(db_session, older, newer) -> None:
 def _cleanup_ingested_agency(db_session, agency_code: str) -> None:
     """Remove every row created by a test-only ingestion run."""
 
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         Agency,
         Dataset,
         Facility,
@@ -225,7 +225,7 @@ def _cleanup_ingested_agency(db_session, agency_code: str) -> None:
 
 
 def _candidate_for(db_session, newer, older):
-    from philfacilities_api.models import MatchCandidate
+    from philfacilities_core.db.models import MatchCandidate
 
     return db_session.scalars(
         select(MatchCandidate).where(
@@ -236,7 +236,7 @@ def _candidate_for(db_session, newer, older):
 
 
 def test_candidate_generation_is_idempotent_and_rejections_are_retained(client, db_session):
-    from philfacilities_api.models import MatchCandidate
+    from philfacilities_core.db.models import MatchCandidate
     from philfacilities_ingest.matching import generate_match_candidates, reject_match_candidate
 
     older, newer = _seed_duplicate_pair(db_session, "reject")
@@ -312,7 +312,7 @@ def test_candidate_generation_is_idempotent_and_rejections_are_retained(client, 
 
 
 def test_accepted_candidate_can_be_merged_with_audit_history(client, db_session):
-    from philfacilities_api.models import Facility, FacilityChangeEvent, FacilitySourceLink
+    from philfacilities_core.db.models import Facility, FacilityChangeEvent, FacilitySourceLink
     from philfacilities_ingest.matching import (
         MatchingError,
         accept_match_candidate,
@@ -415,7 +415,7 @@ def test_accepted_candidate_can_be_merged_with_audit_history(client, db_session)
 
 
 def test_same_agency_and_incompatible_subtypes_are_not_queued(db_session):
-    from philfacilities_api.models import MatchCandidate
+    from philfacilities_core.db.models import MatchCandidate
     from philfacilities_ingest.matching import generate_match_candidates, normalize_name
 
     assert normalize_name("  Saint  Mary's (Poblacion)  ") == "saint mary s poblacion"
@@ -463,7 +463,7 @@ def test_ingestion_hook_queues_candidate_without_merging(client, db_session):
     import csv
     import io
 
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         Agency,
         Dataset,
         Facility,

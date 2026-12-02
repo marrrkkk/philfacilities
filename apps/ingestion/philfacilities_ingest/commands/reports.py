@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     Dataset,
     Facility,
     IngestionRun,

@@ -31,7 +31,7 @@ Absence of an explicit licence is **not by itself a prohibition**, nor proof of 
 
 ## 3. Rights states
 
-Canonical constants live in `apps/api/philfacilities_api/rights.py`; the API and exports use them directly.
+Canonical constants live in `packages/core/philfacilities_core/domain/rights.py`; the API and exports use them directly.
 
 | State | Meaning | Public? |
 |---|---|---|
@@ -139,7 +139,7 @@ When correction intake is enabled, an anonymous user may report a wrong field va
 
 ## 11. Implementation and governance
 
-- `apps/api/philfacilities_api/rights.py` defines the vocabulary and `PUBLIC_RIGHTS`; `publicly_available_verified` is public-compatible.
+- `packages/core/philfacilities_core/domain/rights.py` defines the vocabulary and `PUBLIC_RIGHTS`; `publicly_available_verified` is public-compatible.
 - `dataset_is_publishable()` requires a public rights state **and** an approved/published gate; adding a state to `PUBLIC_RIGHTS` does not bypass the gate.
 - API, downloads, statistics, detail source evidence, assertions, school/health observations, map, and search all use the same gate.
 - Public membership follows the dataset's latest published release; a failed newer attempt does not displace the last good release.

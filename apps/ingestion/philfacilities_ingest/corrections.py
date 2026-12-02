@@ -14,8 +14,7 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlparse
 
-from philfacilities_api.corrections import CORRECTABLE_ATTRIBUTES
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     AttributeAssertion,
     CorrectionSuggestion,
     Dataset,
@@ -25,6 +24,7 @@ from philfacilities_api.models import (
     Release,
     SourceRecord,
 )
+from philfacilities_core.domain.corrections import CORRECTABLE_ATTRIBUTES
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 

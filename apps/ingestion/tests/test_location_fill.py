@@ -222,7 +222,7 @@ def test_report_is_written_and_contains_no_fabricated_point(monkeypatch, tmp_pat
 def test_city_resolver_never_uses_synthetic_geography(db_session):
     from datetime import UTC, datetime, timedelta
 
-    from philfacilities_api.models import AdministrativeUnit, GeographicRelease
+    from philfacilities_core.db.models import AdministrativeUnit, GeographicRelease
     from sqlalchemy import delete
 
     token = uuid.uuid4().hex[:8]

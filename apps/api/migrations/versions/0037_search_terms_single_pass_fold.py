@@ -18,7 +18,7 @@ Create Date: 2026-11-30
 from __future__ import annotations
 
 from alembic import op
-from philfacilities_api.search_terms_sql import (
+from philfacilities_core.db.search_terms import (
     MV_NAME,
     create_index_statements,
     search_terms_view_sql,

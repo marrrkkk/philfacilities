@@ -179,7 +179,7 @@ def _candidate(
 
 
 def _facility_for_release(db_session, release_id: str):
-    from philfacilities_api.models import Facility, FacilitySourceLink, SourceRecord
+    from philfacilities_core.db.models import Facility, FacilitySourceLink, SourceRecord
 
     return db_session.scalars(
         select(Facility)
@@ -319,7 +319,7 @@ def test_enrichment_release_keeps_unclassified_facility_public(db_session) -> No
 def test_duplicate_entity_rows_replace_the_current_location(db_session) -> None:
     """A repeated agency ID maps to one facility; only one location stays current."""
 
-    from philfacilities_api.models import FacilityLocation
+    from philfacilities_core.db.models import FacilityLocation
 
     token = uuid.uuid4().hex[:10]
     spec = _spec(token)
@@ -409,7 +409,7 @@ def test_enrichment_release_cannot_demote_classified_facility(db_session) -> Non
 def test_enrichment_only_fills_gaps_without_renaming_or_replacing(db_session) -> None:
     """A masterlist enrichment fills unknown values and keeps established ones."""
 
-    from philfacilities_api.models import SchoolProfile
+    from philfacilities_core.db.models import SchoolProfile
 
     token = uuid.uuid4().hex[:10]
     entity_id = "stable-enrichment-school"
@@ -582,7 +582,7 @@ def test_review_required_release_marks_every_record_internal(db_session) -> None
 
 
 def test_postal_code_is_persisted_with_source_provenance(db_session) -> None:
-    from philfacilities_api.models import FacilityLocation
+    from philfacilities_core.db.models import FacilityLocation
 
     token = uuid.uuid4().hex[:10]
     spec = _spec(token)
@@ -616,7 +616,7 @@ def test_postal_code_is_persisted_with_source_provenance(db_session) -> None:
 def test_doe_utility_profile_is_written_with_source_assertions(db_session) -> None:
     """A DOE row creates one utility profile keyed by facility and DOE code."""
 
-    from philfacilities_api.models import AttributeAssertion, UtilityProfile
+    from philfacilities_core.db.models import AttributeAssertion, UtilityProfile
 
     token = uuid.uuid4().hex[:10]
     code = f"DOE-{token}"
@@ -679,7 +679,7 @@ def test_doe_utility_profile_is_written_with_source_assertions(db_session) -> No
 def test_force_reapply_rewrites_a_missing_utility_profile(db_session) -> None:
     """An explicit reapply recreates derived rows that a new profile table adds."""
 
-    from philfacilities_api.models import AttributeAssertion, UtilityProfile
+    from philfacilities_core.db.models import AttributeAssertion, UtilityProfile
 
     token = uuid.uuid4().hex[:10]
     code = f"DOE-{token}"
@@ -754,7 +754,7 @@ def test_force_reapply_rewrites_a_missing_utility_profile(db_session) -> None:
 def test_nhfr_health_enrichment_matches_cross_agency_doh_code(db_session) -> None:
     """An NHFR row links to the facility already carrying its DOH code."""
 
-    from philfacilities_api.models import HealthLicense, HealthProfile
+    from philfacilities_core.db.models import HealthLicense, HealthProfile
 
     token = uuid.uuid4().hex[:10]
     doh_code = f"DOH{token:0>12}"[:22]
@@ -847,7 +847,7 @@ def test_nhfr_health_enrichment_matches_cross_agency_doh_code(db_session) -> Non
     ).one()
     assert license_row.source_status == "With License"
 
-    from philfacilities_api.models import FacilitySourceLink, SourceRecord
+    from philfacilities_core.db.models import FacilitySourceLink, SourceRecord
 
     link = db_session.scalars(
         select(FacilitySourceLink)
@@ -861,7 +861,7 @@ def test_nhfr_health_enrichment_matches_cross_agency_doh_code(db_session) -> Non
 def test_nhfr_creates_new_official_health_facility(db_session) -> None:
     """An unmatched official DOH code creates one new facility and profile."""
 
-    from philfacilities_api.models import HealthProfile
+    from philfacilities_core.db.models import HealthProfile
 
     token = uuid.uuid4().hex[:10]
     doh_code = f"DOH{token:0>12}"[:22]
@@ -919,7 +919,7 @@ def test_nhfr_creates_new_official_health_facility(db_session) -> None:
 def test_nhfr_does_not_create_a_facility_for_an_ambiguous_doh_code(db_session) -> None:
     """A DOH code already mapped to two facilities stays unresolved."""
 
-    from philfacilities_api.models import HealthProfile, QualityIssue
+    from philfacilities_core.db.models import HealthProfile, QualityIssue
     from sqlalchemy import update
 
     token = uuid.uuid4().hex[:10]

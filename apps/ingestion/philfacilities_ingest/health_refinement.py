@@ -24,12 +24,12 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     Facility,
     FacilityChangeEvent,
     HealthProfile,
 )
-from philfacilities_api.taxonomy import FACILITY_CATEGORIES, FACILITY_SUBTYPES
+from philfacilities_core.domain.taxonomy import FACILITY_CATEGORIES, FACILITY_SUBTYPES
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 

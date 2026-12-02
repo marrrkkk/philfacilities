@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from philfacilities_api.models import Dataset, Release
+from philfacilities_core.db.models import Dataset, Release
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 

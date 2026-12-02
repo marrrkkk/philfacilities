@@ -16,6 +16,13 @@ import re
 from datetime import UTC, datetime
 from decimal import Decimal
 
+from philfacilities_core.db.models import (
+    AdministrativeUnit,
+    Facility,
+    FacilityLocation,
+    FacilitySourceLink,
+    SourceRecord,
+)
 from sqlalchemy import (
     Float,
     and_,
@@ -32,13 +39,6 @@ from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
 
-from ..models import (
-    AdministrativeUnit,
-    Facility,
-    FacilityLocation,
-    FacilitySourceLink,
-    SourceRecord,
-)
 from .loaders import latest_geographic_release_id
 from .search_query import (
     SEARCH_CONFIG,

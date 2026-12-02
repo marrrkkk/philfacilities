@@ -43,7 +43,7 @@ FACILITY_FIELDS = (
 
 
 def _snapshot(session) -> dict:
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         AttributeAssertion,
         Dataset,
         Facility,

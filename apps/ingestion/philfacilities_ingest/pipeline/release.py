@@ -7,14 +7,14 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     Agency,
     Dataset,
     PublicationGate,
     QualityIssue,
     Release,
 )
-from philfacilities_api.rights import (
+from philfacilities_core.domain.rights import (
     PUBLICATION_APPROVED,
     PUBLICATION_BLOCKED,
     PUBLICATION_INTERNAL_ONLY,

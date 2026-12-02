@@ -159,7 +159,7 @@ def test_fts_predicate_can_use_the_gin_index(db_session) -> None:
 
 
 def test_accent_insensitive_match_uses_portable_translation(client, db_session) -> None:
-    from philfacilities_api.models import Facility
+    from philfacilities_core.db.models import Facility
 
     facility_id = uuid.uuid4()
     name = f"Synthetic Peñafrancia Clinic {facility_id.hex[:6]}"
@@ -188,7 +188,7 @@ def test_accent_insensitive_match_uses_portable_translation(client, db_session) 
 def test_internal_facility_never_appears_in_suggestions(client, db_session) -> None:
     hidden_id = uuid.uuid4()
     hidden_name = f"Synthetic Hidden Clinic {hidden_id.hex[:8]}"
-    from philfacilities_api.models import Facility
+    from philfacilities_core.db.models import Facility
 
     hidden = Facility(
         id=hidden_id,

@@ -60,8 +60,8 @@ Retained evidence and decisions:
 When documents disagree, these sources win:
 
 1. **API shape:** `packages/api-client/openapi.json`, generated from the FastAPI app. Contract tests fail if it drifts.
-2. **Controlled vocabularies:** `apps/api/philfacilities_api/taxonomy.py` for facility categories, inclusion classes, ownership, access, roles, and functions; `apps/api/philfacilities_api/rights.py` for rights and publication states.
-3. **Database shape:** `apps/api/philfacilities_api/models.py` and Alembic migrations under `apps/api/migrations/versions/`.
+2. **Controlled vocabularies:** `packages/core/philfacilities_core/domain/taxonomy.py` for facility categories, inclusion classes, ownership, access, roles, and functions; `packages/core/philfacilities_core/domain/rights.py` for rights and publication states.
+3. **Database shape:** `packages/core/philfacilities_core/db/models/` and Alembic migrations under `apps/api/migrations/versions/`.
 4. **Ingestion behavior:** the pipeline under `apps/ingestion/philfacilities_ingest/pipeline/` and source adapters under `apps/ingestion/philfacilities_ingest/sources/`.
 5. **Source research state:** [sources](sources.md) plus machine-readable files under `data/sources/`; live state comes from `/v1/sources` and `/v1/monitoring`.
 6. **Design values:** `docs/design-audit/reference-measurements.md` for measured values; `apps/website/src/app/globals.css` for implemented tokens.
@@ -71,12 +71,14 @@ These documents describe those sources. If code and prose disagree, fix both in 
 ## Repository map
 
 ```text
-apps/website/                  Next.js App Router client (directory, map, profiles, data pages)
-apps/api/                  FastAPI read API, SQLAlchemy models, Alembic migrations
-apps/ingestion/               Acquisition, source adapters, validation, matching, fusion, reports
-packages/mcp/                  Read-only MCP adapter over the public API (stdio and Streamable HTTP)
-packages/api-client/       OpenAPI contract and generated TypeScript client
-apps/ingestion/fixtures/         Deterministic synthetic fixtures and checksum manifest
+apps/website/               Next.js App Router client (directory, map, profiles, data pages)
+apps/api/                   FastAPI read API, services, schemas, Alembic migrations
+apps/ingestion/             Acquisition, source adapters, validation, matching, fusion, reports
+apps/ingestion/fixtures/    Deterministic synthetic fixtures and checksum manifest
+apps/ingestion/rust/        App-local native extension workspace
+packages/core/              Shared SQLAlchemy models, taxonomy, rights, publication predicates
+packages/mcp/               Read-only MCP adapter over the public API (stdio and Streamable HTTP)
+packages/api-client/        OpenAPI contract and generated TypeScript client
 data/sources/              Candidate index, probe ledger, Geoportal layer index
 docs/                      This documentation set, ADRs, runbooks, evidence, design audit
 infra/                     Local PostgreSQL/PostGIS Compose services

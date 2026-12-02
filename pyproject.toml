@@ -21,10 +21,11 @@ dev = [
 native = ["maturin>=1.7"]
 
 [tool.uv.workspace]
-members = ["apps/api", "apps/ingestion", "packages/mcp"]
+members = ["apps/api", "apps/ingestion", "packages/core", "packages/mcp"]
 
 [tool.uv.sources]
 philfacilities-api = { workspace = true }
+philfacilities-core = { workspace = true }
 philfacilities-ingest = { workspace = true }
 philfacilities-mcp = { workspace = true }
 
@@ -38,7 +39,13 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 ignore = ["B008"]
 
 [tool.pytest.ini_options]
-testpaths = ["apps/ingestion/tests", "packages/mcp/tests", "tests"]
+testpaths = [
+  "apps/api/tests",
+  "apps/ingestion/tests",
+  "packages/core/tests",
+  "packages/mcp/tests",
+  "tests",
+]
 addopts = "-ra"
 markers = [
   "integration: requires a live PostgreSQL/PostGIS database",
@@ -47,7 +54,12 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["apps/api/philfacilities_api", "apps/ingestion/philfacilities_ingest", "packages/mcp/philfacilities_mcp"]
+source = [
+  "apps/api/philfacilities_api",
+  "apps/ingestion/philfacilities_ingest",
+  "packages/core/philfacilities_core",
+  "packages/mcp/philfacilities_mcp",
+]
 
 [tool.mypy]
 python_version = "3.12"

@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from philfacilities_api.rights import (
+from philfacilities_core.domain.rights import (
     PUBLICATION_APPROVED,
     PUBLICATION_BLOCKED,
     RIGHTS_APPROVED_ATTRIBUTION,

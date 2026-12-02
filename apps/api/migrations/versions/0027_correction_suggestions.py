@@ -13,7 +13,7 @@ endpoint reads it, and a submission never changes canonical or public data.
 from __future__ import annotations
 
 from alembic import op
-from philfacilities_api.models import CorrectionSuggestion
+from philfacilities_core.db.models import CorrectionSuggestion
 from sqlalchemy import inspect
 
 revision = "0027_correction_suggestions"

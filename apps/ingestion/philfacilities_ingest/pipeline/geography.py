@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from philfacilities_api.models import GeographicRelease, IngestionRun
-from philfacilities_api.rights import PUBLICATION_INTERNAL_ONLY, PUBLICATION_PUBLISHED
+from philfacilities_core.db.models import GeographicRelease, IngestionRun
+from philfacilities_core.domain.rights import PUBLICATION_INTERNAL_ONLY, PUBLICATION_PUBLISHED
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 

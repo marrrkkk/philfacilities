@@ -5,6 +5,11 @@ from __future__ import annotations
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+# Shared view names: the ingestion coverage-refresh hook and API migrations both
+# need them. The view builder itself stays in apps/api (it depends on API read models).
+MV_NAME = "stats.api_field_coverage"
+MV_INDEX = "ux_api_field_coverage_field_category"
+
 
 def refresh_materialized_view(session: Session, view_name: str, *, concurrent: bool = True) -> None:
     """Refresh a view outside the caller's transaction.

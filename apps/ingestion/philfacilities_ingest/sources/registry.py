@@ -25,8 +25,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime
 from typing import Any
 
-from philfacilities_api.models import Dataset, SourceCheck
-from philfacilities_api.rights import (
+from philfacilities_core.db.models import Dataset, SourceCheck
+from philfacilities_core.domain.rights import (
     PUBLICATION_APPROVED,
     PUBLICATION_BLOCKED,
     PUBLICATION_INTERNAL_ONLY,
@@ -778,7 +778,7 @@ def source_check_payload(dataset: Dataset, check) -> dict[str, Any]:
 
 
 def latest_checks(session: Session) -> list[dict[str, Any]]:
-    from philfacilities_api.models import SourceCheck
+    from philfacilities_core.db.models import SourceCheck
 
     rows = session.execute(
         select(SourceCheck, Dataset)

@@ -16,7 +16,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.data_quality]
 
 
 def test_two_psgc_releases_coexist_and_crosswalk_renames_are_queryable(client, db_session):
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         AdministrativeUnit,
         Dataset,
         GeographicRelease,
@@ -153,8 +153,8 @@ def test_two_psgc_releases_coexist_and_crosswalk_renames_are_queryable(client, d
 def test_real_geography_release_is_not_masked_by_newer_synthetic_release(db_session):
     """The map/geography resolver must prefer real geography over demo fixtures."""
 
-    from philfacilities_api.models import GeographicRelease
     from philfacilities_api.services import latest_geographic_release
+    from philfacilities_core.db.models import GeographicRelease
 
     label = "TEST-REAL-GEOGRAPHY-PREFERENCE"
     existing = db_session.scalars(

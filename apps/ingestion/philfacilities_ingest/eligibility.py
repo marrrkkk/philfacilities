@@ -10,7 +10,7 @@ a mall is not excluded merely because the host building name contains "mall".
 
 from __future__ import annotations
 
-from philfacilities_api.taxonomy import (
+from philfacilities_core.domain.taxonomy import (
     BUILDING,
     FACILITY,
     FACILITY_CATEGORIES,

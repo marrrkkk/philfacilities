@@ -12,7 +12,7 @@ deduplication combines information instead of discarding it.
 from __future__ import annotations
 
 from alembic import op
-from philfacilities_api.models import FacilityAttributeFusion
+from philfacilities_core.db.models import FacilityAttributeFusion
 from sqlalchemy import inspect
 
 revision = "0009_attribute_fusion"

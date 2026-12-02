@@ -17,7 +17,7 @@ from __future__ import annotations
 import argparse
 from datetime import UTC, datetime
 
-from philfacilities_api.models import Dataset, Release, SourceCheck
+from philfacilities_core.db.models import Dataset, Release, SourceCheck
 from philfacilities_ingest.acquisition import (
     HttpAcquirer,
     classify_response,

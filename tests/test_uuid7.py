@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from philfacilities_api.uuid7 import uuid7
+from philfacilities_core.domain.uuid7 import uuid7
 
 
 def test_uuid7_shape_is_rfc9562() -> None:

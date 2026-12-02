@@ -18,15 +18,15 @@ from urllib.parse import urlparse
 import httpx
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
+from philfacilities_core.db.models import CorrectionSuggestion
+from philfacilities_core.domain.corrections import CORRECTABLE_ATTRIBUTES
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
-from ..corrections import CORRECTABLE_ATTRIBUTES
 from ..db import get_db
 from ..errors import ApiError
-from ..models import CorrectionSuggestion
 from ..pagination import request_id as get_request_id
 from ..schemas import CorrectionIntakeIn, CorrectionIntakeOut
 from .common import get_public_facility

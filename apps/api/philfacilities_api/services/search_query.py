@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Literal
 
-from .. import taxonomy
+from philfacilities_core.domain import taxonomy
 
 SEARCH_CONFIG = "philfacilities"
 

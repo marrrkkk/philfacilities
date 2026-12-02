@@ -31,7 +31,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import shapely
 from geoalchemy2.shape import from_shape
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     AdministrativeUnit,
     GeographicRelease,
     OsmAdminBoundary,

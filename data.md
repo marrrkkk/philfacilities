@@ -191,7 +191,7 @@ facility directory.
 ### 4.1 Taxonomy
 
 Cover every category in
-[`apps/api/philfacilities_api/taxonomy.py`](apps/api/philfacilities_api/taxonomy.py):
+[`packages/core/philfacilities_core/domain/taxonomy.py`](packages/core/philfacilities_core/domain/taxonomy.py):
 
 `GOV_ADMIN`, `COMMUNITY`, `EDUCATION`, `HEALTH`, `EMERGENCY_DRM`, `SOCIAL_WELFARE`,
 `SPORTS_RECREATION`, `PUBLIC_SPACE`, `CULTURE_KNOWLEDGE`, `PUBLIC_COMMERCE`,
@@ -883,7 +883,7 @@ never remove or rename a core field.
 `access_state` is `OPEN` or `SKIPPED`; a skipped source always carries `skip_reason`, `skip_detail`,
 `alternate_route` and `next_retry_at` in the extended fields. Do not keep a blocked access state.
 `rights_state` and `publication_state` use the controlled values in
-[`apps/api/philfacilities_api/rights.py`](apps/api/philfacilities_api/rights.py); do not invent a new
+[`packages/core/philfacilities_core/domain/rights.py`](packages/core/philfacilities_core/domain/rights.py); do not invent a new
 rights or publication state in reports.
 
 **Extended fields (include when known; never invent):**

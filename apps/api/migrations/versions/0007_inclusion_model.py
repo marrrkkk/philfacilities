@@ -26,7 +26,7 @@ treated as ownership.
 from __future__ import annotations
 
 from alembic import op
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     FacilityFunction,
     FacilityRelationship,
 )

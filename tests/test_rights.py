@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from philfacilities_api.rights import (
+from philfacilities_core.domain.rights import (
     RIGHTS_APPROVED_ATTRIBUTION,
     RIGHTS_PUBLICLY_AVAILABLE_VERIFIED,
     RIGHTS_RESTRICTED,

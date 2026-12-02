@@ -6,8 +6,8 @@ import uuid
 from types import SimpleNamespace
 
 import pytest
-from philfacilities_api.models import CorrectionSuggestion, Facility
 from philfacilities_api.services import public_facility_index_filter
+from philfacilities_core.db.models import CorrectionSuggestion, Facility
 from sqlalchemy import select
 
 pytestmark = pytest.mark.integration

@@ -31,7 +31,8 @@ The canonical data, provenance, API, and source connectors are the product. The 
 
 | Path | Responsibility |
 |---|---|
-| `apps/api` | FastAPI read API, SQLAlchemy models, Alembic migrations, API tests |
+| `apps/api` | FastAPI read API, services, schemas, Alembic migrations, API tests |
+| `packages/core` | Shared SQLAlchemy models, taxonomy, rights, publication predicates, UUIDv7 |
 | `apps/ingestion` | Acquisition, source registry/catalog, connectors, adapters, pipeline, matching, fusion, reports, CLI |
 | `apps/website` | Next.js App Router directory, map, facility profiles, data/source pages, and the public methodology page (`lib/methodology.ts`, `components/methodology/`) |
 | `packages/mcp` | Read-only MCP adapter over `/v1` for AI clients (stdio and Streamable HTTP) |
@@ -48,11 +49,17 @@ The canonical data, provenance, API, and source connectors are the product. The 
 ### API (`apps/api`)
 
 - Read-only HTTP API under `/v1`; OpenAPI is the contract.
-- SQLAlchemy 2 models and PostGIS queries; no ingestion logic in request handlers.
-- Applies the publication gate to every public query, detail response, statistic, and export.
-- Owns public response schemas and the error envelope.
+- SQLAlchemy 2 models come from `packages/core`; the API adds PostGIS queries, with no ingestion logic in request handlers.
+- Applies the shared publication predicate to every public query, detail response, statistic, and export.
+- Owns public response schemas, the error envelope, and the Alembic history it applies.
 
-Key modules: `main.py` (app, middleware, health), `api/` (route families), `services/` (facility queries and publication filters), `rights.py` (rights vocabulary), `taxonomy.py` (public vocabularies), `schemas.py` (response models), `models.py` (schema). See [Public API](api.md).
+Key modules: `main.py` (app, middleware, health), `api/` (route families), `services/` (facility queries and publication filters), `schemas.py` (response models), `migrations/` (schema history). See [Public API](api.md).
+
+### Shared core (`packages/core`)
+
+- `domain/` — pure Python taxonomy, rights vocabulary, correction allowlist, text normalization, UUIDv7. No ORM or HTTP.
+- `db/` — the single SQLAlchemy metadata and model set (split by schema domain), publication predicates, and shared materialized-view helpers.
+- Both apps import core. Neither re-exports or forks it; migrations import core models but stay in `apps/api` because the API deployable applies them.
 
 ### Ingest (`apps/ingestion`)
 
@@ -105,7 +112,7 @@ Public exposure requires all of:
 3. dataset and release `publication_status` in `approved`/`published`;
 4. the link belongs to the dataset's latest published release.
 
-The gate is implemented once in `apps/api/philfacilities_api/rights.py` and used by facility queries, detail, source evidence, statistics, coverage, and downloads. See [Data policy](data-policy.md) and [Public API](api.md).
+The gate is implemented once in `packages/core/philfacilities_core/domain/rights.py` and used by facility queries, detail, source evidence, statistics, coverage, and downloads. See [Data policy](data-policy.md) and [Public API](api.md).
 
 ## 6. Environments
 
@@ -136,7 +143,7 @@ Never use restricted FOI files or agreement-bound data in a public staging or pr
 | New public field/endpoint | `apps/api/philfacilities_api/`, migration, OpenAPI, client, data dictionary |
 | Identity matching | `matching.py`, `aggregation.py`, `quality.match_candidates`, API review endpoints |
 | Attribute conflicts | `fusion.py`, `core.facility_attribute_fusions` |
-| Rights/publication | `rights.py`, dataset/release rows, [Data policy](data-policy.md) |
+| Rights/publication | `packages/core/philfacilities_core/domain/rights.py`, dataset/release rows, [Data policy](data-policy.md) |
 | Web route or component | `apps/website/src/app/`, `apps/website/src/components/` |
 | MCP tool or transport | `packages/mcp/philfacilities_mcp/tools/`, `server.py`, `http.py`, [MCP](mcp.md) |
 | Visual token | `apps/website/src/app/globals.css`, [Design system](design-system.md) |

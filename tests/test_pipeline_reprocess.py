@@ -51,7 +51,7 @@ def _spec(token: str, *, label_suffix: str = "", content: bytes | None = None) -
 
 
 def test_reprocess_retains_rows_from_an_older_key_scheme(db_session) -> None:
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         FacilitySourceLink,
         Release,
         SourceRecord,
@@ -144,7 +144,7 @@ class _FailingAdapter(PhilHealthPdfAdapter):
 
 
 def test_failed_new_release_is_quarantined_and_keeps_previous_public_release(db_session) -> None:
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         Facility,
         FacilitySourceLink,
         Release,
@@ -198,7 +198,7 @@ def test_failed_new_release_is_quarantined_and_keeps_previous_public_release(db_
 
 
 def test_repeated_ingestion_is_idempotent(db_session) -> None:
-    from philfacilities_api.models import Release, SourceRecord
+    from philfacilities_core.db.models import Release, SourceRecord
 
     token = uuid.uuid4().hex[:10]
     spec = _spec(token)

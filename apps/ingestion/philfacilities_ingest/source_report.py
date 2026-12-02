@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from philfacilities_api.rights import (
+from philfacilities_core.domain.rights import (
     PUBLICATION_INTERNAL_ONLY,
     PUBLICATION_PUBLISHED,
     RIGHTS_APPROVED_ATTRIBUTION,
@@ -557,7 +557,7 @@ def attach_published_release_evidence(payload: dict[str, Any], session: Any) -> 
     state while preserving the register value in ``register_*`` fields.
     """
 
-    from philfacilities_api.models import Agency, Dataset, Release
+    from philfacilities_core.db.models import Agency, Dataset, Release
     from sqlalchemy import select
 
     rows = session.execute(
@@ -633,7 +633,7 @@ def attach_published_release_evidence(payload: dict[str, Any], session: Any) -> 
 def enrich_source_inventory(payload: dict[str, Any]) -> dict[str, Any]:
     """Add the data.md output fields without changing preserved evidence."""
 
-    from philfacilities_api.rights import (
+    from philfacilities_core.domain.rights import (
         ALL_RIGHTS,
         PUBLICATION_APPROVED,
         PUBLICATION_BLOCKED,
@@ -865,7 +865,7 @@ def enrich_source_inventory(payload: dict[str, Any]) -> dict[str, Any]:
 def validate_report_fields(payload: dict[str, Any]) -> list[str]:
     """Return data.md schema violations for an enriched inventory."""
 
-    from philfacilities_api.rights import (
+    from philfacilities_core.domain.rights import (
         ALL_RIGHTS,
         PUBLICATION_APPROVED,
         PUBLICATION_BLOCKED,

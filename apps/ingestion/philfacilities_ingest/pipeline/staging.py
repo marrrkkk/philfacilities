@@ -15,7 +15,7 @@ import hashlib
 import uuid
 from collections import Counter
 
-from philfacilities_api.models import Release, SourceRecord
+from philfacilities_core.db.models import Release, SourceRecord
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 

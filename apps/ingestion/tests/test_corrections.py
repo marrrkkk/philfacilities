@@ -12,8 +12,8 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
-from philfacilities_api.corrections import CORRECTABLE_ATTRIBUTES
-from philfacilities_api.models import AttributeAssertion, Facility, FacilityChangeEvent
+from philfacilities_core.db.models import AttributeAssertion, Facility, FacilityChangeEvent
+from philfacilities_core.domain.corrections import CORRECTABLE_ATTRIBUTES
 from philfacilities_ingest import corrections
 from philfacilities_ingest.corrections import (
     CorrectionError,

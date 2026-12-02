@@ -12,7 +12,7 @@ run against either state.
 from __future__ import annotations
 
 from alembic import op
-from philfacilities_api.models import SourceCheck
+from philfacilities_core.db.models import SourceCheck
 from sqlalchemy import inspect
 
 revision = "0003_acquisition_rights"

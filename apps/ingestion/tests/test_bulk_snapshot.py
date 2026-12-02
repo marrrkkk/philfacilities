@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 import pytest
 from geoalchemy2.elements import WKTElement
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     Agency,
     Dataset,
     Facility,

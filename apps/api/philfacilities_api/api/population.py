@@ -12,12 +12,12 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
+from philfacilities_core.db.models import Dataset, PopulationObservation, Release
+from philfacilities_core.domain.rights import PUBLIC_GATE_STATUSES, PUBLIC_RIGHTS
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Dataset, PopulationObservation, Release
-from ..rights import PUBLIC_GATE_STATUSES, PUBLIC_RIGHTS
 from ..schemas import PopulationListResponse, PopulationObservationOut
 
 router = APIRouter(tags=["statistics"])

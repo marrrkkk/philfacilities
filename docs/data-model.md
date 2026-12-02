@@ -1,6 +1,6 @@
 # Data model
 
-> **Authoritative sources** — `apps/api/philfacilities_api/models.py` and Alembic migrations in `apps/api/migrations/versions/`.
+> **Authoritative sources** — `packages/core/philfacilities_core/db/models/` and Alembic migrations in `apps/api/migrations/versions/`.
 > **Consumer view** — [Data dictionary](data-dictionary.md) and the OpenAPI document.
 > **See also** — [Ingestion](ingestion.md) · [Data policy](data-policy.md) · [Architecture](architecture.md)
 
@@ -43,7 +43,7 @@ The model separates four things that are easy to conflate: the canonical facilit
 
 One row per dataset: `agency_id`, `slug` (unique per agency), `name`, `description`, `source_url`, `access_method`, `terms_url`, `license_identifier`, `redistribution_status`, `rights_basis`, `attribution_text`, `personal_data_status`, `publication_status`, `authority_level`, `coverage_scope`, `coverage_note`, `update_pattern`, `schema_version`, `is_public_source`, `is_synthetic`. `authority_level` is `official`, `community`, `synthetic`, or `unknown`; fusion reads it rather than inferring authority from a name.
 
-`redistribution_status` comes from `apps/api/philfacilities_api/rights.py`; `publication_status` is the editorial gate (`blocked`, `review_required`, `approved`, `published`, …). Both must pass before public exposure — see [Data policy](data-policy.md).
+`redistribution_status` comes from `packages/core/philfacilities_core/domain/rights.py`; `publication_status` is the editorial gate (`blocked`, `review_required`, `approved`, `published`, …). Both must pass before public exposure — see [Data policy](data-policy.md).
 
 ### `source.releases`
 

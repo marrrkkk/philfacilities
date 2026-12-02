@@ -108,7 +108,7 @@ def _candidate(token: str) -> FacilityCandidate:
 
 
 def test_validation_failure_skips_canonical_apply(db_session) -> None:
-    from philfacilities_api.models import Facility, QualityIssue, Release, SourceRecord
+    from philfacilities_core.db.models import Facility, QualityIssue, Release, SourceRecord
 
     token = uuid.uuid4().hex[:8]
     spec = _spec(token)
@@ -210,7 +210,7 @@ class _DuplicateKeyAdapter:
 
 
 def test_duplicate_business_key_rows_are_retained_and_rejected(db_session) -> None:
-    from philfacilities_api.models import QualityIssue, Release, SourceRecord
+    from philfacilities_core.db.models import QualityIssue, Release, SourceRecord
 
     token = uuid.uuid4().hex[:8]
     result = run_ingestion(

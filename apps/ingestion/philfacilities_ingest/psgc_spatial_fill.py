@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 import shapely
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     AdministrativeUnit,
     AttributeAssertion,
     Facility,

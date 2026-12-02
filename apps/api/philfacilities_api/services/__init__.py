@@ -4,21 +4,22 @@ The implementation is split into focused modules; every public name is
 re-exported here so existing ``from ..services import ...`` imports keep working.
 """
 
-from ..publication import (
+from philfacilities_core.db.publication import (
     latest_public_release_cte as latest_public_release_cte,
 )
-from ..publication import (
+from philfacilities_core.db.publication import (
     latest_published_release_id as latest_published_release_id,
 )
-from ..publication import (
+from philfacilities_core.db.publication import (
     public_dataset_condition as public_dataset_condition,
 )
-from ..publication import (
+from philfacilities_core.db.publication import (
     public_dataset_release_condition as public_dataset_release_condition,
 )
-from ..publication import (
+from philfacilities_core.db.publication import (
     public_source_record_condition as public_source_record_condition,
 )
+
 from .detail import (
     build_facility_compact as build_facility_compact,
 )

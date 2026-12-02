@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
-from philfacilities_api.taxonomy import (
+from philfacilities_core.domain.taxonomy import (
     DISCOVERY_CANDIDATE,
     GOVERNMENT_FACILITY,
     INCLUSION_CLASSES,
@@ -176,7 +176,7 @@ def test_facility_assertions_expose_field_level_provenance(client):
 
 
 def test_removed_public_access_class_has_no_derived_rows_or_public_output(client, db_session):
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         AttributeAssertion,
         CorrectionSuggestion,
         FacilityAttributeFusion,
@@ -209,7 +209,7 @@ def test_removed_public_access_class_has_no_derived_rows_or_public_output(client
 
 
 def test_removed_field_attributes_never_appear_in_assertions_or_fusion(client, db_session):
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         AttributeAssertion,
         CorrectionSuggestion,
         FacilityAttributeFusion,
@@ -257,7 +257,8 @@ def test_removed_field_attributes_never_appear_in_assertions_or_fusion(client, d
 
 
 def test_internal_source_assertions_never_leak_through_a_public_facility(db_session):
-    from philfacilities_api.models import (
+    from philfacilities_api.services import load_attribute_assertions
+    from philfacilities_core.db.models import (
         Agency,
         AttributeAssertion,
         Dataset,
@@ -266,7 +267,6 @@ def test_internal_source_assertions_never_leak_through_a_public_facility(db_sess
         Release,
         SourceRecord,
     )
-    from philfacilities_api.services import load_attribute_assertions
 
     facility = db_session.scalars(
         select(Facility).where(Facility.publication_status == "public").limit(1)

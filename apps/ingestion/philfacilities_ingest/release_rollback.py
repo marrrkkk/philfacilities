@@ -19,7 +19,7 @@ from typing import Any
 
 from geoalchemy2.elements import WKTElement
 from geoalchemy2.shape import to_shape
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     AttributeAssertion,
     Dataset,
     Facility,
@@ -36,7 +36,7 @@ from philfacilities_api.models import (
     SchoolProfile,
     SourceRecord,
 )
-from philfacilities_api.rights import PUBLICATION_QUARANTINED
+from philfacilities_core.domain.rights import PUBLICATION_QUARANTINED
 from sqlalchemy import delete, or_, select, text
 from sqlalchemy.orm import Session
 

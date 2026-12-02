@@ -14,7 +14,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     Agency,
     Dataset,
     Facility,

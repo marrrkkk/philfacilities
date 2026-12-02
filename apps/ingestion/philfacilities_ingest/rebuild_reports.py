@@ -24,7 +24,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     AdministrativeUnit,
     Agency,
     Dataset,
@@ -40,7 +40,7 @@ from philfacilities_api.models import (
     SourceCheck,
     SourceRecord,
 )
-from philfacilities_api.rights import publication_decision_rule
+from philfacilities_core.domain.rights import publication_decision_rule
 from sqlalchemy import func, literal_column, select, text
 from sqlalchemy.orm import Session
 

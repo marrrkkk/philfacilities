@@ -136,11 +136,12 @@ PostgreSQL/PostGIS → FastAPI → directory, map, downloads, MCP, third-party c
 | Workspace | Responsibility |
 |---|---|
 | `apps/website` | Next.js App Router directory, map, and facility profiles; a read-only API client |
-| `apps/api` | FastAPI read API, SQLAlchemy 2 models, Alembic migrations |
-| `apps/ingestion` | Acquisition, source adapters, validation, matching, fusion, publication gates, reports |
+| `apps/api` | FastAPI read API, services, schemas, Alembic migrations |
+| `apps/ingestion` | Acquisition, source adapters, validation, matching, fusion, publication gates, reports, app-local Rust |
+| `packages/core` | Shared SQLAlchemy models, taxonomy, rights, publication predicates, UUIDv7 |
 | `packages/mcp` | Read-only MCP adapter over `/v1` (stdio and Streamable HTTP) |
 | `packages/api-client` | OpenAPI contract and generated TypeScript client |
-| `database/`, `infra/` | Fixtures and local PostgreSQL/PostGIS Compose services |
+| `apps/ingestion/fixtures/`, `infra/` | Fixtures and local PostgreSQL/PostGIS Compose services |
 
 The API is the contract: the web app consumes it through `packages/api-client`, and neither the web app nor the MCP server reads ingest internals or connects to PostgreSQL. See [Architecture](docs/architecture.md) and [Data model](docs/data-model.md).
 

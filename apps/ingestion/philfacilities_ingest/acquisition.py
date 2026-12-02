@@ -24,7 +24,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
-from philfacilities_api.models import Dataset, SourceCheck
+from philfacilities_core.db.models import Dataset, SourceCheck
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 

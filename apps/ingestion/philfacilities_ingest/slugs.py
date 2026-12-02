@@ -13,7 +13,7 @@ import re
 import uuid
 from typing import Any
 
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     Agency,
     Facility,
     FacilityChangeEvent,

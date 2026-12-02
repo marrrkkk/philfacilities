@@ -5,7 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     AttributeAssertion,
     Facility,
     FacilityLocation,

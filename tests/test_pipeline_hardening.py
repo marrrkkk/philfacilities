@@ -12,7 +12,7 @@ from pathlib import Path
 import httpx
 import pytest
 from philfacilities_api.db import SessionLocal
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     Dataset,
     Facility,
     FacilityFunction,

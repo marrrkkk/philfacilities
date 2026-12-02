@@ -20,7 +20,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from philfacilities_api.models import Agency, Dataset, Release
+from philfacilities_core.db.models import Agency, Dataset, Release
 from sqlalchemy.orm import Session
 
 from .config import IngestSettings

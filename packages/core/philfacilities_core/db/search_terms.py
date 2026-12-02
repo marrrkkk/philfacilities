@@ -8,8 +8,8 @@ the same portable accent folding as query parsing.
 
 from __future__ import annotations
 
-from .rights import PUBLIC_GATE_STATUSES, PUBLIC_RIGHTS
-from .text_normalization import sql_fold_lowercase, sql_literal
+from ..domain.rights import PUBLIC_GATE_STATUSES, PUBLIC_RIGHTS
+from ..domain.text import sql_fold_lowercase, sql_literal
 
 MV_NAME = "stats.search_terms"
 

@@ -126,7 +126,7 @@ MANUAL_ACCESS_METHODS = {
 
 
 def _group_for(source: RealSource) -> str:
-    from philfacilities_api.rights import PUBLICATION_BLOCKED
+    from philfacilities_core.domain.rights import PUBLICATION_BLOCKED
 
     from ..skip_reasons import skip_for_source
 

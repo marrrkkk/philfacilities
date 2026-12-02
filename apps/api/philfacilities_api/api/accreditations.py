@@ -5,17 +5,17 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
+from philfacilities_core.db.models import (
+    Facility,
+    FacilityLocation,
+    HealthAccreditation,
+)
 from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
 from ..errors import ApiError
-from ..models import (
-    Facility,
-    FacilityLocation,
-    HealthAccreditation,
-)
 from ..schemas import AccreditationListItem, AccreditationListResponse
 from ..services import public_facility_filter, public_source_record_condition
 from .health import _accreditation

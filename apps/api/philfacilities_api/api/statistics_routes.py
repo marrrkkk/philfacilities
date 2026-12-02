@@ -12,12 +12,7 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends, Request
-from sqlalchemy import and_, func, select
-from sqlalchemy.orm import Session
-
-from ..db import get_db
-from ..middleware import conditional_json
-from ..models import (
+from philfacilities_core.db.models import (
     AdministrativeUnit,
     Agency,
     Dataset,
@@ -26,6 +21,18 @@ from ..models import (
     PublicationGate,
     Release,
 )
+from philfacilities_core.domain.taxonomy import (
+    CATEGORY_LABELS,
+    FACILITY_CATEGORIES,
+    INCLUSION_CLASS_LABELS,
+    OWNERSHIP_TYPES,
+    PUBLIC_INCLUSION_CLASSES,
+)
+from sqlalchemy import and_, func, select
+from sqlalchemy.orm import Session
+
+from ..db import get_db
+from ..middleware import conditional_json
 from ..schemas import (
     CoverageOut,
     CoverageRow,
@@ -35,13 +42,6 @@ from ..schemas import (
     StatisticsOut,
 )
 from ..services import public_facility_index_filter
-from ..taxonomy import (
-    CATEGORY_LABELS,
-    FACILITY_CATEGORIES,
-    INCLUSION_CLASS_LABELS,
-    OWNERSHIP_TYPES,
-    PUBLIC_INCLUSION_CLASSES,
-)
 from .sources_common import _MATCH_STATUSES as _MATCH_STATUSES
 from .sources_common import router as router
 from .sources_common import settings as settings

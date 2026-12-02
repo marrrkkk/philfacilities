@@ -11,13 +11,7 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends, Query, Request
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session, aliased
-
-from ..db import get_db
-from ..errors import ApiError
-from ..middleware import conditional_json
-from ..models import (
+from philfacilities_core.db.models import (
     Dataset,
     Facility,
     FacilityLocation,
@@ -25,6 +19,12 @@ from ..models import (
     MatchCandidate,
     QualityIssue,
 )
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, aliased
+
+from ..db import get_db
+from ..errors import ApiError
+from ..middleware import conditional_json
 from ..schemas import (
     MatchCandidateListResponse,
     MatchCandidateOut,

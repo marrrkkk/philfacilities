@@ -10,8 +10,8 @@ from philfacilities_api.services.search_query import (
     parse_query,
     tokenize,
 )
-from philfacilities_api.taxonomy import GOVERNMENT_OFFICE, HEALTH_FACILITY, SCHOOL
-from philfacilities_api.text_normalization import ACCENT_FROM, ACCENT_TO, fold_accents
+from philfacilities_core.domain.taxonomy import GOVERNMENT_OFFICE, HEALTH_FACILITY, SCHOOL
+from philfacilities_core.domain.text import ACCENT_FROM, ACCENT_TO, fold_accents
 
 
 def test_portable_accent_translation_is_balanced() -> None:

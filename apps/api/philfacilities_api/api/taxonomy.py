@@ -1,10 +1,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Request
-
-from ..middleware import conditional_json
-from ..schemas import TaxonomyCategoryOut, TaxonomyResponse, TaxonomyTermOut
-from ..taxonomy import (
+from philfacilities_core.domain.taxonomy import (
     CATEGORY_LABELS,
     CATEGORY_SUBTYPES,
     FACILITY_CATEGORIES,
@@ -20,6 +17,9 @@ from ..taxonomy import (
     SUBTYPE_LABELS,
     TAXONOMY_VERSION,
 )
+
+from ..middleware import conditional_json
+from ..schemas import TaxonomyCategoryOut, TaxonomyResponse, TaxonomyTermOut
 
 router = APIRouter(tags=["taxonomy"])
 

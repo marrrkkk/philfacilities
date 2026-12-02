@@ -2,7 +2,7 @@
 
 > **Purpose** — The values a consumer sees through the public API, bulk downloads, and facility profiles.
 > **Audience** — API consumers, data analysts, web developers, and agents interpreting API responses.
-> **Machine contract** — [`packages/api-client/openapi.json`](../packages/api-client/openapi.json) defines types and required fields. Controlled vocabularies are owned by `apps/api/philfacilities_api/taxonomy.py`; rights states by `apps/api/philfacilities_api/rights.py`.
+> **Machine contract** — [`packages/api-client/openapi.json`](../packages/api-client/openapi.json) defines types and required fields. Controlled vocabularies are owned by `packages/core/philfacilities_core/domain/taxonomy.py`; rights states by `packages/core/philfacilities_core/domain/rights.py`.
 > **See also** — [Public API](api.md) · [Data model](data-model.md) · [Data policy](data-policy.md) · [Sources](sources.md)
 
 This dictionary is descriptive. If it disagrees with the OpenAPI document or the vocabulary code, the code is authoritative — fix the prose in the same change.
@@ -89,7 +89,7 @@ agricultural_facility, justice_facility, housing_service,
 other_qualifying_facility
 ```
 
-`facility_subtype` values are category-specific. Examples: `PUBLIC_ELEMENTARY_SCHOOL`, `PUBLIC_SECONDARY_SCHOOL`, `PRIVATE_SCHOOL`, `HIGHER_EDUCATION_INSTITUTION`; `HOSPITAL`, `RURAL_HEALTH_UNIT`, `BARANGAY_HEALTH_STATION`, `CLINIC`; `BARANGAY_HALL`, `CITY_MUNICIPAL_HALL`, `NATIONAL_AGENCY_OFFICE`; `FIRE_STATION`, `POLICE_STATION`, `EVACUATION_CENTER`; `REGIONAL_LIBRARY`, `MUNICIPAL_LIBRARY`; `PUBLIC_MARKET`, `PUBLIC_SLAUGHTERHOUSE`. The full mapping is `CATEGORY_SUBTYPES` in `apps/api/philfacilities_api/taxonomy.py`.
+`facility_subtype` values are category-specific. Examples: `PUBLIC_ELEMENTARY_SCHOOL`, `PUBLIC_SECONDARY_SCHOOL`, `PRIVATE_SCHOOL`, `HIGHER_EDUCATION_INSTITUTION`; `HOSPITAL`, `RURAL_HEALTH_UNIT`, `BARANGAY_HEALTH_STATION`, `CLINIC`; `BARANGAY_HALL`, `CITY_MUNICIPAL_HALL`, `NATIONAL_AGENCY_OFFICE`; `FIRE_STATION`, `POLICE_STATION`, `EVACUATION_CENTER`; `REGIONAL_LIBRARY`, `MUNICIPAL_LIBRARY`; `PUBLIC_MARKET`, `PUBLIC_SLAUGHTERHOUSE`. The full mapping is `CATEGORY_SUBTYPES` in `packages/core/philfacilities_core/domain/taxonomy.py`.
 
 A null subtype means the source did not establish one. Do not infer a subtype from a name. A facility with several compatible uses is represented by functions and relationships, not by inventing a new subtype.
 

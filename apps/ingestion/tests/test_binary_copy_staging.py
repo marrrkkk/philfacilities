@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
-from philfacilities_api.models import Agency, Dataset, Release, SourceRecord
+from philfacilities_core.db.models import Agency, Dataset, Release, SourceRecord
 from philfacilities_ingest.contracts import (
     ParsedRelease,
     ParsedRow,
@@ -64,7 +64,7 @@ def release(db_session):
     db_session.add(record)
     db_session.commit()
     yield record
-    from philfacilities_api.models import QualityIssue
+    from philfacilities_core.db.models import QualityIssue
 
     # The session has autoflush disabled; flush pending issues before the
     # cleanup query so they cannot be inserted after the release is deleted.

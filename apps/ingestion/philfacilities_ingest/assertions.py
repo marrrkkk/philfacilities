@@ -16,7 +16,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     AttributeAssertion,
     FacilityFunction,
     FacilityLocation,

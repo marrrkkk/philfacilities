@@ -10,6 +10,7 @@ resolution-markers = [
 members = [
     "philfacilities",
     "philfacilities-api",
+    "philfacilities-core",
     "philfacilities-ingest",
     "philfacilities-mcp",
 ]
@@ -1259,6 +1260,7 @@ dependencies = [
     { name = "alembic" },
     { name = "fastapi" },
     { name = "geoalchemy2" },
+    { name = "philfacilities-core" },
     { name = "philfacilities-mcp" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pyarrow" },
@@ -1281,6 +1283,7 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.14" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "geoalchemy2", specifier = ">=0.16" },
+    { name = "philfacilities-core", editable = "packages/core" },
     { name = "philfacilities-mcp", editable = "packages/mcp" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pyarrow", specifier = ">=19.0" },
@@ -1299,6 +1302,21 @@ dev = [
 ]
 
 [[package]]
+name = "philfacilities-core"
+version = "0.1.0"
+source = { editable = "packages/core" }
+dependencies = [
+    { name = "geoalchemy2" },
+    { name = "sqlalchemy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "geoalchemy2", specifier = ">=0.16" },
+    { name = "sqlalchemy", specifier = ">=2.1.0" },
+]
+
+[[package]]
 name = "philfacilities-ingest"
 version = "0.1.0"
 source = { editable = "apps/ingestion" }
@@ -1307,7 +1325,7 @@ dependencies = [
     { name = "openpyxl" },
     { name = "osmium" },
     { name = "pdfplumber" },
-    { name = "philfacilities-api" },
+    { name = "philfacilities-core" },
     { name = "polars" },
     { name = "pypdfium2" },
     { name = "python-dateutil" },
@@ -1329,7 +1347,7 @@ requires-dist = [
     { name = "openpyxl", specifier = ">=3.1" },
     { name = "osmium", specifier = ">=4.0" },
     { name = "pdfplumber", specifier = ">=0.11" },
-    { name = "philfacilities-api", editable = "apps/api" },
+    { name = "philfacilities-core", editable = "packages/core" },
     { name = "polars", specifier = ">=1.20" },
     { name = "pypdfium2", specifier = ">=4.30" },
     { name = "python-dateutil", specifier = ">=2.9" },

@@ -7,20 +7,19 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
-
-from ..models import (
+from philfacilities_core.db.models import (
     Dataset,
     Facility,
     FacilityChangeEvent,
     FacilitySourceLink,
     SourceRecord,
 )
-from ..publication import (
+from philfacilities_core.db.publication import (
     latest_public_release_cte,
     public_dataset_condition,
 )
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
 
 
 def public_source_condition():

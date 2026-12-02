@@ -204,7 +204,7 @@ def _candidate(
 
 
 def _source_rows(session, suffix: str):
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         Agency,
         Dataset,
         PublicationGate,
@@ -252,7 +252,7 @@ def _source_rows(session, suffix: str):
 
 @pytest.mark.integration
 def test_unmatched_link_only_row_never_creates_a_facility(db_session) -> None:
-    from philfacilities_api.models import Facility, QualityIssue
+    from philfacilities_core.db.models import Facility, QualityIssue
     from philfacilities_ingest.pipeline.canonical import _apply_candidate
     from philfacilities_ingest.pipeline.stats import IngestStats
 
@@ -286,7 +286,7 @@ def test_unmatched_link_only_row_never_creates_a_facility(db_session) -> None:
 
 @pytest.mark.integration
 def test_coordinate_only_link_fills_missing_point_and_keeps_address(db_session) -> None:
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         Dataset,
         Facility,
         FacilityLocation,

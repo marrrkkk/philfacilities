@@ -37,8 +37,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-from philfacilities_api.corrections import CORRECTABLE_ATTRIBUTES
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     Agency,
     AttributeAssertion,
     Dataset,
@@ -49,11 +48,12 @@ from philfacilities_api.models import (
     Release,
     SourceRecord,
 )
-from philfacilities_api.publication import (
+from philfacilities_core.db.publication import (
     latest_public_release_cte,
     public_dataset_release_condition,
 )
-from philfacilities_api.taxonomy import (
+from philfacilities_core.domain.corrections import CORRECTABLE_ATTRIBUTES
+from philfacilities_core.domain.taxonomy import (
     FACILITY_SUBTYPES,
     OPERATOR_TYPES,
     OWNERSHIP_TYPES,
@@ -918,7 +918,7 @@ def auto_merge_exact_duplicates(
 ) -> dict[str, Any]:
     """Merge only exact-address identity candidates; leave everything else queued."""
 
-    from philfacilities_api.models import MatchCandidate
+    from philfacilities_core.db.models import MatchCandidate
 
     psgc_stats = generate_match_candidates(session)
     geo_stats = generate_geo_match_candidates(session)

@@ -123,7 +123,7 @@ def test_field_coverage_counts_use_the_public_gate(client, db_session):
     assert fields["health.licensing_status"]["total"] == 10  # health facilities only
 
     # An internal facility with a filled field must not change any public count.
-    from philfacilities_api.models import Facility
+    from philfacilities_core.db.models import Facility
 
     hidden = Facility(
         slug="coverage-internal-fixture",
@@ -194,8 +194,8 @@ def test_field_coverage_materialized_view_reconciles_with_on_demand(db_session):
 def test_publication_refresh_hook_updates_field_coverage(client, db_session):
     """The ingest hook must move the projection after a new public record."""
 
-    from philfacilities_api.models import Facility
     from philfacilities_api.services.coverage_mv import read_coverage_mv
+    from philfacilities_core.db.models import Facility
     from philfacilities_ingest.pipeline.coverage_refresh import (
         refresh_coverage_after_publication,
     )
@@ -578,7 +578,7 @@ def test_school_and_health_domain_endpoints_preserve_observations(client):
 
 
 def test_detail_exposes_postal_code_and_accreditation_contacts(client, db_session):
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         Facility,
         FacilityLocation,
         HealthAccreditation,
@@ -1012,7 +1012,7 @@ def test_filtered_downloads_match_list_counts_and_stay_gated(client, db_session)
     assert pq.read_table(io.BytesIO(school_parquet.content)).num_rows == 12
 
     # A hidden facility must never appear in a filtered export.
-    from philfacilities_api.models import Facility
+    from philfacilities_core.db.models import Facility
 
     hidden = Facility(
         slug="download-internal-fixture",
@@ -1066,7 +1066,7 @@ def test_bulk_downloads_chunk_facility_id_lookups(client, monkeypatch):
 
 
 def test_facility_csv_export_neutralizes_spreadsheet_formulas(client, db_session):
-    from philfacilities_api.models import Facility
+    from philfacilities_core.db.models import Facility
     from sqlalchemy import select
 
     facility = db_session.scalars(
@@ -1093,7 +1093,7 @@ def test_internal_accreditation_source_is_not_exposed(client, db_session):
     import uuid
     from datetime import UTC, date, datetime
 
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         Agency,
         Dataset,
         Facility,
@@ -1187,7 +1187,7 @@ def test_invalid_cursor_and_unknown_facility_fail_closed(client):
 def test_retired_source_suffix_slug_still_resolves(client, db_session):
     """A normalized slug keeps the previous source-suffixed URL working."""
 
-    from philfacilities_api.models import Facility, FacilitySlugAlias
+    from philfacilities_core.db.models import Facility, FacilitySlugAlias
     from sqlalchemy import select
 
     facility = db_session.scalars(

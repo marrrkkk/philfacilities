@@ -9,7 +9,7 @@ level or sector.
 
 from __future__ import annotations
 
-from philfacilities_api.taxonomy import CATEGORY_SUBTYPES
+from philfacilities_core.domain.taxonomy import CATEGORY_SUBTYPES
 
 from .taxonomy_labels import fold_label as _fold
 

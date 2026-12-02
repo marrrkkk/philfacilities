@@ -2,10 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from sqlalchemy import exists, select
-
-from ..errors import ApiError
-from ..models import (
+from philfacilities_core.db.models import (
     Agency,
     Dataset,
     Facility,
@@ -15,7 +12,10 @@ from ..models import (
     Release,
     SourceRecord,
 )
-from ..publication import public_dataset_release_condition
+from philfacilities_core.db.publication import public_dataset_release_condition
+from sqlalchemy import exists, select
+
+from ..errors import ApiError
 from ..services import public_facility_index_filter
 
 

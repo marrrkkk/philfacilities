@@ -144,7 +144,7 @@ def uuid7() -> uuid.UUID:
 
     if HAS_NATIVE:
         return uuid.UUID(_native.uuid7())
-    from philfacilities_api.uuid7 import uuid7 as python_uuid7
+    from philfacilities_core.domain.uuid7 import uuid7 as python_uuid7
 
     return python_uuid7()
 

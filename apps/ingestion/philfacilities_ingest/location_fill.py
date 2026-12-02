@@ -17,7 +17,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     Dataset,
     Facility,
     FacilityLocation,
@@ -140,7 +140,7 @@ class _CityResolver:
     """
 
     def __init__(self, session: Session) -> None:
-        from philfacilities_api.models import AdministrativeUnit, GeographicRelease
+        from philfacilities_core.db.models import AdministrativeUnit, GeographicRelease
 
         latest = session.scalars(
             select(GeographicRelease)

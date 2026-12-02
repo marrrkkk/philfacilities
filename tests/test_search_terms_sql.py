@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from philfacilities_api.search_terms_sql import MV_NAME, search_terms_view_sql
+from philfacilities_core.db.search_terms import MV_NAME, search_terms_view_sql
 
 
 def test_view_uses_single_translate_pass() -> None:

@@ -11,7 +11,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.data_quality]
 
 
 def test_every_published_facility_has_provenance_and_one_current_location(db_session):
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         Dataset,
         Facility,
         FacilityLocation,
@@ -66,7 +66,7 @@ def test_every_published_facility_has_provenance_and_one_current_location(db_ses
 
 
 def test_every_change_event_carries_source_evidence(db_session):
-    from philfacilities_api.models import FacilityChangeEvent
+    from philfacilities_core.db.models import FacilityChangeEvent
 
     events = db_session.scalars(select(FacilityChangeEvent)).all()
     assert events
@@ -74,7 +74,7 @@ def test_every_change_event_carries_source_evidence(db_session):
 
 
 def test_only_one_current_location_per_facility_is_enforced(db_session):
-    from philfacilities_api.models import FacilityLocation
+    from philfacilities_core.db.models import FacilityLocation
     from sqlalchemy.exc import IntegrityError
 
     existing = db_session.scalars(
@@ -96,7 +96,7 @@ def test_only_one_current_location_per_facility_is_enforced(db_session):
 
 
 def test_release_checksums_match_deterministic_fixture_bytes(db_session):
-    from philfacilities_api.models import Dataset, GeographicRelease, Release
+    from philfacilities_core.db.models import Dataset, GeographicRelease, Release
     from philfacilities_ingest.cli import demo_specs
 
     specs = {spec.dataset_slug: spec for _name, spec, _adapter in demo_specs()}
@@ -119,7 +119,7 @@ def test_release_checksums_match_deterministic_fixture_bytes(db_session):
 
 
 def test_missing_values_remain_unknown_not_zero(db_session):
-    from philfacilities_api.models import Facility, FacilityLocation, HealthProfile
+    from philfacilities_core.db.models import Facility, FacilityLocation, HealthProfile
 
     facilities = db_session.scalars(select(Facility)).all()
     current_locations = {
@@ -193,7 +193,7 @@ def test_missing_values_remain_unknown_not_zero(db_session):
 
 
 def test_quality_issues_are_explainable_and_reference_a_release(db_session):
-    from philfacilities_api.models import QualityIssue
+    from philfacilities_core.db.models import QualityIssue
 
     issues = db_session.scalars(select(QualityIssue)).all()
     assert issues
@@ -205,7 +205,7 @@ def test_quality_issues_are_explainable_and_reference_a_release(db_session):
 
 
 def test_dataset_registry_records_rights_and_publication_gate(db_session):
-    from philfacilities_api.models import Dataset, PublicationGate
+    from philfacilities_core.db.models import Dataset, PublicationGate
 
     datasets = db_session.scalars(select(Dataset).order_by(Dataset.slug)).all()
     assert len(datasets) == 6

@@ -29,7 +29,7 @@ import re
 import zipfile
 from typing import Any
 
-from philfacilities_api.taxonomy import DISCOVERY_CANDIDATE
+from philfacilities_core.domain.taxonomy import DISCOVERY_CANDIDATE
 
 from .. import native
 from ..acquisition import AcquisitionError, HttpAcquirer

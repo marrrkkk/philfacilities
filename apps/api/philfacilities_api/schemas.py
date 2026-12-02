@@ -4,6 +4,13 @@ import uuid
 from datetime import date, datetime
 from typing import Any, Literal
 
+from philfacilities_core.domain.taxonomy import (
+    FACILITY_CATEGORIES,
+    INCLUSION_CLASSES,
+    OWNERSHIP_TYPES,
+    OWNERSHIP_VALUES,
+    RECORD_STATUSES,
+)
 from pydantic import BaseModel, ConfigDict, Field
 
 from philfacilities_api.examples import (
@@ -13,13 +20,6 @@ from philfacilities_api.examples import (
     FIELD_COVERAGE_EXAMPLE,
     MAP_POINT_EXAMPLE,
     SUMMARY_EXAMPLE,
-)
-from philfacilities_api.taxonomy import (
-    FACILITY_CATEGORIES,
-    INCLUSION_CLASSES,
-    OWNERSHIP_TYPES,
-    OWNERSHIP_VALUES,
-    RECORD_STATUSES,
 )
 
 FacilityType = Literal[*FACILITY_CATEGORIES]

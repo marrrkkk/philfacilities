@@ -18,11 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import ColumnElement, func, literal, or_, select, union_all
-from sqlalchemy.orm import Session
-from sqlalchemy.sql import Select
-
-from ..models import (
+from philfacilities_core.db.models import (
     Dataset,
     Facility,
     FacilityFunction,
@@ -36,7 +32,11 @@ from ..models import (
     SourceRecord,
     UtilityProfile,
 )
-from ..publication import public_dataset_release_condition
+from philfacilities_core.db.publication import public_dataset_release_condition
+from sqlalchemy import ColumnElement, func, literal, or_, select, union_all
+from sqlalchemy.orm import Session
+from sqlalchemy.sql import Select
+
 from .filters import public_facility_index_filter
 from .search import utcnow
 

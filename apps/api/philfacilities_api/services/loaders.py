@@ -8,10 +8,7 @@ from __future__ import annotations
 import uuid
 from collections import defaultdict
 
-from sqlalchemy import and_, select
-from sqlalchemy.orm import Session
-
-from ..models import (
+from philfacilities_core.db.models import (
     AdministrativeUnit,
     Agency,
     AttributeAssertion,
@@ -23,15 +20,18 @@ from ..models import (
     Release,
     SourceRecord,
 )
-from ..publication import (
+from philfacilities_core.db.publication import (
     latest_public_release_cte,
     public_dataset_condition,
     public_dataset_release_condition,
     public_source_record_condition,
 )
-from ..publication import (
+from philfacilities_core.db.publication import (
     latest_published_release_id as _latest_published_release_id,
 )
+from sqlalchemy import and_, select
+from sqlalchemy.orm import Session
+
 from ..schemas import (
     AttributeAssertionOut,
     GeographyOut,

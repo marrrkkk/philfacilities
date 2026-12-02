@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, date, datetime
 
 import pytest
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     Dataset,
     Facility,
     FacilityRelationship,

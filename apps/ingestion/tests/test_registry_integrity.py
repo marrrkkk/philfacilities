@@ -11,7 +11,7 @@ from __future__ import annotations
 import inspect
 import re
 
-from philfacilities_api.rights import (
+from philfacilities_core.domain.rights import (
     PUBLICATION_INTERNAL_ONLY,
     normalize_rights,
     rights_allow_public,

@@ -8,7 +8,7 @@ dependencies = [
   "openpyxl>=3.1",
   "osmium>=4.0",
   "pdfplumber>=0.11",
-  "philfacilities-api",
+  "philfacilities-core",
   "polars>=1.20",
   "pypdfium2>=4.30",
   "python-dateutil>=2.9",

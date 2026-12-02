@@ -12,10 +12,10 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     Facility,
 )
-from philfacilities_api.rights import rights_allow_public
+from philfacilities_core.domain.rights import rights_allow_public
 from sqlalchemy import select
 
 from ..assertions import backfill_assertions

@@ -18,13 +18,13 @@ from decimal import Decimal
 from typing import Any
 from urllib.parse import urlencode
 
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     IngestionRun,
     PopulationObservation,
     Release,
     SourceRecord,
 )
-from philfacilities_api.rights import PUBLICATION_PUBLISHED
+from philfacilities_core.domain.rights import PUBLICATION_PUBLISHED
 from sqlalchemy.orm import Session
 
 from ..acquisition import HttpAcquirer, record_check

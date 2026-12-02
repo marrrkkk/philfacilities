@@ -17,7 +17,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from philfacilities_api.models import Facility, FacilityChangeEvent
+from philfacilities_core.db.models import Facility, FacilityChangeEvent
 from sqlalchemy import bindparam, func, insert, select, update
 from sqlalchemy.orm import Session
 

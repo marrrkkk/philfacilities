@@ -13,7 +13,7 @@ the table for fresh databases; this migration adds it to existing databases.
 from __future__ import annotations
 
 from alembic import op
-from philfacilities_api.models import PopulationObservation
+from philfacilities_core.db.models import PopulationObservation
 from sqlalchemy import inspect
 
 revision = "0004_population_statistics"

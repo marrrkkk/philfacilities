@@ -8,16 +8,16 @@ from __future__ import annotations
 import uuid
 from typing import Literal
 
-from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session
-
-from ..models import (
+from philfacilities_core.db.models import (
     Facility,
     FacilityRelationship,
 )
-from ..publication import (
+from philfacilities_core.db.publication import (
     public_source_record_condition,
 )
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
 from ..schemas import (
     CompactGeographyOut,
     CompactLocationOut,
@@ -236,12 +236,13 @@ def build_facility_detail(
     geography_release: str | None = None,
 ) -> FacilitySummary:
 
-    from ..models import (
+    from philfacilities_core.db.models import (
         HealthAccreditation,
         HealthProfile,
         SchoolProfile,
         UtilityProfile,
     )
+
     from ..schemas import (
         AccreditationOut,
         FacilityDetail,

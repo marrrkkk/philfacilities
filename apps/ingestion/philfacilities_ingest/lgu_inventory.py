@@ -13,7 +13,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from philfacilities_api.taxonomy import (
+from philfacilities_core.domain.taxonomy import (
     CATEGORY_SUBTYPES,
     FACILITY_CATEGORIES,
     INCLUSION_CLASSES,

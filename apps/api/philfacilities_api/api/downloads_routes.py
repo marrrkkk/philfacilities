@@ -19,13 +19,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from fastapi import Depends, Query
 from fastapi.responses import Response, StreamingResponse
-from sqlalchemy import and_, or_, select
-from sqlalchemy.orm import Session
-
-from ..csv_safety import sanitize_csv_cell
-from ..db import SessionLocal, get_db
-from ..errors import ApiError
-from ..models import (
+from philfacilities_core.db.models import (
     Agency,
     Dataset,
     Facility,
@@ -34,11 +28,17 @@ from ..models import (
     Release,
     SourceRecord,
 )
-from ..publication import (
+from philfacilities_core.db.publication import (
     latest_public_release_cte,
     public_dataset_condition,
     public_dataset_release_condition,
 )
+from sqlalchemy import and_, or_, select
+from sqlalchemy.orm import Session
+
+from ..csv_safety import sanitize_csv_cell
+from ..db import SessionLocal, get_db
+from ..errors import ApiError
 from ..schemas import (
     FacilityKind,
     FacilityType,

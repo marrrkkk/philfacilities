@@ -16,8 +16,8 @@ from __future__ import annotations
 import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from philfacilities_api.services.coverage_mv import MV_NAME as FIELD_COVERAGE_MV
-from philfacilities_api.services.mv import refresh_materialized_view
+from philfacilities_core.db.materialized_views import MV_NAME as FIELD_COVERAGE_MV
+from philfacilities_core.db.materialized_views import refresh_materialized_view
 from sqlalchemy.orm import Session
 
 logger = logging.getLogger("philfacilities.ingest.coverage_refresh")
@@ -32,7 +32,7 @@ def refresh_all_mvs(session: Session) -> None:
     their sum, and a batch run calls this exactly once at the end.
     """
 
-    from philfacilities_api.search_terms_sql import MV_NAME as SEARCH_TERMS_MV
+    from philfacilities_core.db.search_terms import MV_NAME as SEARCH_TERMS_MV
 
     bind = session.get_bind()
 

@@ -10,7 +10,7 @@ pytestmark = [pytest.mark.integration]
 
 
 def test_due_source_keys_respect_recorded_next_check(db_session):
-    from philfacilities_api.models import SourceCheck
+    from philfacilities_core.db.models import SourceCheck
     from philfacilities_ingest.sources.registry import (
         REAL_SOURCES,
         due_source_keys,

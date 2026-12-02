@@ -9,6 +9,12 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse, Response
 from geoalchemy2.types import Geography
+from philfacilities_core.db.models import (
+    Facility,
+    FacilityChangeEvent,
+    FacilityLocation,
+    HealthAccreditation,
+)
 from sqlalchemy import Float, and_, cast, func, literal, or_, select
 from sqlalchemy.orm import Session
 
@@ -16,12 +22,6 @@ from ..config import get_settings
 from ..csv_safety import sanitize_csv_cell
 from ..db import get_db
 from ..errors import ApiError
-from ..models import (
-    Facility,
-    FacilityChangeEvent,
-    FacilityLocation,
-    HealthAccreditation,
-)
 from ..pagination import (
     clamp_limit,
     decode_cursor,

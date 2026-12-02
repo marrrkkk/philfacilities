@@ -9,11 +9,11 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
+from philfacilities_core.db.models import Facility
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Facility
 from ..schemas import SearchSuggestion, SearchSuggestResponse
 from ..services import (
     did_you_mean,

@@ -23,12 +23,12 @@ the baseline migration can materialise the tables before this config exists.
 from __future__ import annotations
 
 from alembic import op
-from philfacilities_api.search_terms_sql import (
+from philfacilities_core.db.search_terms import (
     MV_NAME,
     create_index_statements,
     search_terms_view_sql,
 )
-from philfacilities_api.text_normalization import sql_fold
+from philfacilities_core.domain.text import sql_fold
 from sqlalchemy import inspect, text
 
 revision = "0028_smart_search"

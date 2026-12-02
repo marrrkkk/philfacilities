@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     Agency,
     Dataset,
     Facility,

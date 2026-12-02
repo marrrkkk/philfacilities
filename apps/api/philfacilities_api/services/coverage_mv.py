@@ -16,10 +16,15 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from philfacilities_core.db.materialized_views import (
+    MV_INDEX,
+    MV_NAME,
+    refresh_materialized_view,
+)
+from philfacilities_core.domain.text import sql_literal
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from ..text_normalization import sql_literal
 from .field_coverage import (
     FIELD_COVERAGE_VERSION,
     FIELDS,
@@ -27,10 +32,6 @@ from .field_coverage import (
     _public_source_ids,
     utcnow,
 )
-from .mv import refresh_materialized_view
-
-MV_NAME = "stats.api_field_coverage"
-MV_INDEX = "ux_api_field_coverage_field_category"
 
 
 def _eligibility_sql(definition: FieldDefinition) -> str:

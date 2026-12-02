@@ -5,10 +5,11 @@ Split from ``services.py``; the package __init__ re-exports every name.
 
 from __future__ import annotations
 
-from ..models import (
+from philfacilities_core.db.models import (
     Facility,
     FacilityLocation,
 )
+
 from ..schemas import (
     FacilityQuality,
     QualityWarning,

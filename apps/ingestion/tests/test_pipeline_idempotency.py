@@ -9,7 +9,7 @@ pytestmark = pytest.mark.integration
 
 
 def _counts(session) -> dict[str, int]:
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         Dataset,
         Facility,
         GeographicRelease,
@@ -42,7 +42,7 @@ def test_loading_the_demo_twice_is_idempotent(db_session):
     assert after == before
 
     # A duplicate checksum must not append another published release row.
-    from philfacilities_api.models import Release
+    from philfacilities_core.db.models import Release
 
     published = db_session.scalar(
         select(func.count()).select_from(Release).where(Release.ingestion_status == "published")
@@ -50,7 +50,7 @@ def test_loading_the_demo_twice_is_idempotent(db_session):
     assert published == 5
 
     # Duplicate runs are still recorded for auditability.
-    from philfacilities_api.models import IngestionRun
+    from philfacilities_core.db.models import IngestionRun
 
     skipped = db_session.scalar(
         select(func.count())

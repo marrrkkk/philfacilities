@@ -6,7 +6,7 @@ import uuid
 from types import SimpleNamespace
 
 import pytest
-from philfacilities_api.models import Agency, Dataset, Release
+from philfacilities_core.db.models import Agency, Dataset, Release
 from philfacilities_ingest.replay import ReplayManifestError, _replay_options, _resolve_entry
 
 

@@ -5,11 +5,11 @@ import uuid
 from typing import Literal
 
 from fastapi.responses import JSONResponse
+from philfacilities_core.db.models import Facility, FacilitySlugAlias
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..errors import ApiError
-from ..models import Facility, FacilitySlugAlias
 from ..pagination import decode_cursor, encode_cursor
 from ..schemas import FacilityListResponse
 from ..services import build_summaries, facility_is_public, resolve_merged_facility

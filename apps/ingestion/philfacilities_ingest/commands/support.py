@@ -7,7 +7,7 @@ import uuid
 from datetime import date
 
 import typer
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     Dataset,
     Facility,
     IngestionRun,
@@ -177,7 +177,7 @@ def demo_specs() -> list[tuple[str, ReleaseSpec, object]]:
 
 
 def _reset_demo(session: Session) -> None:
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         GeographicRelease,
         PublicationGate,
         QualityIssue,
@@ -292,7 +292,7 @@ def _review_candidate(
 def _repair_agency_metadata(session: Session) -> None:
     """Remove the synthetic-demo label from agencies that now hold real data."""
 
-    from philfacilities_api.models import Agency
+    from philfacilities_core.db.models import Agency
 
     agencies = {
         definition.agency.code: (

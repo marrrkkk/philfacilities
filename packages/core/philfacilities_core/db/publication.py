@@ -11,8 +11,8 @@ from __future__ import annotations
 from sqlalchemy import and_, exists, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 
+from ..domain.rights import PUBLIC_GATE_STATUSES, PUBLIC_RIGHTS
 from .models import Dataset, Release, SourceRecord
-from .rights import PUBLIC_GATE_STATUSES, PUBLIC_RIGHTS
 
 
 def latest_public_release_cte():
