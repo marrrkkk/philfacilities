@@ -55,6 +55,17 @@ Retained evidence and decisions:
 | [`../data.md`](../data.md) | Source-discovery, pipeline-adjustment, and full-rebuild brief |
 | [`../packages/api-client/openapi.json`](../packages/api-client/openapi.json) | Committed OpenAPI contract |
 
+## App and package READMEs
+
+Short entry-point and boundary notes live with each deployable or package:
+
+- [`apps/website`](../apps/website/README.md)
+- [`apps/ingestion`](../apps/ingestion/README.md)
+- [`apps/api`](../apps/api/README.md)
+- [`packages/core`](../packages/core/README.md)
+- [`packages/mcp`](../packages/mcp/README.md)
+- [`packages/api-client`](../packages/api-client/README.md)
+
 ## What is canonical
 
 When documents disagree, these sources win:

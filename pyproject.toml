@@ -65,8 +65,8 @@ source = [
 python_version = "3.12"
 files = [
   "apps/ingestion/philfacilities_ingest/contracts.py",
-  "apps/ingestion/philfacilities_ingest/storage.py",
-  "apps/ingestion/philfacilities_ingest/replay.py",
+  "apps/ingestion/philfacilities_ingest/acquisition/storage.py",
+  "apps/ingestion/philfacilities_ingest/pipeline/replay.py",
   "apps/ingestion/philfacilities_ingest/pipeline/locking.py",
 ]
 check_untyped_defs = true

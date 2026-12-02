@@ -54,7 +54,7 @@ just setup                 # install dependencies, start PostgreSQL/PostGIS, app
 uv run philfacilities-ingest source run --group approved --exclude deped-ebeis
 
 just api                   # FastAPI at http://127.0.0.1:8010  (docs at /docs)
-just web                   # Next.js at http://127.0.0.1:3000
+just website                   # Next.js at http://127.0.0.1:3000
 ```
 
 For a synthetic-only database instead, run `just demo`. Every synthetic record is labelled. See [Getting started](docs/getting-started.md) for prerequisites, ports, test-database setup, and troubleshooting.
@@ -142,6 +142,8 @@ PostgreSQL/PostGIS → FastAPI → directory, map, downloads, MCP, third-party c
 | `packages/mcp` | Read-only MCP adapter over `/v1` (stdio and Streamable HTTP) |
 | `packages/api-client` | OpenAPI contract and generated TypeScript client |
 | `apps/ingestion/fixtures/`, `infra/` | Fixtures and local PostgreSQL/PostGIS Compose services |
+
+Each app and package has a short README: [website](apps/website/README.md), [ingestion](apps/ingestion/README.md), [api](apps/api/README.md), [core](packages/core/README.md), [mcp](packages/mcp/README.md), [api-client](packages/api-client/README.md).
 
 The API is the contract: the web app consumes it through `packages/api-client`, and neither the web app nor the MCP server reads ingest internals or connects to PostgreSQL. See [Architecture](docs/architecture.md) and [Data model](docs/data-model.md).
 

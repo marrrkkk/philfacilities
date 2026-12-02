@@ -17,6 +17,8 @@ record only by adding a new one that supersedes it.
 | [0009](0009-mcp-server-boundary.md) | MCP is a public-API-only read adapter | Accepted |
 | [0010](0010-correction-intake-and-safe-application.md) | Anonymous correction intake with reviewed, source-backed application | Accepted |
 | [0011](0011-smart-search.md) | Native full-text and trigram search with deterministic intent | Accepted |
+| [0012](0012-repository-layout-and-shared-core.md) | Three apps, shared core, and app-local Rust | Accepted |
+| [0013](0013-rust-for-measured-hot-paths.md) | Rust only for measured hot paths | Accepted |
 
 This directory satisfies the ADR list in
 [Architecture](../architecture.md#9-architecture-decisions).

@@ -46,7 +46,7 @@ Every command is a plain shell command; `just` recipes only wrap them. Full setu
 ```bash
 just setup
 just api          # 127.0.0.1:8010
-just web          # 127.0.0.1:3000
+just website      # 127.0.0.1:3000
 just mcp          # stdio; requires just api
 just mcp-http     # 127.0.0.1:8011
 just check

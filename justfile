@@ -76,10 +76,13 @@ smoke:
 benchmark-api *args:
     uv run python apps/api/scripts/api_benchmark.py {{args}}
 
+benchmark-ingest *args:
+    uv run python apps/ingestion/scripts/ingest_benchmark.py {{args}}
+
 api:
     PHILFACILITIES_DATABASE_URL="{{database_url}}" uv run uvicorn philfacilities_api.main:app --host 127.0.0.1 --port 8010 --reload
 
-web:
+website:
     pnpm --filter @philfacilities/website dev
 
 # Local stdio MCP server. Requires the API to be running (just api).
@@ -128,3 +131,5 @@ check: lint typecheck
     uv run pytest
     pnpm build
     uv run python scripts/check_markdown_links.py
+    uv run python scripts/check_import_boundaries.py
+    uv run python scripts/check_repo_layout.py

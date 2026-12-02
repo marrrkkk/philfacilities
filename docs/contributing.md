@@ -21,7 +21,7 @@ PhilFacilities is an open, source-linked registry of Philippine facilities. The 
 cp .env.example .env
 just setup          # install dependencies, start PostgreSQL/PostGIS, apply migrations
 just api            # 127.0.0.1:8010
-just web            # 127.0.0.1:3000  (separate terminal)
+just website            # 127.0.0.1:3000  (separate terminal)
 ```
 
 For a synthetic-only database, `just demo` loads labelled demo data. For real sources with recorded publication decisions:
