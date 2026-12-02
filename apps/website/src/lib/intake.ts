@@ -1,3 +1,4 @@
+import { env } from "@/lib/env";
 import { apiBaseUrl, type FacilityDetail } from "@/lib/api";
 
 /**
@@ -29,13 +30,12 @@ export const CORRECTION_URL_MAX = 2000;
 
 /** Build-time flag; undefined or anything other than "true" keeps intake off. */
 export function isCorrectionIntakeEnabled(): boolean {
-  return process.env.NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED === "true";
+  return env.correctionIntakeEnabled;
 }
 
 /** Public site key. The server only permits Turnstile when this is configured. */
 export function correctionTurnstileSiteKey(): string | undefined {
-  const key = process.env.NEXT_PUBLIC_CORRECTION_TURNSTILE_SITEKEY?.trim();
-  return key || undefined;
+  return env.correctionTurnstileSiteKey;
 }
 
 /**

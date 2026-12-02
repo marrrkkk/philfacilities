@@ -1,3 +1,4 @@
+import { env } from "@/lib/env";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
  * form be exercised without it. It never ships in a production build.
  */
 export default function IntakePreviewPage() {
-  if (process.env.NODE_ENV === "production" || !isCorrectionIntakeEnabled()) notFound();
+  if (env.isProduction || !isCorrectionIntakeEnabled()) notFound();
 
   return (
     <div className="container-page py-10">

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { env } from "@/lib/env";
 import { satellitePreviewTileUrl } from "@/lib/map-style";
 
 /**
@@ -26,17 +27,17 @@ function originOf(value: string | undefined, fallback: string): string {
 }
 
 const API_ORIGIN = originOf(
-  process.env.NEXT_PUBLIC_API_URL ?? process.env.API_BASE_URL,
+  env.publicApiUrl ?? env.apiBaseUrl,
   "http://127.0.0.1:8010",
 );
 
 const TILE_ORIGIN = originOf(
-  process.env.NEXT_PUBLIC_MAP_TILE_URL,
+  env.mapTileUrl,
   "https://tile.openstreetmap.org",
 );
 
 const SATELLITE_ORIGIN = originOf(
-  process.env.NEXT_PUBLIC_SATELLITE_TILE_URL,
+  env.satelliteTileUrl,
   "https://server.arcgisonline.com",
 );
 
@@ -45,11 +46,11 @@ const SATELLITE_ORIGIN = originOf(
 // its current strict policy (including frame-src 'none').
 const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 const TURNSTILE_ENABLED =
-  process.env.NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED === "true" &&
-  Boolean(process.env.NEXT_PUBLIC_CORRECTION_TURNSTILE_SITEKEY?.trim());
+  env.correctionIntakeEnabled &&
+  Boolean(env.correctionTurnstileSiteKey);
 
 function buildPolicy(nonce: string, request: NextRequest): string {
-  const isDev = process.env.NODE_ENV === "development";
+  const isDev = env.isDevelopment;
   const isHttps =
     request.nextUrl.protocol === "https:" ||
     request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() === "https";

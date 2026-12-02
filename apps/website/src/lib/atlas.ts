@@ -2,6 +2,7 @@ import { geoBounds, geoCentroid, geoMercator, geoPath } from "d3-geo";
 import type { GeoPermissibleObjects, GeoProjection } from "d3-geo";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 
+import { env } from "@/lib/env";
 /**
  * The atlas uses the same 9/10-digit PSGC identifiers that the reference map
  * publishes. PhilFacilities stores the current 10-digit form, which is the
@@ -184,7 +185,7 @@ export const ATLAS_FILTER_KEYS = [
   "reference_period_end",
 ] as const satisfies readonly (keyof AtlasFacilityFilters)[];
 
-const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "/facilities";
+const BASE_PATH = env.basePath;
 const GEO_ROOT = `${BASE_PATH}/atlas/geo`;
 
 /**

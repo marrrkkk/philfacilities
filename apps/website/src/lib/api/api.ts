@@ -1,5 +1,6 @@
 import type { components } from "@philfacilities/api-client/schema";
 
+import { env } from "@/lib/env";
 import { queryString, type QueryValue } from "@/lib/api/query";
 
 export type FacilitySummary = components["schemas"]["FacilitySummary"];
@@ -32,11 +33,9 @@ export type SourceMonitoringOut = components["schemas"]["SourceMonitoringOut"];
 export type TaxonomyResponse = components["schemas"]["TaxonomyResponse"];
 export type TaxonomyTermOut = components["schemas"]["TaxonomyTermOut"];
 
-const SERVER_API_BASE =
-  process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8010";
-const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "/facilities";
-const BROWSER_API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "") || `${BASE_PATH}/api`;
+const SERVER_API_BASE = env.apiBaseUrl ?? env.publicApiUrl ?? "http://127.0.0.1:8010";
+const BASE_PATH = env.basePath;
+const BROWSER_API_BASE = env.browserApiBase || `${BASE_PATH}/api`;
 
 // Server components reach the API directly. Browser components use the
 // same-origin proxy from next.config.ts unless a deployment sets a direct

@@ -25,14 +25,17 @@ lives in `var/reports/monorepo-reset/`; these are the curated results and links.
 | Web lint / typecheck / build | pass | `@philfacilities/website` |
 | Heroku-style dry run | pass | alembic heads + API `/healthz` ok |
 | Vercel-style dry run | pass | `/` → `/facilities` (307), `/facilities` 200 |
-| E2E | baseline-limited | 112 passed / 9 failed / 27 skipped both before and after all structural moves; failures require a national-sized dataset and CI fixture env |
+| E2E | formally accepted | 112 passed / 7 failed / 29 skipped on a fresh 22-facility demo with full CI env; same failures at baseline — see [e2e-acceptance.md](e2e-acceptance.md) |
+| `just check` | pass | `just 1.59.0` installed; full command facade green |
 
 ## Rust decision
 
-No new Rust port shipped. The EBEIS profile found a real hot path (`normalize`, 54% of stage),
-but rust-anything's smallest unit is a 14,815-LOC adapters package, which cannot be ported as
-one reviewable unit. The existing native crate keeps its Python fallback and all native gates
-pass. See `phase-6-rust/BRIEF.md` and `../../var/reports/monorepo-reset/phase-6/BRIEF.md`.
+No Rust port shipped. The EBEIS profile found a real hot path (`normalize`, 54% of stage).
+A focused `candidate_batch_from_candidates` port was bridged, recorded and reached **226/226 diff**,
+but `bench` measured **0.255x** (~4× slower) and `gate` failed clippy; both are kill criteria, so the
+generated crate was removed. The existing native crate keeps its Python fallback and all native
+gates pass. See `phase-6-rust/BRIEF.md`, `phase-6-rust/profile.json`, and
+`../../var/reports/monorepo-reset/phase-6/FINAL-RUST.md`.
 
 ## Deviations
 

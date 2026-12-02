@@ -1,5 +1,7 @@
 import type { StyleSpecification } from "maplibre-gl";
 
+import { env } from "@/lib/env";
+
 export const OSM_ATTRIBUTION =
   '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors';
 
@@ -11,7 +13,7 @@ function envValue(value: string | undefined): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
-const configuredTileUrl = envValue(process.env.NEXT_PUBLIC_MAP_TILE_URL);
+const configuredTileUrl = envValue(env.mapTileUrl);
 
 /**
  * Basemap configuration.
@@ -29,11 +31,11 @@ const configuredTileUrl = envValue(process.env.NEXT_PUBLIC_MAP_TILE_URL);
 export const BASEMAP_TILE_URL = configuredTileUrl ?? OSM_TILE_URL;
 
 export const BASEMAP_ATTRIBUTION =
-  envValue(process.env.NEXT_PUBLIC_MAP_TILE_ATTRIBUTION) ??
+  envValue(env.mapTileAttribution) ??
   (configuredTileUrl ? "" : OSM_ATTRIBUTION);
 
 export const BASEMAP_MAX_ZOOM = (() => {
-  const parsed = Number(envValue(process.env.NEXT_PUBLIC_MAP_TILE_MAXZOOM));
+  const parsed = Number(envValue(env.mapTileMaxZoom));
   return Number.isInteger(parsed) && parsed > 0 && parsed <= 24 ? parsed : DEFAULT_MAX_ZOOM;
 })();
 
@@ -67,11 +69,11 @@ const DEFAULT_SATELLITE_TILE_URL =
  * `NEXT_PUBLIC_SATELLITE_TILE_ATTRIBUTION` to its required credit.
  */
 export const SATELLITE_TILE_URL =
-  envValue(process.env.NEXT_PUBLIC_SATELLITE_TILE_URL) ??
+  envValue(env.satelliteTileUrl) ??
   DEFAULT_SATELLITE_TILE_URL;
 
 export const SATELLITE_ATTRIBUTION =
-  envValue(process.env.NEXT_PUBLIC_SATELLITE_TILE_ATTRIBUTION) ??
+  envValue(env.satelliteTileAttribution) ??
   "Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community";
 
 export function satelliteTileUrl(zoom: number, x: number, y: number): string {
