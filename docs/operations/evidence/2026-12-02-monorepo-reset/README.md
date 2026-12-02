@@ -27,7 +27,7 @@ lives in `var/reports/monorepo-reset/`; these are the curated results and links.
 | Vercel-style dry run | pass | `/` → `/facilities` (307), `/facilities` 200 |
 | E2E | pass | 119 passed / 0 failed / 29 intentional skips on a fresh 22-facility demo with full CI env — see [e2e-acceptance.md](e2e-acceptance.md) |
 | `just check` | pass | `just 1.59.0` installed; full command facade green |
-| G7 fresh worktree | pass | `var/reports/monorepo-reset/phase-7/G7-CLEAN-CHECKOUT.md`: genuine `uv sync --locked`, 665 passed / 0 skipped, `just check` green (including mypy), cargo fmt/clippy/test, pnpm build, links, boundaries, layout all green |
+| G7 fresh worktree | pass | `var/reports/monorepo-reset/phase-7/G7-CLEAN-CHECKOUT.md`: genuine `uv sync --locked`, 665 passed / 0 skipped, `just check` green (including mypy), cargo fmt/clippy/test, pnpm build, links, boundaries, layout, and e2e (119 passed / 0 failed) all green |
 
 ## Rust decision
 
