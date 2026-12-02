@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from philfacilities_ingest.contracts import ReleaseSpec
-from philfacilities_ingest.sources.mandaluyong import (
+from philfacilities_ingest.sources.adapters.mandaluyong import (
     MandaluyongBarangayAdapter,
     parse_barangay_table,
     parse_page_modified_time,

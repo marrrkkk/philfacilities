@@ -10,89 +10,187 @@ from __future__ import annotations
 
 import typer
 
-from .commands.corrections import corrections_accept as corrections_accept
-from .commands.corrections import corrections_apply as corrections_apply
-from .commands.corrections import corrections_list as corrections_list
-from .commands.corrections import corrections_reject as corrections_reject
-from .commands.demo import generate_fixtures as generate_fixtures
-from .commands.demo import load_demo as load_demo
-from .commands.discovery import crawl_public_sources as crawl_public_sources
-from .commands.discovery import discover_sources as discover_sources
-from .commands.discovery import probe_sources_command as probe_sources_command
-from .commands.discovery import validate_lgu_inventory_command as validate_lgu_inventory_command
-from .commands.matching import auto_merge_duplicates_command as auto_merge_duplicates_command
-from .commands.matching import consolidate_facilities_command as consolidate_facilities_command
-from .commands.matching import (
+from philfacilities_ingest.commands.corrections import (
+    corrections_accept as corrections_accept,
+)
+from philfacilities_ingest.commands.corrections import (
+    corrections_apply as corrections_apply,
+)
+from philfacilities_ingest.commands.corrections import (
+    corrections_list as corrections_list,
+)
+from philfacilities_ingest.commands.corrections import (
+    corrections_reject as corrections_reject,
+)
+from philfacilities_ingest.commands.demo import (
+    generate_fixtures as generate_fixtures,
+)
+from philfacilities_ingest.commands.demo import (
+    load_demo as load_demo,
+)
+from philfacilities_ingest.commands.discovery import (
+    crawl_public_sources as crawl_public_sources,
+)
+from philfacilities_ingest.commands.discovery import (
+    discover_sources as discover_sources,
+)
+from philfacilities_ingest.commands.discovery import (
+    probe_sources_command as probe_sources_command,
+)
+from philfacilities_ingest.commands.discovery import (
+    validate_lgu_inventory_command as validate_lgu_inventory_command,
+)
+from philfacilities_ingest.commands.matching import (
+    auto_merge_duplicates_command as auto_merge_duplicates_command,
+)
+from philfacilities_ingest.commands.matching import (
+    consolidate_facilities_command as consolidate_facilities_command,
+)
+from philfacilities_ingest.commands.matching import (
     consolidate_numeric_slugs_command as consolidate_numeric_slugs_command,
 )
-from .commands.matching import match_candidates_accept as match_candidates_accept
-from .commands.matching import match_candidates_generate as match_candidates_generate
-from .commands.matching import match_candidates_list as match_candidates_list
-from .commands.matching import match_candidates_merge as match_candidates_merge
-from .commands.matching import match_candidates_reject as match_candidates_reject
-from .commands.matching import match_candidates_resolve as match_candidates_resolve
-from .commands.matching import match_candidates_undo_merge as match_candidates_undo_merge
-from .commands.matching import merge_deped_prefixed_ids_command as merge_deped_prefixed_ids_command
-from .commands.matching import normalize_display_names_command as normalize_display_names_command
-from .commands.matching import normalize_facility_slugs_command as normalize_facility_slugs_command
-from .commands.matching import (
+from philfacilities_ingest.commands.matching import (
+    match_candidates_accept as match_candidates_accept,
+)
+from philfacilities_ingest.commands.matching import (
+    match_candidates_generate as match_candidates_generate,
+)
+from philfacilities_ingest.commands.matching import (
+    match_candidates_list as match_candidates_list,
+)
+from philfacilities_ingest.commands.matching import (
+    match_candidates_merge as match_candidates_merge,
+)
+from philfacilities_ingest.commands.matching import (
+    match_candidates_reject as match_candidates_reject,
+)
+from philfacilities_ingest.commands.matching import (
+    match_candidates_resolve as match_candidates_resolve,
+)
+from philfacilities_ingest.commands.matching import (
+    match_candidates_undo_merge as match_candidates_undo_merge,
+)
+from philfacilities_ingest.commands.matching import (
+    merge_deped_prefixed_ids_command as merge_deped_prefixed_ids_command,
+)
+from philfacilities_ingest.commands.matching import (
+    normalize_display_names_command as normalize_display_names_command,
+)
+from philfacilities_ingest.commands.matching import (
+    normalize_facility_slugs_command as normalize_facility_slugs_command,
+)
+from philfacilities_ingest.commands.matching import (
     normalize_health_subtypes_command as normalize_health_subtypes_command,
 )
-from .commands.matching import (
+from philfacilities_ingest.commands.matching import (
     normalize_school_subtypes_command as normalize_school_subtypes_command,
 )
-from .commands.matching import refine_health_ownership_command as refine_health_ownership_command
-from .commands.pipeline import backfill_assertions_command as backfill_assertions_command
-from .commands.pipeline import fill_location_psgc_command as fill_location_psgc_command
-from .commands.pipeline import (
+from philfacilities_ingest.commands.matching import (
+    refine_health_ownership_command as refine_health_ownership_command,
+)
+from philfacilities_ingest.commands.pipeline import (
+    backfill_assertions_command as backfill_assertions_command,
+)
+from philfacilities_ingest.commands.pipeline import (
+    fill_location_psgc_command as fill_location_psgc_command,
+)
+from philfacilities_ingest.commands.pipeline import (
     fill_location_psgc_from_map_command as fill_location_psgc_from_map_command,
 )
-from .commands.pipeline import fill_locations_from_osm_command as fill_locations_from_osm_command
-from .commands.pipeline import finalize_data_command as finalize_data_command
-from .commands.pipeline import fuse_attributes_command as fuse_attributes_command
-from .commands.pipeline import fusion_report_command as fusion_report_command
-from .commands.pipeline import import_osm_boundaries_command as import_osm_boundaries_command
-from .commands.pipeline import ingest_file as ingest_file
-from .commands.pipeline import refresh_views_command as refresh_views_command
-from .commands.releases import (
+from philfacilities_ingest.commands.pipeline import (
+    fill_locations_from_osm_command as fill_locations_from_osm_command,
+)
+from philfacilities_ingest.commands.pipeline import (
+    finalize_data_command as finalize_data_command,
+)
+from philfacilities_ingest.commands.pipeline import (
+    fuse_attributes_command as fuse_attributes_command,
+)
+from philfacilities_ingest.commands.pipeline import (
+    fusion_report_command as fusion_report_command,
+)
+from philfacilities_ingest.commands.pipeline import (
+    import_osm_boundaries_command as import_osm_boundaries_command,
+)
+from philfacilities_ingest.commands.pipeline import (
+    ingest_file as ingest_file,
+)
+from philfacilities_ingest.commands.pipeline import (
+    refresh_views_command as refresh_views_command,
+)
+from philfacilities_ingest.commands.releases import (
     apply_publication_decisions_command as apply_publication_decisions_command,
 )
-from .commands.releases import compare_releases_command as compare_releases_command
-from .commands.releases import monitoring as monitoring
-from .commands.releases import purge_synthetic as purge_synthetic
-from .commands.releases import release_manifest_command as release_manifest_command
-from .commands.releases import release_notes_command as release_notes_command
-from .commands.releases import release_rollback_command as release_rollback_command
-from .commands.releases import source_review_command as source_review_command
-from .commands.reports import rebuild_report_command as rebuild_report_command
-from .commands.reports import source_candidates_command as source_candidates_command
-from .commands.reports import source_inventory_command as source_inventory_command
-from .commands.reports import source_report_command as source_report_command
-from .commands.reports import status as status
-from .commands.source import source_check as source_check
-from .commands.source import source_list as source_list
-from .commands.source import source_replay as source_replay
-from .commands.source import source_run as source_run
-from .commands.source import source_validate as source_validate
-from .commands.support import (
+from philfacilities_ingest.commands.releases import (
+    compare_releases_command as compare_releases_command,
+)
+from philfacilities_ingest.commands.releases import (
+    monitoring as monitoring,
+)
+from philfacilities_ingest.commands.releases import (
+    purge_synthetic as purge_synthetic,
+)
+from philfacilities_ingest.commands.releases import (
+    release_manifest_command as release_manifest_command,
+)
+from philfacilities_ingest.commands.releases import (
+    release_notes_command as release_notes_command,
+)
+from philfacilities_ingest.commands.releases import (
+    release_rollback_command as release_rollback_command,
+)
+from philfacilities_ingest.commands.releases import (
+    source_review_command as source_review_command,
+)
+from philfacilities_ingest.commands.reports import (
+    rebuild_report_command as rebuild_report_command,
+)
+from philfacilities_ingest.commands.reports import (
+    source_candidates_command as source_candidates_command,
+)
+from philfacilities_ingest.commands.reports import (
+    source_inventory_command as source_inventory_command,
+)
+from philfacilities_ingest.commands.reports import (
+    source_report_command as source_report_command,
+)
+from philfacilities_ingest.commands.reports import (
+    status as status,
+)
+from philfacilities_ingest.commands.source import (
+    source_check as source_check,
+)
+from philfacilities_ingest.commands.source import (
+    source_list as source_list,
+)
+from philfacilities_ingest.commands.source import (
+    source_replay as source_replay,
+)
+from philfacilities_ingest.commands.source import (
+    source_run as source_run,
+)
+from philfacilities_ingest.commands.source import (
+    source_validate as source_validate,
+)
+from philfacilities_ingest.commands.support import (
     SYNTHETIC_AGENCY_NAMES as SYNTHETIC_AGENCY_NAMES,
 )
-from .commands.support import (
+from philfacilities_ingest.commands.support import (
     _fixture_spec as _fixture_spec,
 )
-from .commands.support import (
+from philfacilities_ingest.commands.support import (
     _repair_agency_metadata as _repair_agency_metadata,
 )
-from .commands.support import (
+from philfacilities_ingest.commands.support import (
     _reset_demo as _reset_demo,
 )
-from .commands.support import (
+from philfacilities_ingest.commands.support import (
     _review_candidate as _review_candidate,
 )
-from .commands.support import (
+from philfacilities_ingest.commands.support import (
     _session as _session,
 )
-from .commands.support import (
+from philfacilities_ingest.commands.support import (
     demo_specs as demo_specs,
 )
 

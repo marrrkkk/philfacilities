@@ -26,11 +26,23 @@ from philfacilities_core.domain.rights import (
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from ..config import IngestSettings
-from ..contracts import ReleaseSpec, ValidationIssue
-from ..sources.definitions import PUBLISHER_TYPE_BY_AGENCY
-from .common import _json, _slug
-from .stats import IngestStats
+from philfacilities_ingest.config import (
+    IngestSettings,
+)
+from philfacilities_ingest.contracts import (
+    ReleaseSpec,
+    ValidationIssue,
+)
+from philfacilities_ingest.pipeline.common import (
+    _json,
+    _slug,
+)
+from philfacilities_ingest.pipeline.stats import (
+    IngestStats,
+)
+from philfacilities_ingest.sources.definitions import (
+    PUBLISHER_TYPE_BY_AGENCY,
+)
 
 
 def ensure_source(session: Session, spec: ReleaseSpec) -> tuple[Agency, Dataset, PublicationGate]:

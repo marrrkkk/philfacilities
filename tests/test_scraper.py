@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 import httpx
-from philfacilities_ingest.scraper import (
+from philfacilities_ingest.acquisition.scraper import (
     AsyncFetcher,
     CrawlPolicy,
     crawl,

@@ -11,15 +11,29 @@ import re
 from collections.abc import Iterable
 from datetime import UTC, date, datetime
 
-from ...acquisition import (
+from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     classify_response,
     validate_signature,
 )
-from ...skip_reasons import from_error, from_http_status
-from ..philhealth import PhilHealthCatalogEntry, PhilHealthPdfAdapter, date_from_filename
-from ..registry import philhealth_catalog, philhealth_dataset_slug
-from .base import AcquiredRelease, AcquisitionContext, SkippedRelease
+from philfacilities_ingest.domain.skip_reasons import (
+    from_error,
+    from_http_status,
+)
+from philfacilities_ingest.sources.adapters.philhealth import (
+    PhilHealthCatalogEntry,
+    PhilHealthPdfAdapter,
+    date_from_filename,
+)
+from philfacilities_ingest.sources.connectors.base import (
+    AcquiredRelease,
+    AcquisitionContext,
+    SkippedRelease,
+)
+from philfacilities_ingest.sources.registry import (
+    philhealth_catalog,
+    philhealth_dataset_slug,
+)
 
 CATALOG_NOTES = (
     "PhilHealth public provider-category PDF. Publication relies on PhilHealth's "

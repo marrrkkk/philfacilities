@@ -25,7 +25,11 @@ pytestmark = pytest.mark.integration
 
 
 def test_city_alias_resolves_city_segment_not_ambiguous_province() -> None:
-    from philfacilities_ingest.aggregation import _AdminIndex, _city_aliases, _city_from_address
+    from philfacilities_ingest.pipeline.aggregation import (
+        _AdminIndex,
+        _city_aliases,
+        _city_from_address,
+    )
 
     assert _city_aliases("City of Lucena") >= {"lucena", "lucena city"}
     admin = _AdminIndex(
@@ -303,7 +307,7 @@ def _st_anne_facilities(session):
 
 
 def test_st_anne_sources_aggregate_into_one_school_with_osm_location(db_session) -> None:
-    from philfacilities_ingest.aggregation import consolidate_facilities
+    from philfacilities_ingest.pipeline.aggregation import consolidate_facilities
 
     try:
         deped, ched, osm = _st_anne_facilities(db_session)
@@ -349,7 +353,7 @@ def test_st_anne_sources_aggregate_into_one_school_with_osm_location(db_session)
 
         # Undoing the OSM merge moves the point back and restores the previous
         # address-only current location on the survivor.
-        from philfacilities_ingest.matching import undo_match_merge
+        from philfacilities_ingest.domain.matching import undo_match_merge
 
         osm_candidate = next(
             candidate for candidate in candidates if candidate.source_facility_id == osm.id
@@ -370,7 +374,7 @@ def test_st_anne_sources_aggregate_into_one_school_with_osm_location(db_session)
 
 
 def test_health_facility_sources_merge_on_barangay_and_promote_the_point(db_session) -> None:
-    from philfacilities_ingest.aggregation import consolidate_facilities
+    from philfacilities_ingest.pipeline.aggregation import consolidate_facilities
 
     try:
         _geography(db_session)
@@ -428,7 +432,7 @@ def test_health_facility_sources_merge_on_barangay_and_promote_the_point(db_sess
 
 
 def test_same_school_in_different_assigned_cities_merges_on_close_points(db_session) -> None:
-    from philfacilities_ingest.aggregation import consolidate_facilities
+    from philfacilities_ingest.pipeline.aggregation import consolidate_facilities
 
     try:
         _geography(db_session)
@@ -465,7 +469,7 @@ def test_same_school_in_different_assigned_cities_merges_on_close_points(db_sess
 
 
 def test_same_agency_map_features_of_one_campus_merge_within_100m(db_session) -> None:
-    from philfacilities_ingest.aggregation import consolidate_facilities
+    from philfacilities_ingest.pipeline.aggregation import consolidate_facilities
 
     try:
         _geography(db_session)
@@ -506,7 +510,7 @@ def test_same_agency_map_features_of_one_campus_merge_within_100m(db_session) ->
 
 
 def test_address_only_official_and_mapped_same_name_merge(db_session) -> None:
-    from philfacilities_ingest.aggregation import consolidate_facilities
+    from philfacilities_ingest.pipeline.aggregation import consolidate_facilities
 
     try:
         _geography(db_session)
@@ -541,7 +545,7 @@ def test_address_only_official_and_mapped_same_name_merge(db_session) -> None:
 
 
 def test_distinct_pharmacy_branches_do_not_use_the_map_distance_rule(db_session) -> None:
-    from philfacilities_ingest.aggregation import consolidate_facilities
+    from philfacilities_ingest.pipeline.aggregation import consolidate_facilities
 
     try:
         _geography(db_session)
@@ -578,7 +582,7 @@ def test_distinct_pharmacy_branches_do_not_use_the_map_distance_rule(db_session)
 
 
 def test_hospital_name_with_reordered_connector_merges(db_session) -> None:
-    from philfacilities_ingest.aggregation import consolidate_facilities
+    from philfacilities_ingest.pipeline.aggregation import consolidate_facilities
 
     try:
         _geography(db_session)
@@ -621,7 +625,7 @@ def test_hospital_name_with_reordered_connector_merges(db_session) -> None:
 
 
 def test_cross_type_co_located_match_creates_pending_not_merge(db_session) -> None:
-    from philfacilities_ingest.aggregation import consolidate_facilities
+    from philfacilities_ingest.pipeline.aggregation import consolidate_facilities
 
     try:
         _geography(db_session)
@@ -675,7 +679,7 @@ def test_cross_type_co_located_match_creates_pending_not_merge(db_session) -> No
 
 
 def test_same_name_different_branches_are_not_auto_merged(db_session) -> None:
-    from philfacilities_ingest.aggregation import consolidate_facilities
+    from philfacilities_ingest.pipeline.aggregation import consolidate_facilities
 
     try:
         _geography(db_session)
@@ -712,7 +716,7 @@ def test_same_name_different_branches_are_not_auto_merged(db_session) -> None:
 
 
 def test_city_only_name_match_without_location_bridge_is_not_merged(db_session) -> None:
-    from philfacilities_ingest.aggregation import consolidate_facilities
+    from philfacilities_ingest.pipeline.aggregation import consolidate_facilities
 
     try:
         _geography(db_session)
@@ -748,7 +752,7 @@ def test_city_only_name_match_without_location_bridge_is_not_merged(db_session) 
 
 
 def test_structured_admin_resolves_duplicate_city_names_and_city_suffix() -> None:
-    from philfacilities_ingest.aggregation import (
+    from philfacilities_ingest.pipeline.aggregation import (
         _AdminIndex,
         _resolve_barangay_code,
         _resolve_city_code,
@@ -800,7 +804,7 @@ def test_structured_admin_resolves_duplicate_city_names_and_city_suffix() -> Non
 
 
 def test_deped_structured_admin_derives_barangay_and_merges_with_osm(db_session) -> None:
-    from philfacilities_ingest.aggregation import consolidate_facilities
+    from philfacilities_ingest.pipeline.aggregation import consolidate_facilities
 
     try:
         _geography(db_session)
@@ -842,7 +846,7 @@ def test_deped_structured_admin_derives_barangay_and_merges_with_osm(db_session)
 
 
 def test_ambiguous_same_name_branch_cluster_stays_pending(db_session) -> None:
-    from philfacilities_ingest.aggregation import consolidate_facilities
+    from philfacilities_ingest.pipeline.aggregation import consolidate_facilities
 
     try:
         _geography(db_session)

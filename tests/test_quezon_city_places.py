@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from philfacilities_ingest.contracts import ReleaseSpec
-from philfacilities_ingest.sources.quezon_city_places import (
+from philfacilities_ingest.sources.adapters.quezon_city_places import (
     QuezonCityPlacesAdapter,
     classify_place,
     parse_place_page,

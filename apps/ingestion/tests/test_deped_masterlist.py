@@ -6,7 +6,7 @@ import io
 
 import pytest
 from philfacilities_ingest.contracts import ReleaseSpec
-from philfacilities_ingest.sources.deped_masterlist import (
+from philfacilities_ingest.sources.adapters.deped_masterlist import (
     DepEdMasterlistAdapter,
     parse_masterlist_pdf,
 )

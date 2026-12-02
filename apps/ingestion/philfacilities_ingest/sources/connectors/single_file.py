@@ -11,14 +11,17 @@ from collections.abc import Callable, Iterable
 from datetime import UTC, date, datetime
 from typing import Any
 
-from ...acquisition import (
+from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     HttpAcquirer,
     classify_response,
     validate_signature,
 )
-from ...contracts import ReleaseSpec, SourceAdapter
-from .base import (
+from philfacilities_ingest.contracts import (
+    ReleaseSpec,
+    SourceAdapter,
+)
+from philfacilities_ingest.sources.connectors.base import (
     KIND_FACILITY,
     AcquiredRelease,
     AcquisitionContext,

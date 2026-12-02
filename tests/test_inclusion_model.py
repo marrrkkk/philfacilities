@@ -215,7 +215,7 @@ def test_removed_field_attributes_never_appear_in_assertions_or_fusion(client, d
         FacilityAttributeFusion,
         FacilityChangeEvent,
     )
-    from philfacilities_ingest.fusion import fusion_report
+    from philfacilities_ingest.domain.fusion import fusion_report
 
     exact = (
         "public_access_class",

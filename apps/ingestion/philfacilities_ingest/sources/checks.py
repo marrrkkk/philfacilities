@@ -11,10 +11,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from philfacilities_core.db.models import Dataset, Release
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
-from ..acquisition import (
+from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     FetchResult,
     HttpAcquirer,
@@ -24,15 +21,23 @@ from ..acquisition import (
     last_check,
     record_check,
 )
-from .catalog import SOURCES
-from .definitions import SourceDefinition
-from .philhealth import parse_catalog
-from .registry import (
+from philfacilities_ingest.sources.adapters.philhealth import (
+    parse_catalog,
+)
+from philfacilities_ingest.sources.catalog import (
+    SOURCES,
+)
+from philfacilities_ingest.sources.definitions import (
+    SourceDefinition,
+)
+from philfacilities_ingest.sources.registry import (
     REAL_SOURCES,
     detect_new_release,
     monitored_dataset,
     update_discovery_mode,
 )
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 
 def _check_message(definition: SourceDefinition, status: str, result: FetchResult) -> str:

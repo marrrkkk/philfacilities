@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import httpx
-from philfacilities_ingest.acquisition import HttpAcquirer
-from philfacilities_ingest.discovery import DiscoveryTarget, probe_discovery_targets
+from philfacilities_ingest.acquisition.acquisition import HttpAcquirer
+from philfacilities_ingest.domain.discovery import DiscoveryTarget, probe_discovery_targets
 
 
 def _target(key: str, url: str) -> DiscoveryTarget:

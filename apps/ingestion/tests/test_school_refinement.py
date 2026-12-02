@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from philfacilities_ingest.school_labels import (
+from philfacilities_ingest.domain.school_labels import (
     CANONICAL_SCHOOL_SUBTYPES,
     classify_school_subtype,
 )

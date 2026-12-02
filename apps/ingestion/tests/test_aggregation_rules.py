@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from philfacilities_ingest.aggregation import (
+from philfacilities_ingest.pipeline.aggregation import (
     SAME_AGENCY_MAP_POINT_DISTANCE_M,
     _conflicting_location,
     _same_agency_duplicate,
@@ -209,7 +209,7 @@ def test_two_distinct_street_addresses_still_conflict() -> None:
 
 
 def test_name_variant_key_ignores_connector_order_only() -> None:
-    from philfacilities_ingest.aggregation import _name_variant_key
+    from philfacilities_ingest.pipeline.aggregation import _name_variant_key
 
     assert _name_variant_key("perpetual succor maternity hospital") == _name_variant_key(
         "perpetual succor hospital and maternity"
@@ -220,7 +220,7 @@ def test_name_variant_key_ignores_connector_order_only() -> None:
 
 
 def test_near_points_share_a_bucket_across_different_city_codes() -> None:
-    from philfacilities_ingest.aggregation import _bucket_keys
+    from philfacilities_ingest.pipeline.aggregation import _bucket_keys
 
     def facility(city_code: str, latitude: float, longitude: float):
         return SimpleNamespace(

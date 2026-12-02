@@ -6,7 +6,7 @@ import csv
 import json
 from pathlib import Path
 
-from philfacilities_ingest.source_inventory import (
+from philfacilities_ingest.reporting.source_inventory import (
     DEFAULT_CANDIDATES_PATH,
     DEFAULT_PROBES_PATH,
     DEFAULT_REGISTER_PATH,

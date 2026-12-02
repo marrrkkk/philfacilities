@@ -11,7 +11,7 @@ from philfacilities_core.db.models import (
     FacilityLocation,
     SourceRecord,
 )
-from philfacilities_ingest.assertions import BACKFILL_VERSION, backfill_assertions
+from philfacilities_ingest.domain.assertions import BACKFILL_VERSION, backfill_assertions
 from sqlalchemy import select
 
 pytestmark = pytest.mark.integration

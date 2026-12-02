@@ -6,7 +6,7 @@ import uuid
 from decimal import Decimal
 from types import SimpleNamespace
 
-import philfacilities_ingest.psgc_spatial_fill as spatial
+import philfacilities_ingest.domain.psgc_spatial_fill as spatial
 from shapely.geometry import box
 
 

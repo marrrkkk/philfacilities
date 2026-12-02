@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from ..contracts import (
+from philfacilities_ingest.contracts import (
     DEFAULT_MINIMUM_ACCEPTANCE_RATE,
     DEFAULT_MINIMUM_ACCEPTANCE_ROWS,
     ReleaseSpec,

@@ -16,9 +16,16 @@ from philfacilities_core.db.models import (
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from ..config import get_settings
-from ..contracts import ReleaseSpec
-from ..fixtures import (
+from philfacilities_ingest.config import (
+    get_settings,
+)
+from philfacilities_ingest.contracts import (
+    ReleaseSpec,
+)
+from philfacilities_ingest.domain.matching import (
+    MatchingError,
+)
+from philfacilities_ingest.fixtures import (
     FIXTURE_PUBLISHED_AT,
     FIXTURE_RETRIEVED_AT,
     deped_enrollment,
@@ -28,17 +35,24 @@ from ..fixtures import (
     philhealth_pdf,
     psgc_workbook,
 )
-from ..matching import (
-    MatchingError,
-)
-from ..pipeline import (
+from philfacilities_ingest.pipeline import (
     build_engine,
     session_factory,
 )
-from ..sources.catalog import SOURCES
-from ..sources.deped import DepEdEnrollmentAdapter, DepEdMasterlistAdapter, DepEdResourceAdapter
-from ..sources.doh import DOHNHFRAdapter
-from ..sources.philhealth import PhilHealthPdfAdapter
+from philfacilities_ingest.sources.adapters.deped import (
+    DepEdEnrollmentAdapter,
+    DepEdMasterlistAdapter,
+    DepEdResourceAdapter,
+)
+from philfacilities_ingest.sources.adapters.doh import (
+    DOHNHFRAdapter,
+)
+from philfacilities_ingest.sources.adapters.philhealth import (
+    PhilHealthPdfAdapter,
+)
+from philfacilities_ingest.sources.catalog import (
+    SOURCES,
+)
 
 SYNTHETIC_AGENCY_NAMES = {
     "deped": "Department of Education (synthetic demo fixture)",

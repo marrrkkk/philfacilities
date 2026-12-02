@@ -12,8 +12,8 @@ from philfacilities_core.db.models import (
     FacilityLocation,
     OsmAdminBoundary,
 )
-from philfacilities_ingest.psgc_fill import GeographyIndex
-from philfacilities_ingest.psgc_spatial_fill import (
+from philfacilities_ingest.domain.psgc_fill import GeographyIndex
+from philfacilities_ingest.domain.psgc_spatial_fill import (
     load_boundary_index,
     load_sql_boundary_lookups,
 )

@@ -18,7 +18,7 @@ import argparse
 from datetime import UTC, datetime
 
 from philfacilities_core.db.models import Dataset, Release, SourceCheck
-from philfacilities_ingest.acquisition import (
+from philfacilities_ingest.acquisition.acquisition import (
     HttpAcquirer,
     classify_response,
     record_check,

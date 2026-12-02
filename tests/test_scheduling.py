@@ -70,7 +70,7 @@ def test_source_review_reports_every_registered_source(db_session):
 
 
 def test_actionable_failures_exclude_known_blocks():
-    from philfacilities_ingest.acquisition import actionable_failures
+    from philfacilities_ingest.acquisition.acquisition import actionable_failures
 
     results = {
         "blocked": {"status": "access_blocked"},
@@ -83,7 +83,7 @@ def test_actionable_failures_exclude_known_blocks():
 
 
 def test_failure_alert_requires_a_webhook_and_sends_actionable_checks(monkeypatch):
-    from philfacilities_ingest import acquisition
+    import philfacilities_ingest.acquisition.acquisition as acquisition
 
     sent: list[dict] = []
 

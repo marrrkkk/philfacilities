@@ -43,7 +43,7 @@ def _facility(session, name: str, slug: str, *, status: str = "active") -> Facil
 
 
 def test_backfill_title_cases_uppercase_names_and_records_events(db_session) -> None:
-    from philfacilities_ingest.display_names import normalize_facility_display_names
+    from philfacilities_ingest.domain.display_names import normalize_facility_display_names
 
     suffix = uuid.uuid4().hex[:10]
     old_name = f"ALPHA RURAL HEALTH UNIT {suffix.upper()}"

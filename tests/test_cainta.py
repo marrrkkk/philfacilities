@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from philfacilities_ingest.contracts import ReleaseSpec
-from philfacilities_ingest.sources.cainta import (
+from philfacilities_ingest.sources.adapters.cainta import (
     CaintaHealthCenterAdapter,
     parse_claimed_total,
     parse_rhu_page,

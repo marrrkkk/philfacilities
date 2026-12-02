@@ -275,7 +275,7 @@ def _preserved_ebeis_spec():
 def _preserved_parse_fingerprint(spec) -> dict:
     """Hash every parsed row and normalized candidate, in stable order."""
 
-    from philfacilities_ingest.sources.deped_ebeis import DepEdEBEISAdapter
+    from philfacilities_ingest.sources.adapters.deped_ebeis import DepEdEBEISAdapter
 
     adapter = DepEdEBEISAdapter(spec)
     parsed = adapter.parse(spec)

@@ -5,12 +5,12 @@ from __future__ import annotations
 import json
 
 import httpx
-from philfacilities_ingest.probe import (
+from philfacilities_ingest.acquisition.probe import (
     ProbeTarget,
     collect_targets,
     probe_targets,
 )
-from philfacilities_ingest.source_inventory import parse_probes
+from philfacilities_ingest.reporting.source_inventory import parse_probes
 
 
 def _client(handler):

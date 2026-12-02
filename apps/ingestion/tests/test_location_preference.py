@@ -15,7 +15,7 @@ from philfacilities_core.db.models import (
     Release,
     SourceRecord,
 )
-from philfacilities_ingest.location_preference import (
+from philfacilities_ingest.domain.location_preference import (
     CHANGE_TYPE,
     PREFERENCE_VERSION,
     prefer_osm_locations,

@@ -15,6 +15,10 @@ import json
 import pkgutil
 
 import philfacilities_ingest.sources as source_package
+import philfacilities_ingest.sources.adapters.deped as deped
+import philfacilities_ingest.sources.adapters.deped_ebeis as deped_ebeis
+import philfacilities_ingest.sources.adapters.doh as doh
+import philfacilities_ingest.sources.adapters.philhealth as philhealth
 import pytest
 from philfacilities_ingest.contracts import ReleaseSpec, SourceAdapter
 from philfacilities_ingest.fixtures import (
@@ -24,15 +28,14 @@ from philfacilities_ingest.fixtures import (
     doh_csv,
     philhealth_pdf,
 )
-from philfacilities_ingest.sources import deped, deped_ebeis, doh, philhealth
-from philfacilities_ingest.sources.deped import (
+from philfacilities_ingest.sources.adapters.deped import (
     DepEdEnrollmentAdapter,
     DepEdMasterlistAdapter,
     DepEdResourceAdapter,
 )
-from philfacilities_ingest.sources.deped_ebeis import DepEdEBEISAdapter
-from philfacilities_ingest.sources.doh import DOHNHFRAdapter
-from philfacilities_ingest.sources.philhealth import PhilHealthPdfAdapter
+from philfacilities_ingest.sources.adapters.deped_ebeis import DepEdEBEISAdapter
+from philfacilities_ingest.sources.adapters.doh import DOHNHFRAdapter
+from philfacilities_ingest.sources.adapters.philhealth import PhilHealthPdfAdapter
 
 EBEIS_FIXTURE = b"""
 <table>

@@ -12,40 +12,55 @@ from typing import Annotated, Any
 
 import typer
 
-from ..acquisition import (
+from philfacilities_ingest.acquisition.acquisition import (
     actionable_failures,
     send_failure_alert,
     send_ingestion_failure_alert,
 )
-from ..bulk_rebuild import deferred_search_indexes
-from ..config import get_settings
-from ..replay import ReplayManifestError, replay_manifest
-from ..source_runner import run_selection, summarize_results, validate_source
-from ..sources.catalog import SOURCES, catalog_rows, select_keys
-from ..sources.registry import (
-    check_sources,
-    due_source_keys,
-)
-from .support import (
+from philfacilities_ingest.commands.support import (
     SYNTHETIC_AGENCY_NAMES as SYNTHETIC_AGENCY_NAMES,
 )
-from .support import (
+from philfacilities_ingest.commands.support import (
     _fixture_spec as _fixture_spec,
 )
-from .support import (
+from philfacilities_ingest.commands.support import (
     _repair_agency_metadata as _repair_agency_metadata,
 )
-from .support import (
+from philfacilities_ingest.commands.support import (
     _reset_demo as _reset_demo,
 )
-from .support import (
+from philfacilities_ingest.commands.support import (
     _review_candidate as _review_candidate,
 )
-from .support import (
+from philfacilities_ingest.commands.support import (
     _session as _session,
 )
-from .support import (
+from philfacilities_ingest.commands.support import (
     demo_specs as demo_specs,
+)
+from philfacilities_ingest.config import (
+    get_settings,
+)
+from philfacilities_ingest.pipeline.bulk_rebuild import (
+    deferred_search_indexes,
+)
+from philfacilities_ingest.pipeline.replay import (
+    ReplayManifestError,
+    replay_manifest,
+)
+from philfacilities_ingest.source_runner import (
+    run_selection,
+    summarize_results,
+    validate_source,
+)
+from philfacilities_ingest.sources.catalog import (
+    SOURCES,
+    catalog_rows,
+    select_keys,
+)
+from philfacilities_ingest.sources.registry import (
+    check_sources,
+    due_source_keys,
 )
 
 
@@ -258,7 +273,9 @@ def source_run(
                 )
             # Refresh once more after the indexes exist, rather than before
             # they are rebuilt (bulk rebuild defers both).
-            from ..pipeline.coverage_refresh import refresh_all_mvs
+            from philfacilities_ingest.pipeline.coverage_refresh import (
+                refresh_all_mvs,
+            )
 
             refresh_all_mvs(session)
         else:

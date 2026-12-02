@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from philfacilities_ingest.contracts import FacilityCandidate, FunctionData, LocationData
-from philfacilities_ingest.eligibility import exclusion_reason
+from philfacilities_ingest.domain.eligibility import exclusion_reason
 
 
 def _candidate(**overrides) -> FacilityCandidate:

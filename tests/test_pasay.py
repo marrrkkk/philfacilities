@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from philfacilities_ingest.contracts import ReleaseSpec
-from philfacilities_ingest.sources.pasay import (
+from philfacilities_ingest.sources.adapters.pasay import (
     PasayHealthCenterAdapter,
     parse_health_cards,
 )

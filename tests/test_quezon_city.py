@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from philfacilities_ingest.contracts import ReleaseSpec
-from philfacilities_ingest.sources.quezon_city import (
+from philfacilities_ingest.sources.adapters.quezon_city import (
     QuezonCityLguAdapter,
     parse_barangay_page,
     parse_health_center_page,

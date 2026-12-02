@@ -18,7 +18,7 @@ from philfacilities_core.db.models import (
     ReleaseFacilitySnapshot,
     SourceRecord,
 )
-from philfacilities_ingest.release_rollback import (
+from philfacilities_ingest.pipeline.release_rollback import (
     ReleaseRollbackError,
     capture_facility_snapshot,
     rollback_release,

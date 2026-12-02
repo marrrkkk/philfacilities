@@ -17,17 +17,42 @@ from philfacilities_core.db.models import (
 )
 from sqlalchemy import func, select
 
-from ..aggregation import consolidate_facilities, resolve_pending_match_candidates
-from ..display_names import normalize_facility_display_names
-from ..fusion import (
+from philfacilities_ingest.commands.support import (
+    SYNTHETIC_AGENCY_NAMES as SYNTHETIC_AGENCY_NAMES,
+)
+from philfacilities_ingest.commands.support import (
+    _fixture_spec as _fixture_spec,
+)
+from philfacilities_ingest.commands.support import (
+    _repair_agency_metadata as _repair_agency_metadata,
+)
+from philfacilities_ingest.commands.support import (
+    _reset_demo as _reset_demo,
+)
+from philfacilities_ingest.commands.support import (
+    _review_candidate as _review_candidate,
+)
+from philfacilities_ingest.commands.support import (
+    _session as _session,
+)
+from philfacilities_ingest.commands.support import (
+    demo_specs as demo_specs,
+)
+from philfacilities_ingest.commands.support import (
+    run_stats_command as run_stats_command,
+)
+from philfacilities_ingest.domain.display_names import (
+    normalize_facility_display_names,
+)
+from philfacilities_ingest.domain.fusion import (
     auto_merge_exact_duplicates,
     build_attribute_fusions,
 )
-from ..health_refinement import (
+from philfacilities_ingest.domain.health_refinement import (
     normalize_health_subtypes,
     refine_health_ownership,
 )
-from ..matching import (
+from philfacilities_ingest.domain.matching import (
     accept_match_candidate,
     generate_match_candidates,
     merge_deped_prefixed_duplicates,
@@ -35,31 +60,16 @@ from ..matching import (
     reject_match_candidate,
     undo_match_merge,
 )
-from ..school_refinement import normalize_school_subtypes
-from ..slugs import consolidate_numeric_slugs, normalize_facility_slugs
-from .support import (
-    SYNTHETIC_AGENCY_NAMES as SYNTHETIC_AGENCY_NAMES,
+from philfacilities_ingest.domain.school_refinement import (
+    normalize_school_subtypes,
 )
-from .support import (
-    _fixture_spec as _fixture_spec,
+from philfacilities_ingest.domain.slugs import (
+    consolidate_numeric_slugs,
+    normalize_facility_slugs,
 )
-from .support import (
-    _repair_agency_metadata as _repair_agency_metadata,
-)
-from .support import (
-    _reset_demo as _reset_demo,
-)
-from .support import (
-    _review_candidate as _review_candidate,
-)
-from .support import (
-    _session as _session,
-)
-from .support import (
-    demo_specs as demo_specs,
-)
-from .support import (
-    run_stats_command as run_stats_command,
+from philfacilities_ingest.pipeline.aggregation import (
+    consolidate_facilities,
+    resolve_pending_match_candidates,
 )
 
 

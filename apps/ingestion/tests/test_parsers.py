@@ -9,9 +9,10 @@ import threading
 import time
 from datetime import date
 
+import philfacilities_ingest.sources.adapters.doe_power as doe_power
 import pytest
 from openpyxl import Workbook
-from philfacilities_ingest.acquisition import FetchResult, is_blocker_page
+from philfacilities_ingest.acquisition.acquisition import FetchResult, is_blocker_page
 from philfacilities_ingest.contracts import ReleaseSpec
 from philfacilities_ingest.fixtures import (
     deped_enrollment,
@@ -21,60 +22,66 @@ from philfacilities_ingest.fixtures import (
     philhealth_pdf,
     psgc_workbook,
 )
-from philfacilities_ingest.sources import doe_power
-from philfacilities_ingest.sources.bettergov import OSMParquetAdapter
-from philfacilities_ingest.sources.bir import BirRevenueDistrictOfficeAdapter, parse_rao_lines
-from philfacilities_ingest.sources.bucor import BucorFacilityAdapter, parse_facility_links
-from philfacilities_ingest.sources.ched_heida import (
+from philfacilities_ingest.sources.adapters.bettergov import OSMParquetAdapter
+from philfacilities_ingest.sources.adapters.bir import (
+    BirRevenueDistrictOfficeAdapter,
+    parse_rao_lines,
+)
+from philfacilities_ingest.sources.adapters.bucor import BucorFacilityAdapter, parse_facility_links
+from philfacilities_ingest.sources.adapters.ched_heida import (
     ChedHeidaAdapter,
     parse_hei_rows,
     parse_records_found,
     parse_region_links,
 )
-from philfacilities_ingest.sources.common import RequiredColumnsError, normalise_code
-from philfacilities_ingest.sources.deped import (
+from philfacilities_ingest.sources.adapters.deped import (
     DepEdEnrollmentAdapter,
     DepEdMasterlistAdapter,
     DepEdResourceAdapter,
 )
-from philfacilities_ingest.sources.deped_ebeis import (
+from philfacilities_ingest.sources.adapters.deped_ebeis import (
     DepEdEBEISAdapter,
     parse_masterlist_html,
     school_levels,
 )
-from philfacilities_ingest.sources.doe_power import (
+from philfacilities_ingest.sources.adapters.doe_power import (
     DoePowerPlantAdapter,
     _offgrid_record,
     _ownership,
     parse_power_plants,
 )
-from philfacilities_ingest.sources.doh import DOHNHFRAdapter
-from philfacilities_ingest.sources.dswd_crcf import DswdCrcfDirectoryAdapter
-from philfacilities_ingest.sources.dti_negosyo import DtiNegosyoCenterAdapter
-from philfacilities_ingest.sources.lrta import LrtaStationAdapter, parse_distance_page
-from philfacilities_ingest.sources.mrt3 import Mrt3StationAdapter, parse_station_page
-from philfacilities_ingest.sources.national_museum import NationalMuseumDirectoryAdapter
-from philfacilities_ingest.sources.nbi import NbiOfficeAdapter, parse_office_html
-from philfacilities_ingest.sources.nha_wfs import (
+from philfacilities_ingest.sources.adapters.doh import DOHNHFRAdapter
+from philfacilities_ingest.sources.adapters.dswd_crcf import DswdCrcfDirectoryAdapter
+from philfacilities_ingest.sources.adapters.dti_negosyo import DtiNegosyoCenterAdapter
+from philfacilities_ingest.sources.adapters.lrta import LrtaStationAdapter, parse_distance_page
+from philfacilities_ingest.sources.adapters.mrt3 import Mrt3StationAdapter, parse_station_page
+from philfacilities_ingest.sources.adapters.national_museum import NationalMuseumDirectoryAdapter
+from philfacilities_ingest.sources.adapters.nbi import NbiOfficeAdapter, parse_office_html
+from philfacilities_ingest.sources.adapters.nha_wfs import (
     NhaHousingProjectAdapter,
     NhaLandholdingAdapter,
 )
-from philfacilities_ingest.sources.nlp import NlpPublicLibraryPdfAdapter
-from philfacilities_ingest.sources.nmis_naris import NmisNarisDirectoryAdapter
-from philfacilities_ingest.sources.osm_facilities import OsmFacilityLayerAdapter
-from philfacilities_ingest.sources.pagasa_aws import PagasaAwsAdapter, parse_aws_html
-from philfacilities_ingest.sources.philhealth import PhilHealthPdfAdapter, _row_key, parse_catalog
-from philfacilities_ingest.sources.philhealth_offices import (
+from philfacilities_ingest.sources.adapters.nlp import NlpPublicLibraryPdfAdapter
+from philfacilities_ingest.sources.adapters.nmis_naris import NmisNarisDirectoryAdapter
+from philfacilities_ingest.sources.adapters.osm_facilities import OsmFacilityLayerAdapter
+from philfacilities_ingest.sources.adapters.pagasa_aws import PagasaAwsAdapter, parse_aws_html
+from philfacilities_ingest.sources.adapters.philhealth import (
+    PhilHealthPdfAdapter,
+    _row_key,
+    parse_catalog,
+)
+from philfacilities_ingest.sources.adapters.philhealth_offices import (
     PhilHealthOfficeAdapter,
 )
-from philfacilities_ingest.sources.philhealth_offices import (
+from philfacilities_ingest.sources.adapters.philhealth_offices import (
     parse_office_html as parse_philhealth_office_html,
 )
-from philfacilities_ingest.sources.phlpost import PhlPostLocatorAdapter
-from philfacilities_ingest.sources.ppa import PpaPortListAdapter
-from philfacilities_ingest.sources.prc import PrcOfficeAdapter, parse_office_locator
-from philfacilities_ingest.sources.psgc import parse_psgc_workbook
-from philfacilities_ingest.sources.sss_branch import SssBranchAdapter
+from philfacilities_ingest.sources.adapters.phlpost import PhlPostLocatorAdapter
+from philfacilities_ingest.sources.adapters.ppa import PpaPortListAdapter
+from philfacilities_ingest.sources.adapters.prc import PrcOfficeAdapter, parse_office_locator
+from philfacilities_ingest.sources.adapters.psgc import parse_psgc_workbook
+from philfacilities_ingest.sources.adapters.sss_branch import SssBranchAdapter
+from philfacilities_ingest.sources.common import RequiredColumnsError, normalise_code
 
 
 def _spec(
@@ -435,7 +442,7 @@ def test_osm_facility_layers_skip_punctuation_only_names_but_keep_unicode_names(
 def test_osm_pbf_rejects_punctuation_only_names():
     import pyarrow as pa
     import pyarrow.parquet as pq
-    from philfacilities_ingest.sources.osm_pbf import OsmPbfFacilityAdapter
+    from philfacilities_ingest.sources.adapters.osm_pbf import OsmPbfFacilityAdapter
 
     sink = io.BytesIO()
     pq.write_table(
@@ -934,7 +941,7 @@ def test_phlpost_locator_keeps_host_semantics_and_duplicate_rows_distinct() -> N
 
 
 def test_bir_rao_ocr_rows_keep_region_and_office_identity() -> None:
-    from philfacilities_ingest.ocr import OcrLine
+    from philfacilities_ingest.acquisition.ocr import OcrLine
 
     lines = [
         OcrLine(text="RRNo.1-llocosRegion", confidence=0.99, page_number=1),
@@ -2100,7 +2107,7 @@ class _FakeEbeisAcquirer:
         with self._lock:
             self._active -= 1
         content = self._page_html(page).encode("utf-8")
-        from philfacilities_ingest.acquisition import FetchResult
+        from philfacilities_ingest.acquisition.acquisition import FetchResult
 
         return FetchResult(
             url=_url,

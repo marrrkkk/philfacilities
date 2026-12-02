@@ -11,15 +11,28 @@ from collections.abc import Iterable
 from datetime import date, datetime
 from typing import Any
 
-from ...acquisition import AcquisitionError
-from ..bettergov import load_psgc_release_payload
-from ..bettergov_stats import (
+from philfacilities_ingest.acquisition.acquisition import (
+    AcquisitionError,
+)
+from philfacilities_ingest.sources.adapters.bettergov import (
+    load_psgc_release_payload,
+)
+from philfacilities_ingest.sources.adapters.bettergov_stats import (
     CENSUS_2024_DATASET_IDS,
     PopulationSnapshot,
     fetch_population_snapshot,
 )
-from ..registry import fetch_psgc_collections, psgc_release_content, psgc_units
-from .base import KIND_GEOGRAPHY, KIND_POPULATION, AcquiredRelease, AcquisitionContext
+from philfacilities_ingest.sources.connectors.base import (
+    KIND_GEOGRAPHY,
+    KIND_POPULATION,
+    AcquiredRelease,
+    AcquisitionContext,
+)
+from philfacilities_ingest.sources.registry import (
+    fetch_psgc_collections,
+    psgc_release_content,
+    psgc_units,
+)
 
 PSGC_URL = "https://statistics.bettergov.ph/api/classification/psgc"
 PSGC_RELEASE_LABEL = "PSGC-Q2-2024-BETTERGOV"

@@ -19,39 +19,45 @@ from philfacilities_core.db.models import (
 )
 from sqlalchemy import func, select
 
-from ..rebuild_reports import write_rebuild_pack
-from ..source_candidates import (
-    load_source_candidates,
-    summarize_source_candidates,
-    validate_source_candidates,
+from philfacilities_ingest.commands.support import (
+    SYNTHETIC_AGENCY_NAMES as SYNTHETIC_AGENCY_NAMES,
 )
-from ..source_inventory import (
+from philfacilities_ingest.commands.support import (
+    _fixture_spec as _fixture_spec,
+)
+from philfacilities_ingest.commands.support import (
+    _repair_agency_metadata as _repair_agency_metadata,
+)
+from philfacilities_ingest.commands.support import (
+    _reset_demo as _reset_demo,
+)
+from philfacilities_ingest.commands.support import (
+    _review_candidate as _review_candidate,
+)
+from philfacilities_ingest.commands.support import (
+    _session as _session,
+)
+from philfacilities_ingest.commands.support import (
+    demo_specs as demo_specs,
+)
+from philfacilities_ingest.reporting.rebuild_reports import (
+    write_rebuild_pack,
+)
+from philfacilities_ingest.reporting.source_inventory import (
     build_source_inventory,
     summarize_source_inventory,
     validate_source_inventory,
     write_source_inventory,
 )
-from ..source_report import enrich_source_inventory, validate_report_fields, write_source_reports
-from .support import (
-    SYNTHETIC_AGENCY_NAMES as SYNTHETIC_AGENCY_NAMES,
+from philfacilities_ingest.reporting.source_report import (
+    enrich_source_inventory,
+    validate_report_fields,
+    write_source_reports,
 )
-from .support import (
-    _fixture_spec as _fixture_spec,
-)
-from .support import (
-    _repair_agency_metadata as _repair_agency_metadata,
-)
-from .support import (
-    _reset_demo as _reset_demo,
-)
-from .support import (
-    _review_candidate as _review_candidate,
-)
-from .support import (
-    _session as _session,
-)
-from .support import (
-    demo_specs as demo_specs,
+from philfacilities_ingest.source_candidates import (
+    load_source_candidates,
+    summarize_source_candidates,
+    validate_source_candidates,
 )
 
 
@@ -356,7 +362,9 @@ def rebuild_report_command(
     as UNKNOWN/NOT_VERIFIED; this command never invents coverage.
     """
 
-    from .rebuild_reports import DEFAULT_OUTPUT_DIR
+    from philfacilities_ingest.commands.rebuild_reports import (
+        DEFAULT_OUTPUT_DIR,
+    )
 
     target = Path(output_dir) if output_dir is not None else DEFAULT_OUTPUT_DIR
     target.mkdir(parents=True, exist_ok=True)

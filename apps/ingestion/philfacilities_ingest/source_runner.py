@@ -16,25 +16,41 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from .acquisition import HttpAcquirer
-from .config import IngestSettings
-from .pipeline import (
+from philfacilities_ingest.acquisition.acquisition import (
+    HttpAcquirer,
+)
+from philfacilities_ingest.config import (
+    IngestSettings,
+)
+from philfacilities_ingest.domain.skip_reasons import (
+    skip_for_source,
+)
+from philfacilities_ingest.pipeline import (
     IngestResult,
     run_geography_ingestion,
     run_ingestion,
 )
-from .skip_reasons import skip_for_source
-from .sources.bettergov import load_psgc_release_payload
-from .sources.bettergov_stats import load_population_snapshot
-from .sources.catalog import get_connector, get_definition, select_keys
-from .sources.connectors.base import (
+from philfacilities_ingest.sources.adapters.bettergov import (
+    load_psgc_release_payload,
+)
+from philfacilities_ingest.sources.adapters.bettergov_stats import (
+    load_population_snapshot,
+)
+from philfacilities_ingest.sources.catalog import (
+    get_connector,
+    get_definition,
+    select_keys,
+)
+from philfacilities_ingest.sources.connectors.base import (
     KIND_GEOGRAPHY,
     KIND_POPULATION,
     AcquiredRelease,
     AcquisitionContext,
     SkippedRelease,
 )
-from .sources.definitions import SourceDefinition
+from philfacilities_ingest.sources.definitions import (
+    SourceDefinition,
+)
 
 
 @dataclass(frozen=True)
@@ -100,7 +116,9 @@ class SourceOutcome:
 def previous_psgc_units(previous: Any, store: Any) -> list[Any]:
     """Load a previous real PSGC release from JSON or the synthetic workbook."""
 
-    from .sources.psgc import parse_psgc_workbook
+    from philfacilities_ingest.sources.adapters.psgc import (
+        parse_psgc_workbook,
+    )
 
     content = store.read(previous.raw_object_uri) if previous.raw_object_uri else b""
     if content.lstrip().startswith(b"{"):
@@ -114,7 +132,9 @@ def previous_psgc_units(previous: Any, store: Any) -> list[Any]:
 
 
 def _psgc_units(collections: dict[str, list[dict[str, Any]]]) -> tuple[list[Any], list[str]]:
-    from .sources.registry import psgc_units
+    from philfacilities_ingest.sources.registry import (
+        psgc_units,
+    )
 
     return psgc_units(collections)
 
@@ -474,7 +494,9 @@ def run_selection(
         # An approved-group run must reproduce the finished registry, not just
         # the raw source claims. The finishing pass is deterministic and
         # idempotent, so re-running an unchanged release converges.
-        from .finalize import finalize_data
+        from philfacilities_ingest.pipeline.finalize import (
+            finalize_data,
+        )
 
         results.append(
             {
@@ -487,7 +509,9 @@ def run_selection(
     if defer_mv_refresh and not dry_run and selected and not skip_final_refresh:
         # Exactly one refresh per batch, after the last canonical write. This
         # replaces the ~70 per-release full scans seen in national rebuilds.
-        from .pipeline.coverage_refresh import refresh_all_mvs
+        from philfacilities_ingest.pipeline.coverage_refresh import (
+            refresh_all_mvs,
+        )
 
         refresh_all_mvs(session)
     return results

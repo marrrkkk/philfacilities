@@ -11,18 +11,176 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime
 from typing import Any
 
-from ..contracts import ReleaseSpec
-from .bir import BirRevenueDistrictOfficeAdapter
-from .bucor import BucorFacilityAdapter
-from .cainta import CaintaHealthCenterAdapter, fetch_cainta_health_centers
-from .ched_heida import ChedHeidaAdapter, fetch_heida_directory
-from .connectors.base import SourceConnector, UnavailableConnector
-from .connectors.ebeis import EbeisConnector
-from .connectors.geography import GeographyConnector, PopulationConnector
-from .connectors.osm import OsmParquetConnector, OsmPbfConnector
-from .connectors.philhealth import PhilHealthConnector
-from .connectors.single_file import SingleFileConnector
-from .definitions import (
+from philfacilities_ingest.contracts import (
+    ReleaseSpec,
+)
+from philfacilities_ingest.sources.adapters.bir import (
+    BirRevenueDistrictOfficeAdapter,
+)
+from philfacilities_ingest.sources.adapters.bucor import (
+    BucorFacilityAdapter,
+)
+from philfacilities_ingest.sources.adapters.cainta import (
+    CaintaHealthCenterAdapter,
+    fetch_cainta_health_centers,
+)
+from philfacilities_ingest.sources.adapters.ched_heida import (
+    ChedHeidaAdapter,
+    fetch_heida_directory,
+)
+from philfacilities_ingest.sources.adapters.deped_bukas import (
+    ARCHIVE_ZIP_URL as DEPED_BUKAS_ARCHIVE_URL,
+)
+from philfacilities_ingest.sources.adapters.deped_bukas import (
+    MAX_ZIP_BYTES as DEPED_BUKAS_MAX_BYTES,
+)
+from philfacilities_ingest.sources.adapters.deped_bukas import (
+    DepEdBukasEnrollmentAdapter,
+    fetch_deped_bukas_enrollment,
+)
+from philfacilities_ingest.sources.adapters.deped_mapaaralan import (
+    MAX_BYTES as DEPED_MAPAARALAN_MAX_BYTES,
+)
+from philfacilities_ingest.sources.adapters.deped_mapaaralan import (
+    SOURCE_URL as DEPED_MAPAARALAN_URL,
+)
+from philfacilities_ingest.sources.adapters.deped_mapaaralan import (
+    DepEdMapaaralanAdapter,
+    fetch_deped_mapaaralan,
+)
+from philfacilities_ingest.sources.adapters.deped_masterlist import (
+    ARCHIVE_PDF_URL,
+    MAX_PDF_BYTES,
+    DepEdMasterlistAdapter,
+    fetch_deped_masterlist,
+)
+from philfacilities_ingest.sources.adapters.deped_masterlist_detail import (
+    BETTERGOV_DATASET_URL,
+    KAGGLE_DOWNLOAD_URL,
+    DepEdMasterlistDetailAdapter,
+    fetch_deped_masterlist_detail,
+)
+from philfacilities_ingest.sources.adapters.deped_shs_arcgis import (
+    LAYER_URL as DEPED_SHS_LAYER_URL,
+)
+from philfacilities_ingest.sources.adapters.deped_shs_arcgis import (
+    DepEdShsArcgisAdapter,
+    fetch_deped_shs_arcgis,
+)
+from philfacilities_ingest.sources.adapters.doe_power import (
+    DoePowerPlantAdapter,
+)
+from philfacilities_ingest.sources.adapters.doh_nhfr import (
+    MAX_XLSX_BYTES as DOH_NHFR_MAX_BYTES,
+)
+from philfacilities_ingest.sources.adapters.doh_nhfr import (
+    MIRROR_XLSX_URL as DOH_NHFR_XLSX_URL,
+)
+from philfacilities_ingest.sources.adapters.doh_nhfr import (
+    DohNhfrAdapter,
+    fetch_doh_nhfr,
+)
+from philfacilities_ingest.sources.adapters.dswd_crcf import (
+    DswdCrcfDirectoryAdapter,
+)
+from philfacilities_ingest.sources.adapters.dti_negosyo import (
+    DtiNegosyoCenterAdapter,
+    fetch_negosyo_centers,
+)
+from philfacilities_ingest.sources.adapters.lrta import (
+    LrtaStationAdapter,
+    fetch_distance_page,
+)
+from philfacilities_ingest.sources.adapters.mandaluyong import (
+    MandaluyongBarangayAdapter,
+    fetch_mandaluyong_directory,
+)
+from philfacilities_ingest.sources.adapters.mrt3 import (
+    Mrt3StationAdapter,
+    fetch_mrt3_stations,
+)
+from philfacilities_ingest.sources.adapters.national_museum import (
+    NationalMuseumDirectoryAdapter,
+    fetch_national_museum_directory,
+)
+from philfacilities_ingest.sources.adapters.nbi import (
+    NbiOfficeAdapter,
+    fetch_nbi_offices,
+)
+from philfacilities_ingest.sources.adapters.nha_wfs import (
+    NhaDohFacilityAdapter,
+    NhaHousingProjectAdapter,
+    NhaLandholdingAdapter,
+)
+from philfacilities_ingest.sources.adapters.nlp import (
+    NlpPublicLibraryPdfAdapter,
+)
+from philfacilities_ingest.sources.adapters.nmis_naris import (
+    NmisNarisDirectoryAdapter,
+)
+from philfacilities_ingest.sources.adapters.osm_facilities import (
+    LAYER_FILES,
+)
+from philfacilities_ingest.sources.adapters.pagasa_aws import (
+    PagasaAwsAdapter,
+    fetch_pagasa_aws,
+)
+from philfacilities_ingest.sources.adapters.pasay import (
+    PasayHealthCenterAdapter,
+    fetch_pasay_health_centers,
+)
+from philfacilities_ingest.sources.adapters.philhealth_offices import (
+    PhilHealthOfficeAdapter,
+    fetch_philhealth_offices,
+)
+from philfacilities_ingest.sources.adapters.phlpost import (
+    PhlPostLocatorAdapter,
+)
+from philfacilities_ingest.sources.adapters.ppa import (
+    PpaPortListAdapter,
+)
+from philfacilities_ingest.sources.adapters.prc import (
+    PrcOfficeAdapter,
+)
+from philfacilities_ingest.sources.adapters.quezon_city import (
+    QuezonCityLguAdapter,
+    fetch_quezon_city_directory,
+)
+from philfacilities_ingest.sources.adapters.quezon_city_places import (
+    QuezonCityPlacesAdapter,
+    fetch_quezon_city_places,
+)
+from philfacilities_ingest.sources.adapters.sss_branch import (
+    SssBranchAdapter,
+    fetch_sss_branches,
+)
+from philfacilities_ingest.sources.adapters.wikipedia_campus import (
+    WIKIPEDIA_CHECK_URL,
+    WikipediaCampusAdapter,
+    fetch_wikipedia_campus_pages,
+)
+from philfacilities_ingest.sources.connectors.base import (
+    SourceConnector,
+    UnavailableConnector,
+)
+from philfacilities_ingest.sources.connectors.ebeis import (
+    EbeisConnector,
+)
+from philfacilities_ingest.sources.connectors.geography import (
+    GeographyConnector,
+    PopulationConnector,
+)
+from philfacilities_ingest.sources.connectors.osm import (
+    OsmParquetConnector,
+    OsmPbfConnector,
+)
+from philfacilities_ingest.sources.connectors.philhealth import (
+    PhilHealthConnector,
+)
+from philfacilities_ingest.sources.connectors.single_file import (
+    SingleFileConnector,
+)
+from philfacilities_ingest.sources.definitions import (
     GROUP_APPROVED,
     GROUP_SKIPPED,
     SOURCE_GROUPS,
@@ -34,88 +192,13 @@ from .definitions import (
     SourceDefinition,
     publisher_type_for,
 )
-from .deped_bukas import (
-    ARCHIVE_ZIP_URL as DEPED_BUKAS_ARCHIVE_URL,
-)
-from .deped_bukas import (
-    MAX_ZIP_BYTES as DEPED_BUKAS_MAX_BYTES,
-)
-from .deped_bukas import (
-    DepEdBukasEnrollmentAdapter,
-    fetch_deped_bukas_enrollment,
-)
-from .deped_mapaaralan import (
-    MAX_BYTES as DEPED_MAPAARALAN_MAX_BYTES,
-)
-from .deped_mapaaralan import (
-    SOURCE_URL as DEPED_MAPAARALAN_URL,
-)
-from .deped_mapaaralan import (
-    DepEdMapaaralanAdapter,
-    fetch_deped_mapaaralan,
-)
-from .deped_masterlist import (
-    ARCHIVE_PDF_URL,
-    MAX_PDF_BYTES,
-    DepEdMasterlistAdapter,
-    fetch_deped_masterlist,
-)
-from .deped_masterlist_detail import (
-    BETTERGOV_DATASET_URL,
-    KAGGLE_DOWNLOAD_URL,
-    DepEdMasterlistDetailAdapter,
-    fetch_deped_masterlist_detail,
-)
-from .deped_shs_arcgis import (
-    LAYER_URL as DEPED_SHS_LAYER_URL,
-)
-from .deped_shs_arcgis import (
-    DepEdShsArcgisAdapter,
-    fetch_deped_shs_arcgis,
-)
-from .doe_power import DoePowerPlantAdapter
-from .doh_nhfr import (
-    MAX_XLSX_BYTES as DOH_NHFR_MAX_BYTES,
-)
-from .doh_nhfr import (
-    MIRROR_XLSX_URL as DOH_NHFR_XLSX_URL,
-)
-from .doh_nhfr import (
-    DohNhfrAdapter,
-    fetch_doh_nhfr,
-)
-from .dswd_crcf import DswdCrcfDirectoryAdapter
-from .dti_negosyo import DtiNegosyoCenterAdapter, fetch_negosyo_centers
-from .lrta import LrtaStationAdapter, fetch_distance_page
-from .mandaluyong import MandaluyongBarangayAdapter, fetch_mandaluyong_directory
-from .mrt3 import Mrt3StationAdapter, fetch_mrt3_stations
-from .national_museum import NationalMuseumDirectoryAdapter, fetch_national_museum_directory
-from .nbi import NbiOfficeAdapter, fetch_nbi_offices
-from .nha_wfs import NhaDohFacilityAdapter, NhaHousingProjectAdapter, NhaLandholdingAdapter
-from .nlp import NlpPublicLibraryPdfAdapter
-from .nmis_naris import NmisNarisDirectoryAdapter
-from .osm_facilities import LAYER_FILES
-from .pagasa_aws import PagasaAwsAdapter, fetch_pagasa_aws
-from .pasay import PasayHealthCenterAdapter, fetch_pasay_health_centers
-from .philhealth_offices import PhilHealthOfficeAdapter, fetch_philhealth_offices
-from .phlpost import PhlPostLocatorAdapter
-from .ppa import PpaPortListAdapter
-from .prc import PrcOfficeAdapter
-from .quezon_city import QuezonCityLguAdapter, fetch_quezon_city_directory
-from .quezon_city_places import QuezonCityPlacesAdapter, fetch_quezon_city_places
-from .registry import (
+from philfacilities_ingest.sources.registry import (
     BETTERGOV_PSGC_URL,
     DTI_NEGOSYO_API_URL,
     EBEIS_URL,
     PHILHEALTH_INDEX_URL,
     REAL_SOURCES,
     RealSource,
-)
-from .sss_branch import SssBranchAdapter, fetch_sss_branches
-from .wikipedia_campus import (
-    WIKIPEDIA_CHECK_URL,
-    WikipediaCampusAdapter,
-    fetch_wikipedia_campus_pages,
 )
 
 MANUAL_ACCESS_METHODS = {
@@ -127,8 +210,9 @@ MANUAL_ACCESS_METHODS = {
 
 def _group_for(source: RealSource) -> str:
     from philfacilities_core.domain.rights import PUBLICATION_BLOCKED
-
-    from ..skip_reasons import skip_for_source
+    from philfacilities_ingest.domain.skip_reasons import (
+        skip_for_source,
+    )
 
     if (
         source.requested_publication_status == PUBLICATION_BLOCKED

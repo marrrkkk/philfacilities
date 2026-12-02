@@ -9,7 +9,7 @@ import pytest
 from philfacilities_ingest.contracts import ReleaseSpec
 from philfacilities_ingest.fixtures import philhealth_pdf
 from philfacilities_ingest.pipeline import run_ingestion
-from philfacilities_ingest.sources.philhealth import PhilHealthPdfAdapter
+from philfacilities_ingest.sources.adapters.philhealth import PhilHealthPdfAdapter
 from sqlalchemy import func, select
 
 pytestmark = pytest.mark.integration
@@ -234,7 +234,7 @@ def test_repeated_ingestion_is_idempotent(db_session) -> None:
 
 
 def test_release_comparison_reports_rows_and_links_without_mutation(db_session) -> None:
-    from philfacilities_ingest.compare import compare_releases
+    from philfacilities_ingest.domain.compare import compare_releases
 
     token = uuid.uuid4().hex[:10]
     first_spec = _spec(token, label_suffix="-A")

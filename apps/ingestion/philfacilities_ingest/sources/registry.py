@@ -33,330 +33,339 @@ from philfacilities_core.domain.rights import (
     normalize_rights,
     rights_allow_public,
 )
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
-from ..acquisition import (
+from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     FetchResult,
     HttpAcquirer,
     is_blocker_page,
 )
-from ..pipeline import ensure_source
-from .bettergov import build_psgc_release_payload, parse_psgc_api_payload
-from .deped_ebeis import parse_masterlist_html
-from .philhealth import PhilHealthCatalogEntry, parse_catalog
-from .registry_data import (
+from philfacilities_ingest.pipeline import (
+    ensure_source,
+)
+from philfacilities_ingest.sources.adapters.bettergov import (
+    build_psgc_release_payload,
+    parse_psgc_api_payload,
+)
+from philfacilities_ingest.sources.adapters.deped_ebeis import (
+    parse_masterlist_html,
+)
+from philfacilities_ingest.sources.adapters.philhealth import (
+    PhilHealthCatalogEntry,
+    parse_catalog,
+)
+from philfacilities_ingest.sources.registry_data import (
     BETTERGOV_POPULATION_ATTRIBUTION as BETTERGOV_POPULATION_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     BETTERGOV_POPULATION_RIGHTS_BASIS as BETTERGOV_POPULATION_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     BETTERGOV_PSGC_ATTRIBUTION as BETTERGOV_PSGC_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     BETTERGOV_PSGC_RIGHTS_BASIS as BETTERGOV_PSGC_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     BETTERGOV_PSGC_URL as BETTERGOV_PSGC_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     BETTERGOV_STATISTICS_URL as BETTERGOV_STATISTICS_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     BIR_ATTRIBUTION as BIR_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     BIR_RAO_URL as BIR_RAO_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     BIR_RIGHTS_BASIS as BIR_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     BUCOR_ATTRIBUTION as BUCOR_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     BUCOR_OPPF_URL as BUCOR_OPPF_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     BUCOR_RIGHTS_BASIS as BUCOR_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     CAINTA_ATTRIBUTION as CAINTA_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     CAINTA_HEALTH_URL as CAINTA_HEALTH_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     CAINTA_RIGHTS_BASIS as CAINTA_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     CHED_HEIDA_ATTRIBUTION as CHED_HEIDA_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     CHED_HEIDA_DIRECTORY_URL as CHED_HEIDA_DIRECTORY_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     CHED_HEIDA_RIGHTS_BASIS as CHED_HEIDA_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DEPED_BUKAS_ATTRIBUTION as DEPED_BUKAS_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DEPED_BUKAS_RIGHTS_BASIS as DEPED_BUKAS_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DEPED_EBEIS_RIGHTS_BASIS as DEPED_EBEIS_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DEPED_MAPAARALAN_ATTRIBUTION as DEPED_MAPAARALAN_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DEPED_MAPAARALAN_RIGHTS_BASIS as DEPED_MAPAARALAN_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DEPED_MASTERLIST_ATTRIBUTION as DEPED_MASTERLIST_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DEPED_MASTERLIST_DETAIL_ATTRIBUTION as DEPED_MASTERLIST_DETAIL_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DEPED_MASTERLIST_DETAIL_RIGHTS_BASIS as DEPED_MASTERLIST_DETAIL_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DEPED_MASTERLIST_RIGHTS_BASIS as DEPED_MASTERLIST_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DEPED_SHS_ARCGIS_ATTRIBUTION as DEPED_SHS_ARCGIS_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DEPED_SHS_ARCGIS_RIGHTS_BASIS as DEPED_SHS_ARCGIS_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DOE_LOEPP_ATTRIBUTION as DOE_LOEPP_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DOE_LOEPP_RIGHTS_BASIS as DOE_LOEPP_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DOH_NHFR_ATTRIBUTION as DOH_NHFR_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DOH_NHFR_RIGHTS_BASIS as DOH_NHFR_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DSWD_CRCF_ATTRIBUTION as DSWD_CRCF_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DSWD_CRCF_RIGHTS_BASIS as DSWD_CRCF_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DSWD_CRCF_URL as DSWD_CRCF_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DTI_NEGOSYO_API_URL as DTI_NEGOSYO_API_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DTI_NEGOSYO_ATTRIBUTION as DTI_NEGOSYO_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DTI_NEGOSYO_FINDER_URL as DTI_NEGOSYO_FINDER_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DTI_NEGOSYO_RIGHTS_BASIS as DTI_NEGOSYO_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     DTI_NEGOSYO_TERMS_URL as DTI_NEGOSYO_TERMS_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     EBEIS_MASTERLIST_URL as EBEIS_MASTERLIST_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     LRTA_ATTRIBUTION as LRTA_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     LRTA_DISTANCE_URL as LRTA_DISTANCE_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     LRTA_RIGHTS_BASIS as LRTA_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     MANDALUYONG_ATTRIBUTION as MANDALUYONG_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     MANDALUYONG_DIRECTORY_URL as MANDALUYONG_DIRECTORY_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     MANDALUYONG_RIGHTS_BASIS as MANDALUYONG_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     MRT3_ATTRIBUTION as MRT3_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     MRT3_RIGHTS_BASIS as MRT3_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     MRT3_STATIONS_URL as MRT3_STATIONS_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     NATIONAL_MUSEUM_ATTRIBUTION as NATIONAL_MUSEUM_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     NATIONAL_MUSEUM_RIGHTS_BASIS as NATIONAL_MUSEUM_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     NATIONAL_MUSEUM_URL as NATIONAL_MUSEUM_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     NBI_ATTRIBUTION as NBI_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     NBI_OFFICES_URL as NBI_OFFICES_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     NBI_RIGHTS_BASIS as NBI_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     NHA_ATTRIBUTION as NHA_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     NHA_DOH_HF_URL as NHA_DOH_HF_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     NHA_LANDHOLDINGS_URL as NHA_LANDHOLDINGS_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     NHA_PROJECT_URL as NHA_PROJECT_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     NHA_RIGHTS_BASIS as NHA_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     NLP_ATTRIBUTION as NLP_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     NLP_LIBRARIES_URL as NLP_LIBRARIES_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     NLP_RIGHTS_BASIS as NLP_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     NMIS_NARIS_ATTRIBUTION as NMIS_NARIS_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     NMIS_NARIS_RIGHTS_BASIS as NMIS_NARIS_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     NMIS_NARIS_URL as NMIS_NARIS_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     OFFICIAL_BLOCKED_BASIS as OFFICIAL_BLOCKED_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     OSM_ATTRIBUTION as OSM_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     OSM_RIGHTS_BASIS as OSM_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PAGASA_AWS_ATTRIBUTION as PAGASA_AWS_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PAGASA_AWS_RIGHTS_BASIS as PAGASA_AWS_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PAGASA_AWS_URL as PAGASA_AWS_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PASAY_ATTRIBUTION as PASAY_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PASAY_HEALTH_URL as PASAY_HEALTH_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PASAY_RIGHTS_BASIS as PASAY_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PHILHEALTH_ATTRIBUTION as PHILHEALTH_ATTRIBUTION,
 )
 
 # Re-export the declared registry data so every existing import path stays valid.
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PHILHEALTH_INDEX_URL as PHILHEALTH_INDEX_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PHILHEALTH_OFFICE_ATTRIBUTION as PHILHEALTH_OFFICE_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PHILHEALTH_OFFICE_DIRECTORY_URL as PHILHEALTH_OFFICE_DIRECTORY_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PHILHEALTH_OFFICE_RIGHTS_BASIS as PHILHEALTH_OFFICE_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PHILHEALTH_RIGHTS_BASIS as PHILHEALTH_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PHLPOST_RIGHTS_BASIS as PHLPOST_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PHLPOST_URL as PHLPOST_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PPA_ATTRIBUTION as PPA_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PPA_PORT_LIST_URL as PPA_PORT_LIST_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PPA_RIGHTS_BASIS as PPA_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PRC_ATTRIBUTION as PRC_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PRC_LOCATOR_URL as PRC_LOCATOR_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     PRC_RIGHTS_BASIS as PRC_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     QUEZON_CITY_ATTRIBUTION as QUEZON_CITY_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     QUEZON_CITY_DIRECTORY_URL as QUEZON_CITY_DIRECTORY_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     QUEZON_CITY_PLACES_ATTRIBUTION as QUEZON_CITY_PLACES_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     QUEZON_CITY_PLACES_RIGHTS_BASIS as QUEZON_CITY_PLACES_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     QUEZON_CITY_PLACES_URL as QUEZON_CITY_PLACES_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     QUEZON_CITY_RIGHTS_BASIS as QUEZON_CITY_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     REAL_SOURCES as REAL_SOURCES,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     SSS_ATTRIBUTION as SSS_ATTRIBUTION,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     SSS_BRANCH_LOCATOR_URL as SSS_BRANCH_LOCATOR_URL,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     SSS_RIGHTS_BASIS as SSS_RIGHTS_BASIS,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     RealSource as RealSource,
 )
-from .registry_data import (
+from philfacilities_ingest.sources.registry_data import (
     source_spec as source_spec,
 )
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 
 def apply_publication_decisions(
@@ -506,7 +515,9 @@ def check_sources(
 ) -> dict[str, dict[str, Any]]:
     """Compatibility wrapper around the CheckSpec-driven checker."""
 
-    from .checks import check_sources as _check_sources
+    from philfacilities_ingest.sources.checks import (
+        check_sources as _check_sources,
+    )
 
     return _check_sources(session, keys=keys, acquirer=acquirer)
 

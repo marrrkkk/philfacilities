@@ -6,12 +6,12 @@ import hashlib
 import json
 from datetime import UTC, datetime
 
-from philfacilities_ingest.cli import app
-from philfacilities_ingest.manifest import (
+from philfacilities_ingest.acquisition.manifest import (
     _canonical_json,
     build_release_manifest,
     render_release_notes,
 )
+from philfacilities_ingest.cli import app
 from typer.testing import CliRunner
 
 

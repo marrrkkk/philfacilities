@@ -16,35 +16,46 @@ from philfacilities_core.db.models import (
 )
 from sqlalchemy import func, select
 
-from ..compare import ReleaseComparisonError, compare_releases
-from ..manifest import render_release_notes, write_release_manifest
-from ..pipeline.coverage_refresh import refresh_coverage_after_publication
-from ..release_rollback import ReleaseRollbackError, rollback_release
-from ..sources.registry import (
+from philfacilities_ingest.acquisition.manifest import (
+    render_release_notes,
+    write_release_manifest,
+)
+from philfacilities_ingest.commands.support import (
+    SYNTHETIC_AGENCY_NAMES as SYNTHETIC_AGENCY_NAMES,
+)
+from philfacilities_ingest.commands.support import (
+    _fixture_spec as _fixture_spec,
+)
+from philfacilities_ingest.commands.support import (
+    _repair_agency_metadata as _repair_agency_metadata,
+)
+from philfacilities_ingest.commands.support import (
+    _reset_demo as _reset_demo,
+)
+from philfacilities_ingest.commands.support import (
+    _review_candidate as _review_candidate,
+)
+from philfacilities_ingest.commands.support import (
+    _session as _session,
+)
+from philfacilities_ingest.commands.support import (
+    demo_specs as demo_specs,
+)
+from philfacilities_ingest.domain.compare import (
+    ReleaseComparisonError,
+    compare_releases,
+)
+from philfacilities_ingest.pipeline.coverage_refresh import (
+    refresh_coverage_after_publication,
+)
+from philfacilities_ingest.pipeline.release_rollback import (
+    ReleaseRollbackError,
+    rollback_release,
+)
+from philfacilities_ingest.sources.registry import (
     apply_publication_decisions,
     latest_checks,
     source_review_rows,
-)
-from .support import (
-    SYNTHETIC_AGENCY_NAMES as SYNTHETIC_AGENCY_NAMES,
-)
-from .support import (
-    _fixture_spec as _fixture_spec,
-)
-from .support import (
-    _repair_agency_metadata as _repair_agency_metadata,
-)
-from .support import (
-    _reset_demo as _reset_demo,
-)
-from .support import (
-    _review_candidate as _review_candidate,
-)
-from .support import (
-    _session as _session,
-)
-from .support import (
-    demo_specs as demo_specs,
 )
 
 

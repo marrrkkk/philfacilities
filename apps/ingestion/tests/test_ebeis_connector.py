@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from philfacilities_ingest.acquisition import AcquisitionError
+from philfacilities_ingest.acquisition.acquisition import AcquisitionError
 from philfacilities_ingest.sources.connectors import ebeis as connector_module
 from philfacilities_ingest.sources.connectors.base import (
     AcquiredRelease,

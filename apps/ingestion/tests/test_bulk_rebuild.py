@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from philfacilities_ingest.bulk_rebuild import (
+from philfacilities_ingest.pipeline.bulk_rebuild import (
     DEFERRED_GIN_INDEXES,
     deferred_search_indexes,
 )

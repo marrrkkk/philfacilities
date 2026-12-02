@@ -141,7 +141,7 @@ def _candidate(
 
 
 def test_resolver_merges_a_pair_that_still_meets_the_automatic_rule(db_session) -> None:
-    from philfacilities_ingest.aggregation import resolve_pending_match_candidates
+    from philfacilities_ingest.pipeline.aggregation import resolve_pending_match_candidates
 
     suffix = uuid.uuid4().hex[:10]
     name = f"Test Community Hospital {suffix}"
@@ -187,7 +187,7 @@ def test_resolver_merges_a_pair_that_still_meets_the_automatic_rule(db_session) 
 
 
 def test_resolver_rejects_same_agency_city_only_pairs(db_session) -> None:
-    from philfacilities_ingest.aggregation import resolve_pending_match_candidates
+    from philfacilities_ingest.pipeline.aggregation import resolve_pending_match_candidates
 
     suffix = uuid.uuid4().hex[:10]
     name = f"Branch Office {suffix}"
@@ -234,7 +234,7 @@ def test_resolver_rejects_same_agency_city_only_pairs(db_session) -> None:
 
 
 def test_resolver_rejects_stale_candidates(db_session) -> None:
-    from philfacilities_ingest.aggregation import resolve_pending_match_candidates
+    from philfacilities_ingest.pipeline.aggregation import resolve_pending_match_candidates
 
     suffix = uuid.uuid4().hex[:10]
     name = f"Retired Hospital {suffix}"
@@ -272,7 +272,7 @@ def test_resolver_rejects_stale_candidates(db_session) -> None:
 
 
 def test_resolver_rejects_cross_type_candidates_as_review_only(db_session) -> None:
-    from philfacilities_ingest.aggregation import resolve_pending_match_candidates
+    from philfacilities_ingest.pipeline.aggregation import resolve_pending_match_candidates
 
     suffix = uuid.uuid4().hex[:10]
     name = f"Shared Site {suffix}"
@@ -316,7 +316,7 @@ def test_resolver_rejects_cross_type_candidates_as_review_only(db_session) -> No
 
 
 def test_resolver_leaves_non_public_pairs_pending(db_session) -> None:
-    from philfacilities_ingest.aggregation import resolve_pending_match_candidates
+    from philfacilities_ingest.pipeline.aggregation import resolve_pending_match_candidates
 
     suffix = uuid.uuid4().hex[:10]
     name = f"Unpublished Hospital {suffix}"
@@ -360,7 +360,7 @@ def test_resolver_leaves_non_public_pairs_pending(db_session) -> None:
 
 
 def test_resolver_leaves_no_pending_candidate_behind(db_session) -> None:
-    from philfacilities_ingest.aggregation import resolve_pending_match_candidates
+    from philfacilities_ingest.pipeline.aggregation import resolve_pending_match_candidates
 
     suffix = uuid.uuid4().hex[:10]
     name = f"Queue Drain Hospital {suffix}"

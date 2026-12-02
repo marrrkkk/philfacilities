@@ -7,7 +7,7 @@ import io
 import zipfile
 
 from philfacilities_ingest.contracts import ParsedRelease, ParsedRow, ReleaseSpec
-from philfacilities_ingest.sources.deped_bukas import (
+from philfacilities_ingest.sources.adapters.deped_bukas import (
     ENROLLMENT_COLUMNS,
     MANAGEMENT_NORMALIZED,
     REQUIRED_COLUMNS,

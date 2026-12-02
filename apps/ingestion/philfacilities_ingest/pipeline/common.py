@@ -19,8 +19,12 @@ from typing import Any
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 
-from ..config import IngestSettings
-from .stats import IngestStats
+from philfacilities_ingest.config import (
+    IngestSettings,
+)
+from philfacilities_ingest.pipeline.stats import (
+    IngestStats,
+)
 
 # Flush pending canonical objects every N candidates. This is large enough that
 # SQLAlchemy emits multi-row INSERT batches, and small enough that an 83k-row

@@ -10,11 +10,25 @@ from __future__ import annotations
 from collections.abc import Iterable
 from datetime import UTC, datetime
 
-from ...acquisition import AcquisitionError
-from ...skip_reasons import from_error
-from ..deped_ebeis import DepEdEBEISAdapter
-from ..registry import EBEIS_MASTERLIST_URL, EBEIS_REGIONS, fetch_ebeis_region
-from .base import AcquiredRelease, AcquisitionContext, SkippedRelease
+from philfacilities_ingest.acquisition.acquisition import (
+    AcquisitionError,
+)
+from philfacilities_ingest.domain.skip_reasons import (
+    from_error,
+)
+from philfacilities_ingest.sources.adapters.deped_ebeis import (
+    DepEdEBEISAdapter,
+)
+from philfacilities_ingest.sources.connectors.base import (
+    AcquiredRelease,
+    AcquisitionContext,
+    SkippedRelease,
+)
+from philfacilities_ingest.sources.registry import (
+    EBEIS_MASTERLIST_URL,
+    EBEIS_REGIONS,
+    fetch_ebeis_region,
+)
 
 
 class EbeisConnector:

@@ -149,7 +149,7 @@ def _fusion(session, facility: Facility, attribute: str = "ownership") -> Facili
 
 
 def test_conflicting_claims_are_retained(db_session):
-    from philfacilities_ingest.fusion import build_attribute_fusions
+    from philfacilities_ingest.domain.fusion import build_attribute_fusions
 
     suffix = uuid.uuid4().hex[:8]
     facility = _facility(session=db_session, suffix=suffix)
@@ -171,7 +171,7 @@ def test_conflicting_claims_are_retained(db_session):
 
 
 def test_internal_claim_does_not_participate_in_fusion(db_session):
-    from philfacilities_ingest.fusion import build_attribute_fusions
+    from philfacilities_ingest.domain.fusion import build_attribute_fusions
 
     suffix = uuid.uuid4().hex[:8]
     facility = _facility(session=db_session, suffix=suffix)
@@ -200,7 +200,7 @@ def test_internal_claim_does_not_participate_in_fusion(db_session):
 
 
 def test_cross_agency_agreement_is_marked_agreed_and_applied(db_session):
-    from philfacilities_ingest.fusion import apply_fusions, build_attribute_fusions
+    from philfacilities_ingest.domain.fusion import apply_fusions, build_attribute_fusions
 
     suffix = uuid.uuid4().hex[:8]
     facility = _facility(session=db_session, suffix=suffix)
@@ -223,7 +223,7 @@ def test_cross_agency_agreement_is_marked_agreed_and_applied(db_session):
 
 
 def test_same_agency_records_are_not_cross_source_agreement(db_session):
-    from philfacilities_ingest.fusion import build_attribute_fusions
+    from philfacilities_ingest.domain.fusion import build_attribute_fusions
 
     suffix = uuid.uuid4().hex[:8]
     agency = Agency(
@@ -247,7 +247,7 @@ def test_same_agency_records_are_not_cross_source_agreement(db_session):
 
 
 def test_authority_beats_raw_claim_frequency(db_session):
-    from philfacilities_ingest.fusion import build_attribute_fusions
+    from philfacilities_ingest.domain.fusion import build_attribute_fusions
 
     suffix = uuid.uuid4().hex[:8]
     facility = _facility(session=db_session, suffix=suffix)
@@ -291,7 +291,7 @@ def test_authority_beats_raw_claim_frequency(db_session):
 
 
 def test_explicit_facility_ids_respect_multi_source_scope(db_session):
-    from philfacilities_ingest.fusion import build_attribute_fusions
+    from philfacilities_ingest.domain.fusion import build_attribute_fusions
 
     suffix = uuid.uuid4().hex[:8]
     facility = _facility(session=db_session, suffix=suffix)
@@ -323,7 +323,7 @@ def test_explicit_facility_ids_respect_multi_source_scope(db_session):
 
 
 def test_single_source_only_fills_missing_canonical_field(db_session):
-    from philfacilities_ingest.fusion import apply_fusions, build_attribute_fusions
+    from philfacilities_ingest.domain.fusion import apply_fusions, build_attribute_fusions
 
     suffix = uuid.uuid4().hex[:8]
     missing = _facility(session=db_session, suffix=f"{suffix}-missing")
@@ -350,7 +350,7 @@ def test_single_source_only_fills_missing_canonical_field(db_session):
 
 
 def test_clear_authority_conflict_is_applied_automatically(db_session):
-    from philfacilities_ingest.fusion import apply_fusions, build_attribute_fusions
+    from philfacilities_ingest.domain.fusion import apply_fusions, build_attribute_fusions
 
     suffix = uuid.uuid4().hex[:8]
     facility = _facility(
@@ -397,7 +397,7 @@ def test_clear_authority_conflict_is_applied_automatically(db_session):
 
 
 def test_ambiguous_conflict_is_left_derived_only(db_session):
-    from philfacilities_ingest.fusion import apply_fusions, build_attribute_fusions
+    from philfacilities_ingest.domain.fusion import apply_fusions, build_attribute_fusions
 
     suffix = uuid.uuid4().hex[:8]
     facility = _facility(session=db_session, suffix=suffix)
@@ -418,7 +418,7 @@ def test_ambiguous_conflict_is_left_derived_only(db_session):
 
 
 def test_invalid_canonical_value_is_not_applied(db_session):
-    from philfacilities_ingest.fusion import apply_fusions, build_attribute_fusions
+    from philfacilities_ingest.domain.fusion import apply_fusions, build_attribute_fusions
 
     suffix = uuid.uuid4().hex[:8]
     facility = _facility(session=db_session, suffix=suffix)
@@ -437,7 +437,7 @@ def test_invalid_canonical_value_is_not_applied(db_session):
 
 
 def test_stale_fusion_is_removed_when_claims_disappear(db_session):
-    from philfacilities_ingest.fusion import apply_fusions, build_attribute_fusions
+    from philfacilities_ingest.domain.fusion import apply_fusions, build_attribute_fusions
 
     suffix = uuid.uuid4().hex[:8]
     facility = _facility(session=db_session, suffix=suffix)

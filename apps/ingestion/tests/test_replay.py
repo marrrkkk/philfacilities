@@ -7,7 +7,11 @@ from types import SimpleNamespace
 
 import pytest
 from philfacilities_core.db.models import Agency, Dataset, Release
-from philfacilities_ingest.replay import ReplayManifestError, _replay_options, _resolve_entry
+from philfacilities_ingest.pipeline.replay import (
+    ReplayManifestError,
+    _replay_options,
+    _resolve_entry,
+)
 
 
 class _FakeSession:
@@ -107,7 +111,7 @@ def test_replay_resolves_a_regional_dataset_by_agency_not_catalogue_slug(monkeyp
     )
     content = b"synthetic-ebeis"
     monkeypatch.setattr(
-        "philfacilities_ingest.replay.hashlib.sha256",
+        "philfacilities_ingest.pipeline.replay.hashlib.sha256",
         lambda _content: SimpleNamespace(hexdigest=lambda: release.sha256),
     )
 
@@ -130,7 +134,7 @@ def test_replay_rejects_a_release_from_another_publisher(monkeypatch) -> None:
         dataset_name="DepEd EBEIS school masterlist (Region II result set)",
     )
     monkeypatch.setattr(
-        "philfacilities_ingest.replay.hashlib.sha256",
+        "philfacilities_ingest.pipeline.replay.hashlib.sha256",
         lambda _content: SimpleNamespace(hexdigest=lambda: release.sha256),
     )
 

@@ -304,19 +304,19 @@ def _osm_identity(filename: str) -> tuple[str, str | None]:
 
 def _make_adapter(workload: str, spec, layer: str | None):
     if workload == "ebeis":
-        from philfacilities_ingest.sources.deped_ebeis import DepEdEBEISAdapter
+        from philfacilities_ingest.sources.adapters.deped_ebeis import DepEdEBEISAdapter
 
         return DepEdEBEISAdapter(spec)
     if workload == "osm":
         if layer in {"health", "education"}:
-            from philfacilities_ingest.sources.bettergov import OSMParquetAdapter
+            from philfacilities_ingest.sources.adapters.bettergov import OSMParquetAdapter
 
             return OSMParquetAdapter(spec, facility_domain=layer)
-        from philfacilities_ingest.sources.osm_facilities import OsmFacilityLayerAdapter
+        from philfacilities_ingest.sources.adapters.osm_facilities import OsmFacilityLayerAdapter
 
         return OsmFacilityLayerAdapter(spec, layer=layer or "points-of-interest")
     if workload == "philhealth":
-        from philfacilities_ingest.sources.philhealth import PhilHealthPdfAdapter
+        from philfacilities_ingest.sources.adapters.philhealth import PhilHealthPdfAdapter
 
         return PhilHealthPdfAdapter(spec, provider_category=_philhealth_category(spec.filename))
     raise ValueError(f"Unknown workload {workload!r}")

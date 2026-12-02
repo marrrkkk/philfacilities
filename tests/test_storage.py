@@ -6,7 +6,7 @@ import hashlib
 from pathlib import Path
 
 import pytest
-from philfacilities_ingest.storage import (
+from philfacilities_ingest.acquisition.storage import (
     FilesystemRawStore,
     RawStoreIntegrityError,
     S3RawStore,

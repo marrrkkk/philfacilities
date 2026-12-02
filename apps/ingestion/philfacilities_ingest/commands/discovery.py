@@ -14,29 +14,38 @@ from typing import Annotated
 
 import typer
 
-from ..discovery import DISCOVERY_TARGETS, probe_discovery_targets
-from ..lgu_inventory import validate_inventory
-from ..scraper import CrawlPolicy, crawl, summary_json
-from .support import (
+from philfacilities_ingest.acquisition.scraper import (
+    CrawlPolicy,
+    crawl,
+    summary_json,
+)
+from philfacilities_ingest.commands.support import (
     SYNTHETIC_AGENCY_NAMES as SYNTHETIC_AGENCY_NAMES,
 )
-from .support import (
+from philfacilities_ingest.commands.support import (
     _fixture_spec as _fixture_spec,
 )
-from .support import (
+from philfacilities_ingest.commands.support import (
     _repair_agency_metadata as _repair_agency_metadata,
 )
-from .support import (
+from philfacilities_ingest.commands.support import (
     _reset_demo as _reset_demo,
 )
-from .support import (
+from philfacilities_ingest.commands.support import (
     _review_candidate as _review_candidate,
 )
-from .support import (
+from philfacilities_ingest.commands.support import (
     _session as _session,
 )
-from .support import (
+from philfacilities_ingest.commands.support import (
     demo_specs as demo_specs,
+)
+from philfacilities_ingest.domain.discovery import (
+    DISCOVERY_TARGETS,
+    probe_discovery_targets,
+)
+from philfacilities_ingest.pipeline.lgu_inventory import (
+    validate_inventory,
 )
 
 
@@ -87,7 +96,10 @@ def probe_sources_command(
     are preserved in both the text ledger and probe-ledger.jsonl.
     """
 
-    from .probe import collect_targets, probe_targets
+    from philfacilities_ingest.commands.probe import (
+        collect_targets,
+        probe_targets,
+    )
 
     targets = collect_targets(
         include_candidates=include_candidates,

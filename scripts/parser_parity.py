@@ -135,7 +135,7 @@ def native_html(path: Path, columns: list[str]) -> Iterator[dict[str, Any]]:
 
 
 def python_html(path: Path, columns: list[str]) -> Iterator[dict[str, Any]]:
-    from philfacilities_ingest.sources.deped_ebeis import parse_masterlist_html
+    from philfacilities_ingest.sources.adapters.deped_ebeis import parse_masterlist_html
 
     _header, rows = parse_masterlist_html(path.read_text(errors="replace"))
     yield from rows
@@ -269,7 +269,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="Print only the JSON report.")
     args = parser.parse_args(argv)
 
-    from philfacilities_ingest.sources.doh_nhfr import (
+    from philfacilities_ingest.sources.adapters.doh_nhfr import (
         GOVERNMENT_SUBCLASS_COLUMN,
         PRIVATE_SUBCLASS_COLUMN,
         REQUIRED_COLUMNS,

@@ -11,11 +11,11 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock
 
+import philfacilities_ingest.domain.corrections as corrections
 import pytest
 from philfacilities_core.db.models import AttributeAssertion, Facility, FacilityChangeEvent
 from philfacilities_core.domain.corrections import CORRECTABLE_ATTRIBUTES
-from philfacilities_ingest import corrections
-from philfacilities_ingest.corrections import (
+from philfacilities_ingest.domain.corrections import (
     CorrectionError,
     accept_correction,
     apply_correction,
@@ -335,7 +335,7 @@ def test_apply_writes_source_backed_assertion_and_nonpersonal_change_event(
 def test_apply_command_is_dry_run_unless_apply_is_passed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from philfacilities_ingest import fusion
+    import philfacilities_ingest.domain.fusion as fusion
     from philfacilities_ingest.cli import corrections_app
     from philfacilities_ingest.commands import corrections as commands
     from typer.testing import CliRunner

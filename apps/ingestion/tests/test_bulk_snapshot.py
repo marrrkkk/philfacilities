@@ -15,7 +15,7 @@ from philfacilities_core.db.models import (
     ReleaseFacilitySnapshot,
 )
 from philfacilities_ingest.pipeline.canonical import capture_facility_snapshot
-from philfacilities_ingest.release_rollback import (
+from philfacilities_ingest.pipeline.release_rollback import (
     capture_updated_snapshots_set,
     flush_bulk_created_snapshots,
     start_bulk_snapshots,

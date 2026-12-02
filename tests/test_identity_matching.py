@@ -237,7 +237,10 @@ def _candidate_for(db_session, newer, older):
 
 def test_candidate_generation_is_idempotent_and_rejections_are_retained(client, db_session):
     from philfacilities_core.db.models import MatchCandidate
-    from philfacilities_ingest.matching import generate_match_candidates, reject_match_candidate
+    from philfacilities_ingest.domain.matching import (
+        generate_match_candidates,
+        reject_match_candidate,
+    )
 
     older, newer = _seed_duplicate_pair(db_session, "reject")
     try:
@@ -313,7 +316,7 @@ def test_candidate_generation_is_idempotent_and_rejections_are_retained(client, 
 
 def test_accepted_candidate_can_be_merged_with_audit_history(client, db_session):
     from philfacilities_core.db.models import Facility, FacilityChangeEvent, FacilitySourceLink
-    from philfacilities_ingest.matching import (
+    from philfacilities_ingest.domain.matching import (
         MatchingError,
         accept_match_candidate,
         generate_match_candidates,
@@ -416,7 +419,7 @@ def test_accepted_candidate_can_be_merged_with_audit_history(client, db_session)
 
 def test_same_agency_and_incompatible_subtypes_are_not_queued(db_session):
     from philfacilities_core.db.models import MatchCandidate
-    from philfacilities_ingest.matching import generate_match_candidates, normalize_name
+    from philfacilities_ingest.domain.matching import generate_match_candidates, normalize_name
 
     assert normalize_name("  Saint  Mary's (Poblacion)  ") == "saint mary s poblacion"
     older, newer = _seed_duplicate_pair(db_session, "guard")
@@ -476,7 +479,7 @@ def test_ingestion_hook_queues_candidate_without_merging(client, db_session):
     )
     from philfacilities_ingest.contracts import ReleaseSpec
     from philfacilities_ingest.pipeline import run_ingestion
-    from philfacilities_ingest.sources.doh import DOHNHFRAdapter
+    from philfacilities_ingest.sources.adapters.doh import DOHNHFRAdapter
 
     existing = db_session.scalars(
         select(Facility).where(Facility.slug == "synthetic-demo-health-facility-01")

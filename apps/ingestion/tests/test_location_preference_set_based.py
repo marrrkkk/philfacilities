@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from philfacilities_ingest import location_preference
+import philfacilities_ingest.domain.location_preference as location_preference
 
 
 class _Result:

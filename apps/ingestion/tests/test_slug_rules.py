@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from philfacilities_ingest.slugs import _suffix_is_part_of_name
+from philfacilities_ingest.domain.slugs import _suffix_is_part_of_name
 
 
 def test_agency_code_in_the_name_is_not_stripped() -> None:

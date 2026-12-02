@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 from datetime import date
 
-from philfacilities_ingest.acquisition import FetchResult
+from philfacilities_ingest.acquisition.acquisition import FetchResult
 from philfacilities_ingest.contracts import ReleaseSpec
-from philfacilities_ingest.sources.wikipedia_campus import (
+from philfacilities_ingest.sources.adapters.wikipedia_campus import (
     CAMPUS_SEEDS,
     WikipediaCampusAdapter,
     fetch_wikipedia_campus_pages,

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from philfacilities_ingest.acquisition import FetchResult
+from philfacilities_ingest.acquisition.acquisition import FetchResult
+from philfacilities_ingest.sources.adapters.philhealth import PhilHealthCatalogEntry
 from philfacilities_ingest.sources.connectors import philhealth as connector_module
 from philfacilities_ingest.sources.connectors.base import (
     AcquiredRelease,
@@ -12,7 +13,6 @@ from philfacilities_ingest.sources.connectors.base import (
     SkippedRelease,
 )
 from philfacilities_ingest.sources.connectors.philhealth import PhilHealthConnector
-from philfacilities_ingest.sources.philhealth import PhilHealthCatalogEntry
 
 
 class _FakeAcquirer:

@@ -6,7 +6,7 @@ import asyncio
 
 import httpx
 import pytest
-from philfacilities_ingest.acquisition import (
+from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     AsyncHttpAcquirer,
     FetchRequest,

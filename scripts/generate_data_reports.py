@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from philfacilities_ingest.config import get_settings
-from philfacilities_ingest.reporting import markdown_table, write_report
+from philfacilities_ingest.reporting.reporting import markdown_table, write_report
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Connection
 

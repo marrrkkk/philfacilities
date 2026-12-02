@@ -39,7 +39,7 @@ def _facility(session, name: str, slug: str) -> Facility:
 
 
 def test_source_suffix_is_removed_and_old_slug_becomes_alias(db_session) -> None:
-    from philfacilities_ingest.slugs import normalize_facility_slugs
+    from philfacilities_ingest.domain.slugs import normalize_facility_slugs
 
     suffix = uuid.uuid4().hex[:10]
     agency = Agency(
@@ -89,7 +89,7 @@ def test_source_suffix_is_removed_and_old_slug_becomes_alias(db_session) -> None
 
 
 def test_clean_slug_collision_gets_numeric_suffix(db_session) -> None:
-    from philfacilities_ingest.slugs import normalize_facility_slugs
+    from philfacilities_ingest.domain.slugs import normalize_facility_slugs
 
     suffix = uuid.uuid4().hex[:10]
     db_session.add(
@@ -111,7 +111,7 @@ def test_clean_slug_collision_gets_numeric_suffix(db_session) -> None:
 
 
 def test_merged_tombstone_keeps_its_slug(db_session) -> None:
-    from philfacilities_ingest.slugs import normalize_facility_slugs
+    from philfacilities_ingest.domain.slugs import normalize_facility_slugs
 
     suffix = uuid.uuid4().hex[:10]
     db_session.add(
@@ -133,7 +133,7 @@ def test_merged_tombstone_keeps_its_slug(db_session) -> None:
 
 
 def test_consolidated_facility_takes_the_clean_slug_from_its_tombstone(db_session) -> None:
-    from philfacilities_ingest.slugs import consolidate_numeric_slugs
+    from philfacilities_ingest.domain.slugs import consolidate_numeric_slugs
 
     suffix = uuid.uuid4().hex[:10]
     name = f"Consolidated Institute {suffix}"

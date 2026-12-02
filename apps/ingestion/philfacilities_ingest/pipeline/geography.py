@@ -13,15 +13,35 @@ from philfacilities_core.domain.rights import PUBLICATION_INTERNAL_ONLY, PUBLICA
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from .. import native
-from ..bulk_copy import stage_rows
-from ..config import IngestSettings, get_settings
-from ..contracts import ReleaseSpec
-from ..storage import RawStore, build_store
-from .common import IngestResult
-from .locking import dataset_ingestion_lock
-from .release import _dataset_is_public, _write_report, ensure_source
-from .stats import IngestStats
+import philfacilities_ingest.native as native
+from philfacilities_ingest.acquisition.storage import (
+    RawStore,
+    build_store,
+)
+from philfacilities_ingest.config import (
+    IngestSettings,
+    get_settings,
+)
+from philfacilities_ingest.contracts import (
+    ReleaseSpec,
+)
+from philfacilities_ingest.pipeline.bulk_copy import (
+    stage_rows,
+)
+from philfacilities_ingest.pipeline.common import (
+    IngestResult,
+)
+from philfacilities_ingest.pipeline.locking import (
+    dataset_ingestion_lock,
+)
+from philfacilities_ingest.pipeline.release import (
+    _dataset_is_public,
+    _write_report,
+    ensure_source,
+)
+from philfacilities_ingest.pipeline.stats import (
+    IngestStats,
+)
 
 
 def run_geography_ingestion(
@@ -60,7 +80,9 @@ def _run_geography_ingestion_locked(
     settings: IngestSettings | None,
     previous_units_loader,
 ) -> IngestResult:
-    from ..sources.psgc import build_crosswalk
+    from philfacilities_ingest.sources.adapters.psgc import (
+        build_crosswalk,
+    )
 
     settings = settings or get_settings()
     store = store or build_store(settings)
@@ -155,7 +177,9 @@ def _run_geography_ingestion_locked(
         if previous_units_loader is not None:
             previous_units = previous_units_loader(previous, store)
         elif previous.raw_object_uri:
-            from ..sources.psgc import parse_psgc_workbook
+            from philfacilities_ingest.sources.adapters.psgc import (
+                parse_psgc_workbook,
+            )
 
             previous_units, _ = parse_psgc_workbook(_read_raw(previous.raw_object_uri, store))
         if previous_units:
@@ -244,7 +268,9 @@ def run_psgc_ingestion(
     store: RawStore | None = None,
     settings: IngestSettings | None = None,
 ) -> IngestResult:
-    from ..sources.psgc import parse_psgc_workbook
+    from philfacilities_ingest.sources.adapters.psgc import (
+        parse_psgc_workbook,
+    )
 
     units, warnings = parse_psgc_workbook(spec.content)
     return run_geography_ingestion(

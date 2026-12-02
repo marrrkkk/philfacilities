@@ -19,9 +19,15 @@ from philfacilities_core.db.models import Release, SourceRecord
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from .. import native
-from ..contracts import ParsedRelease, ParsedRow, ValidationResult
-from .release import _record_issues
+import philfacilities_ingest.native as native
+from philfacilities_ingest.contracts import (
+    ParsedRelease,
+    ParsedRow,
+    ValidationResult,
+)
+from philfacilities_ingest.pipeline.release import (
+    _record_issues,
+)
 
 SOURCE_RECORD_KEY_LIMIT = 200
 STAGE_TABLE = "tmp_stage_records"

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from philfacilities_ingest.skip_reasons import (
+from philfacilities_ingest.domain.skip_reasons import (
     SKIP_REASON_SET,
     SKIP_REASONS,
     SOURCE_SKIPS,

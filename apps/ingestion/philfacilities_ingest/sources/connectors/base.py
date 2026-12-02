@@ -13,11 +13,23 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
-from ...acquisition import AcquisitionError, HttpAcquirer
-from ...config import IngestSettings
-from ...contracts import ReleaseSpec, SourceAdapter
-from ...skip_reasons import SkipDecision
-from ..definitions import SourceDefinition
+from philfacilities_ingest.acquisition.acquisition import (
+    AcquisitionError,
+    HttpAcquirer,
+)
+from philfacilities_ingest.config import (
+    IngestSettings,
+)
+from philfacilities_ingest.contracts import (
+    ReleaseSpec,
+    SourceAdapter,
+)
+from philfacilities_ingest.domain.skip_reasons import (
+    SkipDecision,
+)
+from philfacilities_ingest.sources.definitions import (
+    SourceDefinition,
+)
 
 # A facility release goes through the normal staging/apply path. Geography and
 # population releases have dedicated writers because they update reference data,

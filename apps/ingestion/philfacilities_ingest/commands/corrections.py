@@ -13,7 +13,13 @@ from typing import Annotated, Any
 
 import typer
 
-from ..corrections import (
+from philfacilities_ingest.commands.support import (
+    _review_record as _review_record,
+)
+from philfacilities_ingest.commands.support import (
+    _session as _session,
+)
+from philfacilities_ingest.domain.corrections import (
     CorrectionError,
     accept_correction,
     apply_correction,
@@ -21,8 +27,6 @@ from ..corrections import (
     list_corrections,
     reject_correction,
 )
-from .support import _review_record as _review_record
-from .support import _session as _session
 
 
 def corrections_list(
@@ -126,7 +130,9 @@ def corrections_apply(
         if apply:
             # Rebuild derived fusions for this facility so the review-confirmed
             # assertion is visible in the field-fusion table immediately.
-            from ..fusion import build_attribute_fusions
+            from philfacilities_ingest.domain.fusion import (
+                build_attribute_fusions,
+            )
 
             build_attribute_fusions(
                 session,

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from philfacilities_ingest.identity import (
+from philfacilities_ingest.domain.identity import (
     address_overlap,
     facility_name_key,
     name_similarity,

@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 import pytest
 from philfacilities_ingest.contracts import LocationData, ReleaseSpec, SchoolData
-from philfacilities_ingest.sources.deped_mapaaralan import DepEdMapaaralanAdapter
+from philfacilities_ingest.sources.adapters.deped_mapaaralan import DepEdMapaaralanAdapter
 from sqlalchemy import func, select
 
 HEADER = (

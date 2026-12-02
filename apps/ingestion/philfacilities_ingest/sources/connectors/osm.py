@@ -14,15 +14,26 @@ from collections.abc import Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 
-from ...acquisition import (
+from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     classify_response,
     validate_signature,
 )
-from ..bettergov import OSMParquetAdapter
-from ..osm_facilities import LAYER_FILES, OsmFacilityLayerAdapter
-from ..osm_pbf import OsmPbfFacilityAdapter, extract_pbf_features
-from .base import AcquiredRelease, AcquisitionContext
+from philfacilities_ingest.sources.adapters.bettergov import (
+    OSMParquetAdapter,
+)
+from philfacilities_ingest.sources.adapters.osm_facilities import (
+    LAYER_FILES,
+    OsmFacilityLayerAdapter,
+)
+from philfacilities_ingest.sources.adapters.osm_pbf import (
+    OsmPbfFacilityAdapter,
+    extract_pbf_features,
+)
+from philfacilities_ingest.sources.connectors.base import (
+    AcquiredRelease,
+    AcquisitionContext,
+)
 
 OSM_NOTES = (
     "HOT/OSM crowd-sourced extract. Coordinates are bbox-centre map geocodes; "

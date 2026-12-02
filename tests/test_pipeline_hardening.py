@@ -24,7 +24,8 @@ from philfacilities_core.db.models import (
     SchoolProfile,
     SourceRecord,
 )
-from philfacilities_ingest.acquisition import send_ingestion_failure_alert
+from philfacilities_ingest.acquisition.acquisition import send_ingestion_failure_alert
+from philfacilities_ingest.acquisition.storage import build_store
 from philfacilities_ingest.cli import app as cli_app
 from philfacilities_ingest.config import get_settings
 from philfacilities_ingest.contracts import (
@@ -44,9 +45,8 @@ from philfacilities_ingest.pipeline.locking import (
     dataset_ingestion_lock,
 )
 from philfacilities_ingest.pipeline.release import ensure_source
-from philfacilities_ingest.replay import replay_manifest
+from philfacilities_ingest.pipeline.replay import replay_manifest
 from philfacilities_ingest.sources.registry import apply_publication_decisions
-from philfacilities_ingest.storage import build_store
 from sqlalchemy import func, select
 from typer.testing import CliRunner
 
@@ -810,7 +810,7 @@ def test_ingestion_failure_alert_only_reports_failed_rows(monkeypatch) -> None:
         captured["timeout"] = timeout
         return httpx.Response(204, request=httpx.Request("POST", url))
 
-    monkeypatch.setattr("philfacilities_ingest.acquisition.httpx.post", fake_post)
+    monkeypatch.setattr("philfacilities_ingest.acquisition.acquisition.httpx.post", fake_post)
     settings = types.SimpleNamespace(alert_webhook_url="https://alerts.invalid/hook")
 
     assert (

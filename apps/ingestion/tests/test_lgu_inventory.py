@@ -3,7 +3,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-from philfacilities_ingest.lgu_inventory import (
+from philfacilities_ingest.pipeline.lgu_inventory import (
     ALL_COLUMNS,
     LguInventoryValidation,
     read_inventory,

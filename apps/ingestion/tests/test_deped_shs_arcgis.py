@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from philfacilities_ingest.contracts import ReleaseSpec
-from philfacilities_ingest.sources.deped_shs_arcgis import (
+from philfacilities_ingest.sources.adapters.deped_shs_arcgis import (
     DepEdShsArcgisAdapter,
     _address_text,
 )

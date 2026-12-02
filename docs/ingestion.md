@@ -27,31 +27,31 @@ discover → acquire → preserve → parse → validate → normalize
 
 | Module | Responsibility |
 |---|---|
-| `acquisition.py` | Bounded sync and async HTTP requests, conditional headers, retries/backoff, per-host async concurrency, streamed hashing, response classification, signature checks, source-check ledger |
-| `storage.py` | Content-addressed raw store; filesystem and S3-compatible backends |
+| `acquisition/acquisition.py` | Bounded sync and async HTTP requests, conditional headers, retries/backoff, per-host async concurrency, streamed hashing, response classification, signature checks, source-check ledger |
+| `acquisition/storage.py` | Content-addressed raw store; filesystem and S3-compatible backends |
 | `contracts.py` | `ReleaseSpec`, `ParsedRelease`, `FacilityCandidate`, `ValidationResult`, adapter protocol, lazy `CandidateBatch` native capsule |
 | `sources/definitions.py` | `SourceDefinition`, `AgencyRef`, `DatasetRef`, `RightsDecision`, `AccessSpec`, `CheckSpec` |
 | `sources/registry_data.py` | `REAL_SOURCES`: keys, URLs, access/rights metadata, rights basis, attribution |
 | `sources/registry.py` | Publication decisions, source checks, acquisition helpers; re-exports registry data |
 | `sources/catalog.py` | `SOURCES` and `CONNECTORS`: the single acquisition catalogue |
 | `sources/connectors/` | Reusable acquisition shapes: single file, PhilHealth index, OSM Parquet/PBF, EBEIS paging, geography/population |
-| `sources/<source>.py` | Source-specific parsing, validation, normalization |
+| `sources/adapters/<source>.py` | Source-specific parsing, validation, normalization |
 | `source_runner.py` | Generic `run_source`, `validate_source`, `run_selection` |
-| `replay.py` | Manifest-driven replay of preserved raw releases through current parsers |
+| `pipeline/replay.py` | Manifest-driven replay of preserved raw releases through current parsers |
 | `pipeline/release.py` | Source/release lifecycle, duplicate detection, run reports |
 | `pipeline/locking.py` | Per-dataset PostgreSQL advisory lock |
 | `pipeline/staging.py` | Binary-COPY source-record staging into a session TEMP table, set-based upsert/reconciliation, row-count anomaly checks |
 | `pipeline/canonical.py` | Canonical facility writes, source links, locations, assertions, quality issues |
 | `pipeline/geography.py` | PSGC releases and administrative units |
-| `osm_boundaries.py`, `psgc_spatial_fill.py` | OSM boundary preservation; set-based `ST_Subdivide`/`ST_Covers` point-in-polygon PSGC fill/refinement |
+| `pipeline/osm_boundaries.py`, `domain/psgc_spatial_fill.py` | OSM boundary preservation; set-based `ST_Subdivide`/`ST_Covers` point-in-polygon PSGC fill/refinement |
 | `pipeline/stats.py` | Population observations |
 | `pipeline/runner.py` | The single facility-release orchestration path |
 | `native.py` | Optional Rust encoders with verified pure-Python fallbacks (COPY frames, JSONB, EWKB, hashes, UUIDv7) |
 | `apps/ingestion/rust/philfacilities-native/` | `PyO3`/`maturin` crate: `pg_binary`, `hash_canon`, `uuid7`, and streaming `parsers::geoparquet`, `parsers::xlsx`, `parsers::csv_bukas`, `parsers::html_tables` row streams; used behind the same `HAS_NATIVE` check |
-| `validators.py` | Shared coordinate, PSGC-shape, required-field, duplicate-key checks |
-| `identity.py`, `matching.py`, `aggregation.py` | Name folding, deterministic candidates, whole-registry clustering |
-| `fusion.py` | Attribute assertions/fusions and safe allowlisted application |
-| `release_rollback.py` | Pre-release snapshots and conservative rollback |
+| `domain/validators.py` | Shared coordinate, PSGC-shape, required-field, duplicate-key checks |
+| `domain/identity.py`, `domain/matching.py`, `pipeline/aggregation.py` | Name folding, deterministic candidates, whole-registry clustering |
+| `domain/fusion.py` | Attribute assertions/fusions and safe allowlisted application |
+| `pipeline/release_rollback.py` | Pre-release snapshots and conservative rollback |
 | `cli.py`, `commands/` | Typer apps, ordered command registration, command bodies by domain |
 
 ## 3. The release lifecycle
@@ -109,7 +109,7 @@ Location helpers fill missing geography without guessing: `fill-locations-from-o
 | `approved` | Automated acquisition with a recorded rights/publication decision |
 | `skipped` | No automatic public route; returns `status=skipped` with a reason, detail, official alternate route, and next automatic retry |
 
-A skipped source is still listed, checked where possible, and retried automatically. It is not deleted or placed in a human queue. Controlled reasons live in `skip_reasons.py`: `HTTP_403`, `HTTP_404`, `HTTP_429`, `HTTP_5XX`, `WAF_CHALLENGE`, `LOGIN_REQUIRED`, `AGREEMENT_REQUIRED`, `FOI_REQUIRED`, `CAPTCHA_REQUIRED`, `HUMAN_ACCESS_REQUIRED`, `TLS_FAILURE`, `DNS_FAILURE`, `TRANSFER_FAILED`, `EXPLICIT_RESTRICTION`, `PRIVACY_RESTRICTION`, `NO_PUBLIC_RELEASE`, `UNVERIFIED_PUBLISHER`.
+A skipped source is still listed, checked where possible, and retried automatically. It is not deleted or placed in a human queue. Controlled reasons live in `domain/skip_reasons.py`: `HTTP_403`, `HTTP_404`, `HTTP_429`, `HTTP_5XX`, `WAF_CHALLENGE`, `LOGIN_REQUIRED`, `AGREEMENT_REQUIRED`, `FOI_REQUIRED`, `CAPTCHA_REQUIRED`, `HUMAN_ACCESS_REQUIRED`, `TLS_FAILURE`, `DNS_FAILURE`, `TRANSFER_FAILED`, `EXPLICIT_RESTRICTION`, `PRIVACY_RESTRICTION`, `NO_PUBLIC_RELEASE`, `UNVERIFIED_PUBLISHER`.
 
 A release that does not parse or validate remains a `failed` run and is quarantined; that is not a skip. The raw artifact stays in the store, the previous published release stays current, and the failure is reported. An unexpected discovery exception is a `failed` run, not a controlled skip, so connector bugs stay actionable.
 
@@ -143,7 +143,7 @@ Facilities, locations, functions, services, roles, relationships, domain observa
 
 ## 7. Validation
 
-Shared helpers in `validators.py`: `coordinate_in_philippines` / `coordinate_issue` (plausibility box only). `sources/common.py` owns `require_columns()` (schema drift) and `normalise_code()` (codes kept as strings with leading zeros); PSGC shape checks live in `lgu_inventory.py` and `psgc_fill.py`. Each adapter owns its own required-field and duplicate-row checks inside `parse()` and raises on missing/renamed columns. Validation covers file/schema shape, required IDs and names, duplicate rows, PSGC existence/hierarchy, coordinate ranges and precision, null-vs-zero semantics, and domain constraints. An implausible coordinate is retained with a warning and a quality issue — never silently deleted or "corrected".
+Shared helpers in `domain/validators.py`: `coordinate_in_philippines` / `coordinate_issue` (plausibility box only). `sources/common.py` owns `require_columns()` (schema drift) and `normalise_code()` (codes kept as strings with leading zeros); PSGC shape checks live in `pipeline/lgu_inventory.py` and `domain/psgc_fill.py`. Each adapter owns its own required-field and duplicate-row checks inside `parse()` and raises on missing/renamed columns. Validation covers file/schema shape, required IDs and names, duplicate rows, PSGC existence/hierarchy, coordinate ranges and precision, null-vs-zero semantics, and domain constraints. An implausible coordinate is retained with a warning and a quality issue — never silently deleted or "corrected".
 
 A source row with an address or PSGC code but no coordinate is stored as the current location with null geometry. No point is invented, and an address-only claim never displaces a coordinate-bearing location.
 
@@ -159,7 +159,7 @@ One canonical facility represents one real-world facility; source rows stay atta
 4. independent agreement of name, place, and coordinates → candidate only;
 5. conflicting IDs or distant coordinates → unmerged candidate.
 
-Names are folded for comparison only (case, punctuation, connector order, `St.`/`Saint`, legal forms, school-type abbreviations); the fold never rewrites a source value. Subtype labels are compared as families, not raw strings. `aggregation.py` groups candidates and merges a cluster only when every pair is auto-eligible and at least one strong bridge exists (shared official ID, same barangay, shared address token, or points within 250 m). Exact name + same city alone is normally not enough; a cross-type pair becomes review-only (`cross_type: true`).
+Names are folded for comparison only (case, punctuation, connector order, `St.`/`Saint`, legal forms, school-type abbreviations); the fold never rewrites a source value. Subtype labels are compared as families, not raw strings. `pipeline/aggregation.py` groups candidates and merges a cluster only when every pair is auto-eligible and at least one strong bridge exists (shared official ID, same barangay, shared address token, or points within 250 m). Exact name + same city alone is normally not enough; a cross-type pair becomes review-only (`cross_type: true`).
 
 ```bash
 uv run philfacilities-ingest consolidate-facilities                 # dry run
@@ -180,7 +180,7 @@ For a large backlog, `--commit-every N` and `--defer-fusion` keep completed work
 
 ## 9. Field-level fusion
 
-`fusion.py` writes one derived value per facility/attribute plus every competing claim in `core.facility_attribute_fusions`:
+`domain/fusion.py` writes one derived value per facility/attribute plus every competing claim in `core.facility_attribute_fusions`:
 
 - Only claims from the dataset's latest published, rights-cleared release participate.
 - Empty/missing claims are ignored, not treated as zero or false.
@@ -379,12 +379,12 @@ Operator procedures: [source monitoring](operations/source-monitoring-runbook.md
   staged as plain tuples through binary COPY temp tables and applied with one
   UPDATE/INSERT per table. The identity map is expired after the pass so callers
   see the new slugs.
-- **Set-based PSGC extraction.** `psgc_fill.py` projects only the code/name keys
+- **Set-based PSGC extraction.** `domain/psgc_fill.py` projects only the code/name keys
   the resolver can use from `source.records.raw_payload` inside PostgreSQL
   (`jsonb_build_object`), so a national pass never loads full raw documents into
   Python. Leading-zero strings, JSON nulls, and the nested `tags` object are
   preserved; the existing conservative resolution rules are unchanged.
-- **Set-based spatial fill.** `psgc_spatial_fill.py` subdivides and GiST-indexes
+- **Set-based spatial fill.** `domain/psgc_spatial_fill.py` subdivides and GiST-indexes
   resolved OSM boundaries in a temp table, COPYs current location points, and
   joins them with `ST_Covers` in one query. The existing deepest-code and
   ancestor-consistency rules are applied to the matched rows; no polygon WKB is

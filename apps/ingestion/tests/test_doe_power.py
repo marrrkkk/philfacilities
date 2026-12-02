@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from philfacilities_ingest.contracts import ParsedRelease, ParsedRow, ReleaseSpec
-from philfacilities_ingest.sources.doe_power import DoePowerPlantAdapter
+from philfacilities_ingest.sources.adapters.doe_power import DoePowerPlantAdapter
 
 
 def _spec() -> ReleaseSpec:

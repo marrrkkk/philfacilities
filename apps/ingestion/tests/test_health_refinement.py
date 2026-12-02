@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from philfacilities_ingest.health_refinement import (
+from philfacilities_ingest.domain.health_refinement import (
     CANONICAL_HEALTH_SUBTYPES,
     classify_health_subtype,
 )
-from philfacilities_ingest.identity import subtypes_compatible
+from philfacilities_ingest.domain.identity import subtypes_compatible
 
 
 def test_canonical_subtypes_pass_through() -> None:

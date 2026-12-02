@@ -6,7 +6,7 @@ import io
 
 import openpyxl
 from philfacilities_ingest.contracts import ReleaseSpec
-from philfacilities_ingest.sources.doh_nhfr import (
+from philfacilities_ingest.sources.adapters.doh_nhfr import (
     DohNhfrAdapter,
     parse_nhfr_workbook,
 )

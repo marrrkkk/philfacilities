@@ -11,7 +11,7 @@ from philfacilities_core.domain.rights import (
     normalize_rights,
     rights_allow_public,
 )
-from philfacilities_ingest.sources.philhealth import (
+from philfacilities_ingest.sources.adapters.philhealth import (
     _expiry_half_rows,
     _is_provider_header,
     _merge_expiry_half,

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from collections import Counter
 
-from philfacilities_ingest.rebuild_reports import (
+from philfacilities_ingest.reporting.rebuild_reports import (
     _agency_inventory_hosts,
     _crosswalk_rows,
     _inventory_domain_index,

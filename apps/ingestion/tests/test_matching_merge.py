@@ -26,7 +26,7 @@ pytestmark = pytest.mark.integration
 
 
 def _fixture(session) -> dict[str, object]:
-    from philfacilities_ingest.matching import enqueue_match_candidate
+    from philfacilities_ingest.domain.matching import enqueue_match_candidate
 
     suffix = uuid.uuid4().hex[:10]
     agency = Agency(name=f"Merge test agency {suffix}", short_code=f"MT-{suffix}")
@@ -146,7 +146,7 @@ def _fixture(session) -> dict[str, object]:
 
 
 def test_merge_can_be_undone_and_restores_evidence(db_session) -> None:
-    from philfacilities_ingest.matching import (
+    from philfacilities_ingest.domain.matching import (
         accept_match_candidate,
         merge_match_candidate,
         undo_match_merge,
@@ -199,7 +199,7 @@ def test_merge_can_be_undone_and_restores_evidence(db_session) -> None:
 def test_merge_retains_duplicate_profile_code_on_the_tombstone(db_session) -> None:
     """Two profiles for the same official code cannot both move to one facility."""
 
-    from philfacilities_ingest.matching import (
+    from philfacilities_ingest.domain.matching import (
         accept_match_candidate,
         merge_match_candidate,
         undo_match_merge,
@@ -254,7 +254,7 @@ def test_merge_audits_profile_tables_that_share_a_name(db_session) -> None:
     overwrite another's and leave rows unrestorable on undo.
     """
 
-    from philfacilities_ingest.matching import (
+    from philfacilities_ingest.domain.matching import (
         accept_match_candidate,
         merge_match_candidate,
         undo_match_merge,
@@ -414,7 +414,7 @@ def _prefixed_school_fixture(session) -> dict[str, object]:
 
 
 def test_deped_prefixed_school_id_merge_is_audited_and_reversible(db_session) -> None:
-    from philfacilities_ingest.matching import (
+    from philfacilities_ingest.domain.matching import (
         DEPED_PREFIXED_MATCH_METHOD,
         merge_deped_prefixed_duplicates,
         undo_match_merge,
@@ -478,7 +478,7 @@ def test_deped_prefixed_school_id_merge_is_audited_and_reversible(db_session) ->
 
 
 def test_undo_refuses_when_moved_evidence_has_changed(db_session) -> None:
-    from philfacilities_ingest.matching import (
+    from philfacilities_ingest.domain.matching import (
         MatchingError,
         accept_match_candidate,
         merge_match_candidate,
@@ -517,7 +517,7 @@ def test_undo_refuses_when_moved_evidence_has_changed(db_session) -> None:
 
 
 def test_cross_type_merge_requires_explicit_override(db_session) -> None:
-    from philfacilities_ingest.matching import (
+    from philfacilities_ingest.domain.matching import (
         MatchingError,
         accept_match_candidate,
         merge_match_candidate,

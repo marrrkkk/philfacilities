@@ -19,19 +19,18 @@ from philfacilities_core.domain.rights import (
     RIGHTS_PUBLICLY_AVAILABLE_VERIFIED,
     RIGHTS_REVIEW_REQUIRED,
 )
-
-from ..contracts import (
+from philfacilities_ingest.contracts import (
     DEFAULT_MINIMUM_ACCEPTANCE_RATE,
     DEFAULT_MINIMUM_ACCEPTANCE_ROWS,
     ReleaseSpec,
 )
-from .deped_masterlist import (
+from philfacilities_ingest.sources.adapters.deped_masterlist import (
     DATASET_PAGE_URL as DEPED_MASTERLIST_DATASET_URL,
 )
-from .deped_masterlist import (
+from philfacilities_ingest.sources.adapters.deped_masterlist import (
     OFFICIAL_PDF_URL as DEPED_MASTERLIST_URL,
 )
-from .deped_masterlist_detail import (
+from philfacilities_ingest.sources.adapters.deped_masterlist_detail import (
     BETTERGOV_DATASET_URL,
     KAGGLE_DATASET_URL,
 )

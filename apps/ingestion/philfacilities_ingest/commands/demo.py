@@ -14,35 +14,39 @@ from typing import Annotated
 
 import typer
 
-from ..config import get_settings
-from ..fixtures import (
+from philfacilities_ingest.commands.support import (
+    SYNTHETIC_AGENCY_NAMES as SYNTHETIC_AGENCY_NAMES,
+)
+from philfacilities_ingest.commands.support import (
+    _fixture_spec as _fixture_spec,
+)
+from philfacilities_ingest.commands.support import (
+    _repair_agency_metadata as _repair_agency_metadata,
+)
+from philfacilities_ingest.commands.support import (
+    _reset_demo as _reset_demo,
+)
+from philfacilities_ingest.commands.support import (
+    _review_candidate as _review_candidate,
+)
+from philfacilities_ingest.commands.support import (
+    _session as _session,
+)
+from philfacilities_ingest.commands.support import (
+    demo_specs as demo_specs,
+)
+from philfacilities_ingest.config import (
+    get_settings,
+)
+from philfacilities_ingest.fixtures import (
     all_fixtures,
 )
-from ..pipeline import (
+from philfacilities_ingest.pipeline import (
     run_ingestion,
     run_psgc_ingestion,
 )
-from ..pipeline.coverage_refresh import refresh_coverage_after_publication
-from .support import (
-    SYNTHETIC_AGENCY_NAMES as SYNTHETIC_AGENCY_NAMES,
-)
-from .support import (
-    _fixture_spec as _fixture_spec,
-)
-from .support import (
-    _repair_agency_metadata as _repair_agency_metadata,
-)
-from .support import (
-    _reset_demo as _reset_demo,
-)
-from .support import (
-    _review_candidate as _review_candidate,
-)
-from .support import (
-    _session as _session,
-)
-from .support import (
-    demo_specs as demo_specs,
+from philfacilities_ingest.pipeline.coverage_refresh import (
+    refresh_coverage_after_publication,
 )
 
 

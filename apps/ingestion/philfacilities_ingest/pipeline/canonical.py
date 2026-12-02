@@ -42,15 +42,34 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import SADeprecationWarning
 from sqlalchemy.orm import Session
 
-from .. import native
-from ..contracts import FacilityCandidate, FacilityRef, ParentRef
-from ..eligibility import exclusion_reason
-from ..identity import normalize_display_name
-from ..matching import enqueue_cross_source_candidates
-from ..release_rollback import FacilityUpdatePrefetch, capture_facility_snapshot
-from .common import _slug
-from .release import _dataset_is_public
-from .stats import IngestStats
+import philfacilities_ingest.native as native
+from philfacilities_ingest.contracts import (
+    FacilityCandidate,
+    FacilityRef,
+    ParentRef,
+)
+from philfacilities_ingest.domain.eligibility import (
+    exclusion_reason,
+)
+from philfacilities_ingest.domain.identity import (
+    normalize_display_name,
+)
+from philfacilities_ingest.domain.matching import (
+    enqueue_cross_source_candidates,
+)
+from philfacilities_ingest.pipeline.common import (
+    _slug,
+)
+from philfacilities_ingest.pipeline.release import (
+    _dataset_is_public,
+)
+from philfacilities_ingest.pipeline.release_rollback import (
+    FacilityUpdatePrefetch,
+    capture_facility_snapshot,
+)
+from philfacilities_ingest.pipeline.stats import (
+    IngestStats,
+)
 
 
 def _queue_domain_profile(session: Session, domain: str, profile: Any) -> None:

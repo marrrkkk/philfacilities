@@ -8,8 +8,8 @@ from datetime import UTC, date, datetime
 
 import httpx
 import pytest
-from philfacilities_ingest.acquisition import HttpAcquirer
-from philfacilities_ingest.sources.bettergov_stats import (
+from philfacilities_ingest.acquisition.acquisition import HttpAcquirer
+from philfacilities_ingest.sources.adapters.bettergov_stats import (
     PopulationSnapshot,
     _geographic_level,
     _indicator_unit,
@@ -277,7 +277,7 @@ def test_population_loader_flushes_source_records_before_observations(db_session
         SourceRecord,
     )
     from philfacilities_ingest.config import get_settings
-    from philfacilities_ingest.sources.bettergov_stats import load_population_snapshot
+    from philfacilities_ingest.sources.adapters.bettergov_stats import load_population_snapshot
     from sqlalchemy import delete, func, select
 
     settings = get_settings()

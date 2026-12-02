@@ -18,58 +18,80 @@ from philfacilities_core.db.models import (
 from philfacilities_core.domain.rights import rights_allow_public
 from sqlalchemy import select
 
-from ..assertions import backfill_assertions
-from ..config import get_settings
-from ..contracts import ReleaseSpec
-from ..finalize import finalize_data
-from ..fusion import (
+from philfacilities_ingest.commands.support import (
+    SYNTHETIC_AGENCY_NAMES as SYNTHETIC_AGENCY_NAMES,
+)
+from philfacilities_ingest.commands.support import (
+    _fixture_spec as _fixture_spec,
+)
+from philfacilities_ingest.commands.support import (
+    _repair_agency_metadata as _repair_agency_metadata,
+)
+from philfacilities_ingest.commands.support import (
+    _reset_demo as _reset_demo,
+)
+from philfacilities_ingest.commands.support import (
+    _review_candidate as _review_candidate,
+)
+from philfacilities_ingest.commands.support import (
+    _session as _session,
+)
+from philfacilities_ingest.commands.support import (
+    demo_specs as demo_specs,
+)
+from philfacilities_ingest.config import (
+    get_settings,
+)
+from philfacilities_ingest.contracts import (
+    ReleaseSpec,
+)
+from philfacilities_ingest.domain.assertions import (
+    backfill_assertions,
+)
+from philfacilities_ingest.domain.fusion import (
     FUSION_STATUSES,
     apply_fusions,
     build_attribute_fusions,
     fusion_report,
 )
-from ..location_fill import fill_locations_from_osm
-from ..osm_boundaries import (
+from philfacilities_ingest.domain.location_fill import (
+    fill_locations_from_osm,
+)
+from philfacilities_ingest.domain.psgc_fill import (
+    fill_location_psgc,
+)
+from philfacilities_ingest.domain.psgc_spatial_fill import (
+    fill_location_psgc_from_map,
+)
+from philfacilities_ingest.pipeline import (
+    run_ingestion,
+    run_psgc_ingestion,
+)
+from philfacilities_ingest.pipeline.finalize import (
+    finalize_data,
+)
+from philfacilities_ingest.pipeline.osm_boundaries import (
     BOUNDARY_RELEASE_LABEL,
     boundary_artifacts,
     extract_osm_boundaries,
     import_osm_boundaries,
     sha256_file,
 )
-from ..pipeline import (
-    run_ingestion,
-    run_psgc_ingestion,
+from philfacilities_ingest.sources.adapters.deped import (
+    DepEdEnrollmentAdapter,
+    DepEdMasterlistAdapter,
+    DepEdResourceAdapter,
 )
-from ..psgc_fill import fill_location_psgc
-from ..psgc_spatial_fill import fill_location_psgc_from_map
-from ..sources.connectors.osm import (
+from philfacilities_ingest.sources.adapters.doh import (
+    DOHNHFRAdapter,
+)
+from philfacilities_ingest.sources.adapters.philhealth import (
+    PhilHealthPdfAdapter,
+)
+from philfacilities_ingest.sources.connectors.osm import (
     DEFAULT_PBF_PATH,
     PBF_SOURCE_PUBLISHED_AT,
     PBF_SOURCE_URL,
-)
-from ..sources.deped import DepEdEnrollmentAdapter, DepEdMasterlistAdapter, DepEdResourceAdapter
-from ..sources.doh import DOHNHFRAdapter
-from ..sources.philhealth import PhilHealthPdfAdapter
-from .support import (
-    SYNTHETIC_AGENCY_NAMES as SYNTHETIC_AGENCY_NAMES,
-)
-from .support import (
-    _fixture_spec as _fixture_spec,
-)
-from .support import (
-    _repair_agency_metadata as _repair_agency_metadata,
-)
-from .support import (
-    _reset_demo as _reset_demo,
-)
-from .support import (
-    _review_candidate as _review_candidate,
-)
-from .support import (
-    _session as _session,
-)
-from .support import (
-    demo_specs as demo_specs,
 )
 
 
@@ -517,7 +539,9 @@ def refresh_views_command() -> None:
     the publication hook's best-effort behaviour.
     """
 
-    from ..pipeline.coverage_refresh import refresh_all_mvs
+    from philfacilities_ingest.pipeline.coverage_refresh import (
+        refresh_all_mvs,
+    )
 
     engine, session = _session()
     try:

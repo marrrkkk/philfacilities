@@ -6,7 +6,7 @@ import uuid
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-import philfacilities_ingest.location_fill as fill
+import philfacilities_ingest.domain.location_fill as fill
 import pytest
 
 

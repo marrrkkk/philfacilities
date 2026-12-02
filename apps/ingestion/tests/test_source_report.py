@@ -6,7 +6,7 @@ import csv
 import json
 from types import SimpleNamespace
 
-from philfacilities_ingest.source_inventory import (
+from philfacilities_ingest.reporting.source_inventory import (
     CSV_FIELDS,
     REQUIRED_OUTPUT_FIELDS,
     _apply_source_links,
@@ -14,7 +14,7 @@ from philfacilities_ingest.source_inventory import (
     summarize_source_inventory,
     write_source_inventory,
 )
-from philfacilities_ingest.source_report import (
+from philfacilities_ingest.reporting.source_report import (
     attach_published_release_evidence,
     build_acquisition_queue,
     build_blocked_register,
