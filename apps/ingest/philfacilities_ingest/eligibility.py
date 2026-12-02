@@ -81,10 +81,10 @@ def exclusion_reason(candidate: FacilityCandidate) -> str | None:
         return f"facility_subtype={subtype!r} is an excluded commercial/residential label"
 
     if facility_type == OTHER_QUALIFYING_FACILITY and not (
-        candidate.functions or candidate.services or candidate.access_conditions
+        candidate.functions or candidate.access_conditions
     ):
         return (
-            "OTHER_QUALIFYING_FACILITY requires documented functions, services or "
+            "OTHER_QUALIFYING_FACILITY requires documented functions or "
             "public-access conditions; a generic company/place record is not enough"
         )
     return None

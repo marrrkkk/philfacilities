@@ -200,7 +200,6 @@ def test_adapter_publishes_only_the_market_and_park_subset() -> None:
     market, park = candidates
     assert market.facility_type == "public_market"
     assert market.inclusion_class == "PUBLIC_ACCESS_VENUE"
-    assert market.public_access_class == "PUBLIC_FREE"
     assert market.ownership_type == "UNKNOWN"
     assert park.facility_type == "public_space"
     assert park.facility_subtype == "PUBLIC_PARK"

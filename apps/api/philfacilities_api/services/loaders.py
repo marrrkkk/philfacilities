@@ -18,8 +18,6 @@ from ..models import (
     Dataset,
     FacilityFunction,
     FacilityLocation,
-    FacilityRole,
-    FacilityService,
     FacilitySourceLink,
     GeographicRelease,
     Release,
@@ -266,44 +264,19 @@ def load_functions(
     return grouped
 
 
-def load_roles(
-    session: Session, facility_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, list[FacilityRole]]:
-    grouped: dict[uuid.UUID, list[FacilityRole]] = defaultdict(list)
-    if not facility_ids:
-        return grouped
-    for chunk in _chunked(facility_ids):
-        rows = session.scalars(
-            select(FacilityRole)
-            .where(
-                FacilityRole.facility_id.in_(chunk),
-                public_source_record_condition(FacilityRole.source_record_id),
-            )
-            .order_by(FacilityRole.role_type, FacilityRole.entity_name)
-        ).all()
-        for row in rows:
-            grouped[row.facility_id].append(row)
-    return grouped
+def latest_geographic_release_id():
+    """Scalar subquery for the newest geography release by reference date.
 
+    This is the pure date ordering used by the read-side search paths; unlike
+    :func:`latest_geographic_release` it does not prefer real over synthetic.
+    """
 
-def load_services(
-    session: Session, facility_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, list[FacilityService]]:
-    grouped: dict[uuid.UUID, list[FacilityService]] = defaultdict(list)
-    if not facility_ids:
-        return grouped
-    for chunk in _chunked(facility_ids):
-        rows = session.scalars(
-            select(FacilityService)
-            .where(
-                FacilityService.facility_id.in_(chunk),
-                public_source_record_condition(FacilityService.source_record_id),
-            )
-            .order_by(FacilityService.service_code)
-        ).all()
-        for row in rows:
-            grouped[row.facility_id].append(row)
-    return grouped
+    return (
+        select(GeographicRelease.id)
+        .order_by(GeographicRelease.reference_date.desc().nullslast())
+        .limit(1)
+        .scalar_subquery()
+    )
 
 
 def latest_geographic_release(session: Session) -> GeographicRelease | None:

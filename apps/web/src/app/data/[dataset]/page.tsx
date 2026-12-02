@@ -2,24 +2,51 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { DatasetResources, type DatasetResource } from "@/components/dataset-resources";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import {
   ApiError,
   apiBaseUrl,
   getSource,
   listSourceReleases,
   type DatasetOut,
-  type ReleaseOut,
 } from "@/lib/api";
-import { coverageScopeLabel, formatDate, formatDateTime, formatNumber, titleCase } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import {
+  coverageScopeLabel,
+  formatDate,
+  formatDateTime,
+  formatFileSize,
+  formatNumber,
+  titleCase,
+} from "@/lib/format";
 
 type Params = Promise<{ dataset: string }>;
+
+const FILE_URL = /\.(pdf|csv|json|geojson|zip|parquet|xlsx?|kml|kmz|gpkg|pmtiles|xml|txt)$/i;
+
+function pointsAtFile(url: string | null): boolean {
+  if (!url) return false;
+  try {
+    return FILE_URL.test(new URL(url).pathname);
+  } catch {
+    return false;
+  }
+}
+
+function MetadataRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+      <dt className="w-28 shrink-0 font-ui text-xs font-bold uppercase tracking-wide text-[#5a5a58]">
+        {label}
+      </dt>
+      <dd className="min-w-0 break-words font-sans text-sm text-[#0a0a0a]">{children}</dd>
+    </div>
+  );
+}
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { dataset } = await params;
@@ -40,7 +67,69 @@ export default async function DatasetPage({ params }: { params: Params }) {
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
   }
-  const releases: ReleaseOut[] = await listSourceReleases(source.slug).catch(() => []);
+  const releases = await listSourceReleases(source.slug).catch(() => []);
+
+  const resources: DatasetResource[] = releases.map((release) => {
+    const details = [
+      release.row_count_parsed === null
+        ? "Row count not recorded"
+        : `${formatNumber(release.row_count_parsed)} rows parsed`,
+      release.reference_period_start
+        ? `Reference period ${formatDate(release.reference_period_start)} – ${formatDate(release.reference_period_end)}`
+        : null,
+      `Retrieved ${formatDateTime(release.retrieved_at)}`,
+      `Ingestion ${titleCase(release.ingestion_status)}`,
+      `Terms ${titleCase(release.terms_review_status)}`,
+      release.sha256 ? `SHA-256 ${release.sha256}` : null,
+    ].filter((part): part is string => part !== null);
+
+    return {
+      id: release.id,
+      name: release.source_release_label,
+      format: release.file_format ?? titleCase(source.access_method ?? "Source release"),
+      sizeBytes: release.file_size_bytes ?? null,
+      description: details.join(" · "),
+      sourceUrl: source.source_url ?? null,
+      downloadable: pointsAtFile(source.source_url ?? null),
+    };
+  });
+
+  if (source.latest_geography_release) {
+    const geography = source.latest_geography_release;
+    resources.unshift({
+      id: geography.id,
+      name: geography.release_label,
+      format: titleCase(source.access_method ?? "Geography release"),
+      sizeBytes: null,
+      description: [
+        geography.reference_date ? `Reference date ${formatDate(geography.reference_date)}` : null,
+        `Retrieved ${formatDateTime(geography.retrieved_at)}`,
+      ]
+        .filter((part): part is string => part !== null)
+        .join(" · "),
+      sourceUrl: geography.source_url ?? source.source_url ?? null,
+      downloadable: pointsAtFile(geography.source_url ?? source.source_url ?? null),
+    });
+  }
+
+  const knownSizes = releases
+    .map((release) => release.file_size_bytes)
+    .filter((size): size is number => typeof size === "number");
+  const totalSize = knownSizes.length > 0 ? knownSizes.reduce((sum, size) => sum + size, 0) : null;
+  const lastUpdated =
+    source.latest_release?.source_published_at ??
+    source.latest_release?.retrieved_at ??
+    source.latest_geography_release?.retrieved_at ??
+    null;
+  const tags = [
+    source.agency_code,
+    source.coverage_scope ? coverageScopeLabel(source.coverage_scope) : null,
+    source.access_method ? titleCase(source.access_method) : null,
+    source.publication_status ? titleCase(source.publication_status) : null,
+    source.is_synthetic ? "Synthetic" : null,
+  ]
+    .filter((tag): tag is string => Boolean(tag))
+    .slice(0, 4);
 
   return (
     <div className="container-page py-10">
@@ -57,31 +146,64 @@ export default async function DatasetPage({ params }: { params: Params }) {
         <ArrowLeft aria-hidden="true" className="size-4" /> Back to catalogue
       </Link>
 
-      <div className="mt-5 flex flex-wrap gap-1.5">
-        {source.is_synthetic ? <Badge tone="sun">Synthetic fixture</Badge> : null}
-        <Badge tone="muted">{source.agency_code}</Badge>
-        <Badge tone="muted">{coverageScopeLabel(source.coverage_scope)}</Badge>
-        <Badge tone={source.redistribution_status === "not_applicable" ? "muted" : "warning"}>
-          {titleCase(source.redistribution_status)}
-        </Badge>
-        <Badge
-          tone={
-            source.publication_status === "published" || source.publication_status === "approved"
-              ? "success"
-              : source.publication_status === "internal_only"
-                ? "warning"
-                : "danger"
-          }
-        >
-          {titleCase(source.publication_status)}
-        </Badge>
-      </div>
-      <h1 className="mt-3 max-w-4xl font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-        {source.name}
-      </h1>
-      <p className="mt-3 max-w-3xl font-sans text-base leading-relaxed text-[#5a5a58]">
-        {source.description ?? "No description is recorded for this dataset."}
-      </p>
+      <Card className="mt-5 p-6 sm:p-8">
+        <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
+          {source.name}
+        </h1>
+        <p className="mt-4 max-w-4xl font-sans text-base leading-relaxed text-[#5a5a58]">
+          {source.description ?? "No description is recorded for this dataset."}
+        </p>
+
+        <dl className="mt-6 space-y-3">
+          <MetadataRow label="Publisher">
+            {source.source_url ? (
+              <a
+                href={source.source_url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-[#0038a8] underline"
+              >
+                {source.agency} <ExternalLink aria-hidden="true" className="size-3" />
+              </a>
+            ) : (
+              source.agency
+            )}
+          </MetadataRow>
+          <MetadataRow label="Category">{coverageScopeLabel(source.coverage_scope)}</MetadataRow>
+          <MetadataRow label="Resources">{resources.length}</MetadataRow>
+          {totalSize !== null ? (
+            <MetadataRow label="Total Size">{formatFileSize(totalSize)}</MetadataRow>
+          ) : null}
+          <MetadataRow label="Last Updated">
+            {lastUpdated ? formatDate(lastUpdated) : "Unknown"}
+          </MetadataRow>
+          <MetadataRow label="Tags">
+            <span className="flex flex-wrap gap-1.5">
+              {tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="border border-[#d1d8e6] bg-[#f4f7fc] px-2 py-1 font-ui text-[11px] font-bold text-[#0a0a0a]"
+                >
+                  {tag}
+                </span>
+              ))}
+            </span>
+          </MetadataRow>
+          {source.license_identifier ? (
+            <MetadataRow label="License">
+              <a
+                href={source.terms_url ?? source.source_url ?? "#"}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 border border-[#d1d8e6] bg-[#f4f7fc] px-2 py-1 font-ui text-xs font-bold text-[#0038a8]"
+              >
+                {source.license_identifier}
+                <ExternalLink aria-hidden="true" className="size-3" />
+              </a>
+            </MetadataRow>
+          ) : null}
+        </dl>
+      </Card>
 
       {source.is_synthetic ? (
         <Alert tone="warning" className="mt-6">
@@ -94,230 +216,108 @@ export default async function DatasetPage({ params }: { params: Params }) {
         </Alert>
       ) : null}
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_20rem]">
-        <div className="space-y-8">
-          <Card>
-            <CardHeader>
-              <CardTitle>Dataset metadata</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-                {[
-                  ["Agency", source.agency],
-                  ["Coverage scope", coverageScopeLabel(source.coverage_scope)],
-                  ["Coverage note", source.coverage_note ?? "Not recorded"],
-                  ["Access method", titleCase(source.access_method ?? "unknown")],
-                  ["Publication gate", titleCase(source.publication_gate_status ?? "unknown")],
-                  ["Publication status", titleCase(source.publication_status)],
-                  ["Rights basis", source.rights_basis ?? "Not recorded"],
-                  ["Attribution", source.attribution_text ?? "Not recorded"],
-                  ["Personal data", titleCase(source.personal_data_status ?? "unknown")],
-                  ["Schema version", source.schema_version ?? "Not recorded"],
-                  ["Update pattern", source.update_pattern ?? "Not recorded"],
-                  ["License / rights", source.license_identifier ?? "Not recorded"],
-                  ["Source URL", source.source_url],
-                  ["Terms URL", source.terms_url],
-                ].map(([label, value]) => (
-                  <div key={String(label)}>
-                    <dt className="font-ui text-xs font-bold uppercase tracking-wide text-[#5a5a58]">
-                      {label}
-                    </dt>
-                    <dd className="mt-1 break-words font-sans text-sm">
-                      {value && String(value).startsWith("http") ? (
-                        <a
-                          href={String(value)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[#0038a8] underline"
-                        >
-                          Open link <ExternalLink aria-hidden="true" className="size-3" />
-                        </a>
-                      ) : (
-                        (value ?? "—")
-                      )}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </CardContent>
-          </Card>
+      <Card className="mt-6 p-6 sm:p-8">
+        <DatasetResources resources={resources} />
+      </Card>
 
-          <section>
-            <h2 className="font-display text-2xl font-extrabold">Release history</h2>
-            <p className="mt-2 font-sans text-sm text-[#5a5a58]">
-              Retrieval time is when PhilFacilities acquired the file. It is not the agency
-              publication date or the reference period.
-            </p>
-            <div className="mt-4 table-scroll border border-[#d1d8e6]" role="region" aria-label="Release history" tabIndex={0}>
-              <table className="w-full min-w-[52rem] border-collapse text-left font-sans text-sm">
-                <thead className="bg-[#f4f7fc] font-ui text-xs uppercase tracking-wide text-[#5a5a58]">
-                  <tr>
-                    <th className="border-b border-[#d1d8e6] p-3">Release</th>
-                    <th className="border-b border-[#d1d8e6] p-3">Published</th>
-                    <th className="border-b border-[#d1d8e6] p-3">Reference period</th>
-                    <th className="border-b border-[#d1d8e6] p-3">Retrieved</th>
-                    <th className="border-b border-[#d1d8e6] p-3">Rows</th>
-                    <th className="border-b border-[#d1d8e6] p-3">Status</th>
-                    <th className="border-b border-[#d1d8e6] p-3">SHA-256</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {source.latest_geography_release ? (
-                    <tr>
-                      <td className="border-b border-[#d1d8e6] p-3">
-                        {source.latest_geography_release.release_label}
-                      </td>
-                      <td className="border-b border-[#d1d8e6] p-3 text-xs">
-                        {formatDate(source.latest_geography_release.published_at)}
-                      </td>
-                      <td className="border-b border-[#d1d8e6] p-3 text-xs">
-                        {formatDate(source.latest_geography_release.reference_date)}
-                      </td>
-                      <td className="border-b border-[#d1d8e6] p-3 text-xs">
-                        {formatDateTime(source.latest_geography_release.retrieved_at)}
-                      </td>
-                      <td className="border-b border-[#d1d8e6] p-3 text-xs">PSGC units</td>
-                      <td className="border-b border-[#d1d8e6] p-3 text-xs">
-                        Published
-                        <span className="mt-1 block text-[#5a5a58]">
-                          Geography ledger
-                        </span>
-                      </td>
-                      <td className="border-b border-[#d1d8e6] p-3 font-mono text-[10px]">
-                        Not exposed
-                      </td>
-                    </tr>
-                  ) : null}
-                  {releases.map((release) => (
-                    <tr key={release.id}>
-                      <td className="border-b border-[#d1d8e6] p-3">{release.source_release_label}</td>
-                      <td className="border-b border-[#d1d8e6] p-3 text-xs">
-                        {formatDateTime(release.source_published_at)}
-                      </td>
-                      <td className="border-b border-[#d1d8e6] p-3 text-xs">
-                        {formatDate(release.reference_period_start)} –{" "}
-                        {formatDate(release.reference_period_end)}
-                      </td>
-                      <td className="border-b border-[#d1d8e6] p-3 text-xs">
-                        {formatDateTime(release.retrieved_at)}
-                      </td>
-                      <td className="border-b border-[#d1d8e6] p-3">
-                        {release.row_count_parsed !== null
-                          ? formatNumber(release.row_count_parsed)
-                          : "Unknown"}
-                      </td>
-                      <td className="border-b border-[#d1d8e6] p-3 text-xs">
-                        {titleCase(release.ingestion_status)}
-                        <span className="mt-1 block text-[#5a5a58]">
-                          Publication: {titleCase(release.publication_status)}
-                        </span>
-                        <span className="mt-1 block text-[#5a5a58]">
-                          Terms: {titleCase(release.terms_review_status)}
-                        </span>
-                      </td>
-                      <td className="border-b border-[#d1d8e6] p-3 font-mono text-[10px]">
-                        <span className="block max-w-[10rem] truncate" title={release.sha256}>
-                          {release.sha256}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {releases.length === 0 && !source.latest_geography_release ? (
-                <p className="p-4 font-sans text-sm text-[#5a5a58]">
-                  No release records are available for this dataset.
-                </p>
-              ) : null}
-            </div>
-          </section>
+      <section className="mt-10 grid gap-6 lg:grid-cols-2">
+        <Card className="p-6">
+          <h2 className="font-display text-xl font-extrabold">Rights review</h2>
+          <dl className="mt-4 space-y-3">
+            <MetadataRow label="Status">{titleCase(source.redistribution_status)}</MetadataRow>
+            <MetadataRow label="Gate">
+              {titleCase(source.publication_gate_status ?? "unknown")}
+            </MetadataRow>
+            <MetadataRow label="Personal data">
+              {titleCase(source.personal_data_status ?? "unknown")}
+            </MetadataRow>
+            <MetadataRow label="Basis">
+              {source.rights_basis ?? "No documented rights basis"}
+            </MetadataRow>
+            <MetadataRow label="Attribution">
+              {source.attribution_text ?? "Not recorded"}
+            </MetadataRow>
+          </dl>
+        </Card>
+        <Card className="p-6">
+          <h2 className="font-display text-xl font-extrabold">Provenance</h2>
+          <dl className="mt-4 space-y-3">
+            <MetadataRow label="Access">{titleCase(source.access_method ?? "unknown")}</MetadataRow>
+            <MetadataRow label="Coverage">{source.coverage_note ?? "Not recorded"}</MetadataRow>
+            <MetadataRow label="Updates">{source.update_pattern ?? "Not recorded"}</MetadataRow>
+            <MetadataRow label="Schema">{source.schema_version ?? "Not recorded"}</MetadataRow>
+            <MetadataRow label="Terms">
+              {source.terms_url ? (
+                <a
+                  href={source.terms_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 break-all text-[#0038a8] underline"
+                >
+                  {source.terms_url} <ExternalLink aria-hidden="true" className="size-3" />
+                </a>
+              ) : (
+                "No terms URL recorded"
+              )}
+            </MetadataRow>
+          </dl>
+        </Card>
+      </section>
 
-          <section>
-            <h2 className="font-display text-2xl font-extrabold">Known limitations</h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 font-sans text-sm leading-relaxed text-[#5a5a58]">
-              <li>
-                The catalogue describes processed source records, not the complete real-world
-                facility universe.
-              </li>
-              <li>
-                Missing fields remain unknown. A missing count is not zero, and registry presence
-                is not proof of operation.
-              </li>
-              <li>
-                Source agency publication dates, reference periods, retrieval times, and processing
-                times are preserved separately.
-              </li>
-              <li>
-                This dataset may not be redistributed beyond the recorded publication gate. Check
-                the rights status before reusing source values.
-              </li>
-            </ul>
-          </section>
+      <section className="mt-10">
+        <h2 className="font-display text-2xl font-extrabold">Known limitations</h2>
+        <ul className="mt-3 list-disc space-y-2 pl-5 font-sans text-sm leading-relaxed text-[#5a5a58]">
+          <li>
+            The catalogue describes processed source records, not the complete real-world facility
+            universe.
+          </li>
+          <li>
+            Missing fields remain unknown. A missing count is not zero, and registry presence is not
+            proof of operation.
+          </li>
+          <li>
+            Source publication dates, reference periods, retrieval times, and processing times are
+            preserved separately.
+          </li>
+          <li>
+            This dataset may not be redistributed beyond the recorded publication gate. Check the
+            rights status before reusing source values.
+          </li>
+        </ul>
+      </section>
+
+      <section className="mt-10 border-t border-[#d1d8e6] pt-8">
+        <h2 className="font-display text-xl font-extrabold">Use the data</h2>
+        <p className="mt-2 font-sans text-sm text-[#5a5a58]">
+          Public API records and bulk exports include only publication-approved facilities.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Link
+            href="/api"
+            className="inline-flex h-10 items-center border border-[#0038a8] bg-[#0038a8] px-4 font-ui text-sm font-bold text-white no-underline"
+          >
+            API documentation
+          </Link>
+          <a
+            href={`${apiBaseUrl()}/v1/downloads/facilities.csv`}
+            className="inline-flex h-10 items-center border border-[#d1d8e6] bg-white px-4 font-ui text-sm font-bold text-[#0a0a0a] no-underline"
+          >
+            Facility CSV
+          </a>
+          <a
+            href={`${apiBaseUrl()}/v1/downloads/facilities.parquet`}
+            className="inline-flex h-10 items-center border border-[#d1d8e6] bg-white px-4 font-ui text-sm font-bold text-[#0a0a0a] no-underline"
+          >
+            Facility Parquet
+          </a>
+          <a
+            href={`${apiBaseUrl()}/openapi.json`}
+            className="inline-flex h-10 items-center gap-1 font-ui text-sm font-bold text-[#0038a8]"
+          >
+            OpenAPI contract <ExternalLink aria-hidden="true" className="size-3" />
+          </a>
         </div>
-
-        <aside className="space-y-5">
-          <Card>
-            <CardHeader>
-              <CardTitle>Access</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 font-sans text-sm">
-              <p className="text-[#5a5a58]">
-                Public API records and bulk exports include only publication-approved facilities.
-              </p>
-              <Link href="/api" className={cn(buttonVariants({ variant: "blue" }), "w-full")}>
-                API documentation
-              </Link>
-              <a
-                href={`${apiBaseUrl()}/v1/downloads/facilities.csv`}
-                className={cn(buttonVariants({ variant: "outline" }), "w-full")}
-              >
-                Facility CSV (approved records)
-              </a>
-              <a
-                href={`${apiBaseUrl()}/v1/downloads/facilities.parquet`}
-                className={cn(buttonVariants({ variant: "outline" }), "w-full")}
-              >
-                Facility Parquet (approved records)
-              </a>
-              <a
-                href={`${apiBaseUrl()}/openapi.json`}
-                className="inline-flex items-center gap-1 font-ui text-xs font-bold text-[#0038a8]"
-              >
-                OpenAPI contract <ExternalLink aria-hidden="true" className="size-3" />
-              </a>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Rights review</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 font-sans text-sm text-[#5a5a58]">
-              <p>
-                Status:{" "}
-                <strong className="text-[#0a0a0a]">{titleCase(source.redistribution_status)}</strong>
-              </p>
-              <p>
-                Gate:{" "}
-                <strong className="text-[#0a0a0a]">
-                  {titleCase(source.publication_gate_status ?? "unknown")}
-                </strong>
-              </p>
-              <p>
-                Basis:{" "}
-                <strong className="text-[#0a0a0a]">
-                  {source.rights_basis ?? "No documented rights basis"}
-                </strong>
-              </p>
-              {source.attribution_text ? <p>Attribution: {source.attribution_text}</p> : null}
-              <p>
-                A code license does not grant rights to the underlying source data. This page records
-                the dataset decision; it does not infer one.
-              </p>
-            </CardContent>
-          </Card>
-        </aside>
-      </div>
+      </section>
     </div>
   );
 }

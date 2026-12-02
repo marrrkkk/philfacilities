@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime
-from html.parser import HTMLParser
 from typing import Any
 
 from ..acquisition import AcquisitionError, HttpAcquirer
@@ -30,10 +29,10 @@ from ..contracts import (
     ParsedRelease,
     ParsedRow,
     ReleaseSpec,
-    RoleData,
     ValidationIssue,
     ValidationResult,
 )
+from .common import FirstTableParser as _TableParser
 from .common import clean_text, normalise_code
 
 AWS_URL = "https://bagong.pagasa.dost.gov.ph/automated-weather-station"
@@ -47,42 +46,6 @@ READING_COLUMNS = (
     "Pressure",
     "Solar Radiation",
 )
-
-
-class _TableParser(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
-        self.rows: list[list[str]] = []
-        self._row: list[str] | None = None
-        self._cell: list[str] | None = None
-        self._in_table = False
-        self._tables = 0
-
-    def handle_starttag(self, tag: str, _attrs: list[tuple[str, str | None]]) -> None:
-        tag = tag.lower()
-        if tag == "table":
-            self._tables += 1
-            self._in_table = self._tables == 1
-        elif self._in_table and tag == "tr":
-            self._row = []
-        elif self._in_table and tag in {"td", "th"} and self._row is not None:
-            self._cell = []
-
-    def handle_data(self, data: str) -> None:
-        if self._cell is not None:
-            self._cell.append(data)
-
-    def handle_endtag(self, tag: str) -> None:
-        tag = tag.lower()
-        if tag in {"td", "th"} and self._cell is not None and self._row is not None:
-            self._row.append(clean_text(" ".join(self._cell)) or "")
-            self._cell = None
-        elif tag == "tr" and self._row is not None:
-            if any(self._row):
-                self.rows.append(self._row)
-            self._row = None
-        elif tag == "table" and self._in_table:
-            self._in_table = False
 
 
 def parse_aws_html(html: str) -> tuple[list[str], list[dict[str, str]]]:
@@ -296,7 +259,6 @@ class PagasaAwsAdapter:
                     ownership="government",
                     ownership_type="NATIONAL_GOVERNMENT",
                     operator_type="NATIONAL_GOVERNMENT",
-                    public_access_class="UNKNOWN",
                     access_conditions=(
                         "PAGASA automated weather station. The public page does not state "
                         "whether the site permits visitor access."
@@ -313,17 +275,6 @@ class PagasaAwsAdapter:
                                 "site_id": site_id,
                                 "source_last_updated": last_updated,
                             },
-                        )
-                    ],
-                    roles=[
-                        RoleData(
-                            role_type="OPERATOR",
-                            entity_name=(
-                                "Philippine Atmospheric, Geophysical and Astronomical "
-                                "Services Administration (PAGASA)"
-                            ),
-                            entity_type="NATIONAL_GOVERNMENT",
-                            evidence={"basis": "Official PAGASA AWS page"},
                         )
                     ],
                 )

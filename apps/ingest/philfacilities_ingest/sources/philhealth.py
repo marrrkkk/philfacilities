@@ -28,6 +28,7 @@ from .common import (
     normalise_header,
     parse_date,
     parse_int,
+    source_key_slug,
 )
 
 NAME_ALIASES = [
@@ -69,7 +70,7 @@ ACCREDITATION_ONLY_CATEGORIES = {"antenatal"}
 
 
 def _slug(value: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+    return source_key_slug(value, default="")
 
 
 def _is_provider_header(cells: list[object]) -> bool:

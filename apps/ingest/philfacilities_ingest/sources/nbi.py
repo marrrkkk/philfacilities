@@ -32,12 +32,11 @@ from ..contracts import (
     ParsedRelease,
     ParsedRow,
     ReleaseSpec,
-    RoleData,
     ValidationIssue,
     ValidationResult,
 )
 from ..validators import coordinate_in_philippines
-from .common import clean_text
+from .common import clean_text, source_key_slug
 
 OFFICES_URL = "https://nbi.gov.ph/regional-district-offices/"
 PERSONAL_LABELS = (
@@ -60,8 +59,7 @@ def _strip_html(value: str) -> str:
 
 
 def _slug(value: str) -> str:
-    text = re.sub(r"[^A-Za-z0-9]+", "-", value).strip("-").upper()
-    return text or "UNNAMED"
+    return source_key_slug(value, upper=True, default="UNNAMED")
 
 
 def _map_coordinates(embed_url: str | None) -> tuple[float | None, float | None]:
@@ -325,7 +323,6 @@ class NbiOfficeAdapter:
                     ownership="government",
                     ownership_type="NATIONAL_GOVERNMENT",
                     operator_type="NATIONAL_GOVERNMENT",
-                    public_access_class="SERVICE_USERS_ONLY",
                     access_conditions=(
                         "NBI regional/district office. The directory does not state "
                         "office hours, appointment requirements or walk-in rules."
@@ -350,14 +347,6 @@ class NbiOfficeAdapter:
                                 "region": region,
                                 "location": location,
                             },
-                        )
-                    ],
-                    roles=[
-                        RoleData(
-                            role_type="OPERATOR",
-                            entity_name="National Bureau of Investigation",
-                            entity_type="NATIONAL_GOVERNMENT",
-                            evidence={"basis": "Official NBI office directory"},
                         )
                     ],
                 )

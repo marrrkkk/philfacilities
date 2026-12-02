@@ -31,6 +31,7 @@ from typing import Any
 
 from philfacilities_api.taxonomy import DISCOVERY_CANDIDATE
 
+from .. import native
 from ..acquisition import AcquisitionError, HttpAcquirer
 from ..contracts import (
     FacilityCandidate,
@@ -325,9 +326,27 @@ class DepEdBukasEnrollmentAdapter:
         self.spec = spec
 
     def parse(self, spec: ReleaseSpec) -> ParsedRelease:
-        rows = parse_bukas_csv(spec.content)
+        if native.HAS_NATIVE:
+            # The Rust reader streams the wide CSV and preserves cell values and
+            # row ordinals. Checksum and row-count gates stay in Python so the
+            # same pinned artifact is accepted as before.
+            if (
+                not spec.content.startswith(b"PK")
+                or hashlib.sha256(spec.content).hexdigest() != EXPECTED_ZIP_SHA256
+            ):
+                raise ValueError(
+                    "DepEd Project Bukas enrollment archive checksum changed; expected "
+                    f"{EXPECTED_ZIP_SHA256}."
+                )
+            rows = native.iter_bukas_rows(_read_csv(spec.content))
+        else:
+            rows = parse_bukas_csv(spec.content)
         parsed: list[ParsedRow] = []
-        for index, row in enumerate(rows, start=2):
+        physical_rows = 0
+        for fallback_index, source_row in enumerate(rows, start=2):
+            physical_rows += 1
+            index = int(source_row.get("_source_row") or fallback_index)
+            row = {key: value for key, value in source_row.items() if key != "_source_row"}
             school_id = normalise_code(row.get("school_id"))
             if not school_id:
                 continue
@@ -347,6 +366,11 @@ class DepEdBukasEnrollmentAdapter:
                         ),
                     },
                 )
+            )
+        if native.HAS_NATIVE and physical_rows != EXPECTED_ROWS:
+            raise ValueError(
+                "DepEd Project Bukas enrollment row count changed; expected "
+                f"{EXPECTED_ROWS}, observed {physical_rows}."
             )
         if not parsed:
             raise ValueError("DepEd Project Bukas enrollment CSV returned no school rows.")

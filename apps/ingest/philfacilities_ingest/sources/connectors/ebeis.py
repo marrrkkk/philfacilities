@@ -64,6 +64,10 @@ class EbeisConnector:
                 adapter_factory=DepEdEBEISAdapter,
                 dataset_slug=slug,
                 dataset_name=name,
+                description=(
+                    f"DepEd EBEIS school masterlist result set for {region_name}: "
+                    "institution-level fields only; school-head names stay private."
+                ),
                 notes="Controlled import of a preserved EBEIS aggregated result set.",
                 metadata={"region": region_key, "region_id": region_id, "region_name": region_name},
             )
@@ -99,6 +103,10 @@ class EbeisConnector:
                 adapter_factory=DepEdEBEISAdapter,
                 dataset_slug=slug,
                 dataset_name=name,
+                description=(
+                    f"DepEd EBEIS school masterlist result set for {region_name}: "
+                    "institution-level fields only; school-head names stay private."
+                ),
                 notes=(
                     f"Public EBEIS result set for {region_name} (region_id {region_id}): "
                     f"{metadata.get('reported_rows')} rows across "

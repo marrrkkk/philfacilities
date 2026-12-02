@@ -33,7 +33,20 @@ pnpm build
 pnpm --filter @philfacilities/web test:e2e
 
 uv run python scripts/check_markdown_links.py
+
+# Optional native encoder crate (pure-Python fallbacks need neither command)
+cargo test --manifest-path crates/philfacilities-native/Cargo.toml
+just native-build   # maturin develop --release --features python; enables HAS_NATIVE parity tests
+
+# Exact row/cell parity for native readers against preserved var/raw releases
+uv run python scripts/parser_parity.py --parser all --limit 2
+uv run python scripts/parser_parity.py --parser geoparquet
+uv run python scripts/parser_parity.py --parser csv
+uv run python scripts/parser_parity.py --parser html
+uv run python scripts/parser_parity.py --parser pdf
 ```
+
+The Rust crate's unit tests cover PostgreSQL COPY frames, EWKB points, JSONB bytes, canonical SHA-256, UUIDv7 monotonicity, Arrow struct/null conversion, and XLSX cell types. `apps/ingest/tests/test_native_bridge.py` and `test_native_parsers.py` verify the pure-Python fallbacks and, when the extension is installed, compares native output against the Python contract. `scripts/parser_parity.py` is the stricter gate: it walks `var/raw`, hashes every row from both readers with the pipeline's canonical JSON hash, reports the first mismatches, writes evidence to `var/reports/parser-parity.json`, and exits non-zero on any divergence. Fail closed on a mismatch — do not wire that reader into an adapter. Float payloads stay on the Python path because Rust's float formatter can differ from `json.dumps` — hashes must not churn.
 
 `just check` runs lint, typecheck, pytest, build, and the link check; `just test-required` runs the suite with the integration guard CI uses. Mypy is deliberately scoped in `pyproject.toml` to four ingest core modules (`contracts.py`, `storage.py`, `replay.py`, `pipeline/locking.py`); widen it module by module. The coverage floor (60%) is measured on the full suite under Python 3.12 including integration tests; the 3.14 leg runs without `--cov` because coverage is unreliable with the SQLAlchemy C-extension.
 
@@ -87,9 +100,9 @@ Use `-m "not integration"` for a fast local pass.
 - **Pipeline tests** — unchanged checksum → skip; parser-version change reprocesses; failed/empty/below-floor new releases are quarantined while the previous release stays public; failed reprocess of a published release keeps it published; discovery exceptions are `failed`, not skips; second worker fails fast; killed runs resume; replay verifies SHA-256 and recovers stored dataset context; rollback restores canonical state including contacts.
 - **Identity and fusion tests** — exact IDs match deterministically; name-only similarity never auto-merges; same name in different LGUs stays separate; ambiguous pairs queue; accepting is separate from merging; rejected pairs are not re-queued; pending resolution merges only still-qualifying pairs; merges move evidence and leave a `merged` tombstone; unique-contact and undo rules hold; fusion keeps conflicts, requires two distinct agencies for `agreed`, lets official claims outrank frequent community ones, and applies only the safe allowlist.
 - **Rights and validation gates** — explicit vocabulary; `publicly_available_verified` public-compatible; rights alone insufficient without an approved gate; restricted/internal/quarantined evidence never appears publicly; latest-release membership; internal releases cannot rewrite public facilities; manual publication requires a reviewer; alerts post only failed rows; raw stores reject tampered bytes.
-- **API tests** — OpenAPI matches `app.openapi()` and is read-only; error envelope, request IDs, spatial bounds; search/filters/pagination/provenance/domain endpoints; statistics agree with inventory; restricted accreditations never leak; monitoring uses one latest row per dataset; CSV/Parquet parity; CORS, rate limits, ETags, download gating.
+- **API tests** — OpenAPI matches `app.openapi()` and is read-only; error envelope, request IDs, spatial bounds; search/filters/pagination/provenance/domain endpoints; statistics agree with inventory; restricted accreditations never leak; monitoring uses one latest row per dataset; CSV/Parquet parity; CORS, rate limits, ETags, download gating. Smart search adds the golden typo/abbreviation probe set, relevance ordering, intent chips and removal, did-you-mean, suggest endpoint, v1/v2 cursor isolation, index availability, and a guard that internal records never appear in suggestions.
 - **MCP tests** — client allowlist, null preservation, sanitized errors; curated read-only tools; payload passthrough under `result`; every tool path/argument exists in OpenAPI; stateless HTTP and host validation. None needs a database or live API.
-- **Web tests** — directory search/filters, profile, map selection, mobile navigation, source/data pages, error/empty states; keyboard reachability, skip link, 3px focus ring, Escape-to-close with focus return; hydration marker before interactive tests; axe on public pages; CSP nonce on every script with no `unsafe-inline`; responsive screenshots; design-token regressions; directory usable with tiles failing; low-precision markers do not imply precise locations.
+- **Web tests** — directory search/filters, typo search, typeahead selection, did-you-mean banner, removable intent chips, profile, map selection, mobile navigation, source/data/methodology pages, error/empty states; the methodology page keeps its stage guardrails, accessible exact-value tables and audit walkthrough; keyboard reachability, skip link, 3px focus ring, Escape-to-close with focus return; hydration marker before interactive tests; axe on public pages; CSP nonce on every script with no `unsafe-inline`; same-origin API proxy and root redirect; responsive screenshots; design-token regressions; directory usable with tiles failing; low-precision markers do not imply precise locations.
 
 Contract tests run without a live database; integration tests need the test database.
 

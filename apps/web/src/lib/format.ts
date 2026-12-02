@@ -34,6 +34,20 @@ export function formatNumber(value: number | null | undefined): string {
   return new Intl.NumberFormat("en-PH").format(value);
 }
 
+/** Human-readable size from the release's recorded byte count; never inferred. */
+export function formatFileSize(bytes: number | null | undefined): string {
+  if (bytes === null || bytes === undefined || !Number.isFinite(bytes)) return "Unknown";
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB", "TB"];
+  let value = bytes / 1024;
+  let index = 0;
+  while (value >= 1024 && index < units.length - 1) {
+    value /= 1024;
+    index += 1;
+  }
+  return `${value.toFixed(value >= 100 ? 0 : 1)} ${units[index]}`;
+}
+
 export function titleCase(value: string | null | undefined): string {
   if (!value) return "Unknown";
   return value
@@ -49,15 +63,6 @@ export const PRECISION_LABELS: Record<string, string> = {
   barangay_centroid: "Barangay centroid",
   unknown: "Unknown precision",
 };
-
-export const PRECISION_OPTIONS: Array<[string, string]> = [
-  ["source_gps", PRECISION_LABELS.source_gps],
-  ["gps_verified", PRECISION_LABELS.gps_verified],
-  ["field_verified", PRECISION_LABELS.field_verified],
-  ["map_geocoded", PRECISION_LABELS.map_geocoded],
-  ["barangay_centroid", PRECISION_LABELS.barangay_centroid],
-  ["unknown", PRECISION_LABELS.unknown],
-];
 
 export const COVERAGE_SCOPE_LABELS: Record<string, string> = {
   NATIONAL_OFFICIAL_INVENTORY: "National official inventory",
@@ -131,15 +136,4 @@ export const INCLUSION_CLASS_LABELS: Record<string, string> = {
   PRIVATE_PUBLIC_SERVICE_PROVIDER: "Private public-service provider",
   PUBLIC_ACCESS_VENUE: "Public-access venue",
   DISCOVERY_CANDIDATE: "Unclassified record",
-};
-
-export const ACCESS_LABELS: Record<string, string> = {
-  PUBLIC_FREE: "Public, free",
-  PUBLIC_PAID_OR_CONDITIONAL: "Public, paid or conditional",
-  SERVICE_USERS_ONLY: "Service users only",
-  APPOINTMENT_ONLY: "Appointment only",
-  MEMBERS_STUDENTS_ONLY: "Members or students only",
-  STAFF_ONLY: "Staff only",
-  RESTRICTED: "Restricted",
-  UNKNOWN: "Access unknown",
 };

@@ -22,14 +22,12 @@ from urllib.parse import quote
 
 from ..acquisition import AcquisitionError, HttpAcquirer
 from ..contracts import (
-    ContactData,
     FacilityCandidate,
     FunctionData,
     LocationData,
     ParsedRelease,
     ParsedRow,
     ReleaseSpec,
-    RoleData,
     ValidationIssue,
     ValidationResult,
 )
@@ -301,13 +299,6 @@ class SssBranchAdapter:
             address = clean_text(payload.get("branchAddr"))
             region = clean_text(payload.get("regionName"))
             display_name = f"SSS {name} Branch"
-            contacts = []
-            phone = clean_text(payload.get("branchContact"))
-            if phone and phone.casefold() != "no details found":
-                contacts.append(ContactData("phone", phone, source_field="branchContact"))
-            email = clean_text(payload.get("branchEmail"))
-            if email and email.casefold() != "no details found":
-                contacts.append(ContactData("email", email, source_field="branchEmail"))
             candidates.append(
                 FacilityCandidate(
                     source_record_key=row.source_record_key,
@@ -321,7 +312,6 @@ class SssBranchAdapter:
                     ownership="government",
                     ownership_type="GOCC",
                     operator_type="GOCC",
-                    public_access_class="SERVICE_USERS_ONLY",
                     access_conditions=(
                         "SSS branch serving members, employers and covered persons. The "
                         "locator does not state office hours or walk-in rules."
@@ -331,7 +321,6 @@ class SssBranchAdapter:
                         address_text=address or None,
                         precision="unknown",
                     ),
-                    contacts=contacts,
                     functions=[
                         FunctionData(
                             function_code="SOCIAL_SECURITY_SERVICE",
@@ -343,14 +332,6 @@ class SssBranchAdapter:
                                 "region": region,
                                 "address": address,
                             },
-                        )
-                    ],
-                    roles=[
-                        RoleData(
-                            role_type="OPERATOR",
-                            entity_name="Social Security System",
-                            entity_type="GOCC",
-                            evidence={"basis": "Official SSS branch locator"},
                         )
                     ],
                 )

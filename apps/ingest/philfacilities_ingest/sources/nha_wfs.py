@@ -31,7 +31,7 @@ from ..contracts import (
     ValidationResult,
 )
 from ..validators import coordinate_in_philippines
-from .common import clean_text
+from .common import collapse_text
 
 SOURCE_URL = (
     "https://maps.nha.gov.ph/geoserver/NHA_PH/ows?service=WFS&version=1.0.0"
@@ -58,7 +58,7 @@ PUBLIC_FIELDS = (
 
 
 def _text(value: Any) -> str:
-    return re.sub(r"\s+", " ", clean_text(value) or "").strip()
+    return collapse_text(value)
 
 
 def _psgc(value: Any) -> str | None:
@@ -73,34 +73,8 @@ def _subtype(value: str) -> str:
     return text or "HEALTH_FACILITY"
 
 
-def _slug(value: str) -> str:
-    return re.sub(r"[^A-Za-z0-9]+", "-", value).strip("-").upper() or "UNNAMED"
-
-
 def parse_geojson(content: bytes) -> list[dict[str, Any]]:
-    try:
-        payload = json.loads(content)
-    except json.JSONDecodeError as exc:
-        raise ValueError("NHA WFS response is not JSON.") from exc
-    features = payload.get("features") if isinstance(payload, dict) else None
-    if not isinstance(features, list) or not features:
-        raise ValueError("NHA WFS response contains no features.")
-    records: list[dict[str, Any]] = []
-    for index, feature in enumerate(features, start=1):
-        if not isinstance(feature, dict):
-            continue
-        properties = feature.get("properties")
-        if not isinstance(properties, dict):
-            continue
-        geometry = feature.get("geometry") or {}
-        coordinates = geometry.get("coordinates") if isinstance(geometry, dict) else None
-        record = {key: properties.get(key) for key in PUBLIC_FIELDS}
-        record["geometry_type"] = geometry.get("type") if isinstance(geometry, dict) else None
-        record["geometry_coordinates"] = coordinates
-        record["feature_id"] = feature.get("id")
-        record["feature_index"] = index
-        records.append(record)
-    return records
+    return _parse_layer(content, PUBLIC_FIELDS)
 
 
 def _source_key(record: dict[str, Any]) -> str:
@@ -302,7 +276,6 @@ class NhaDohFacilityAdapter:
                     ownership=ownership,
                     ownership_type=ownership_type,
                     operator_type=ownership_type,
-                    public_access_class="UNKNOWN",
                     record_status="active_in_registry",
                     location=LocationData(
                         latitude=latitude,
@@ -553,7 +526,6 @@ class NhaHousingProjectAdapter:
                     ownership="government",
                     ownership_type="GOVERNMENT_UNSPECIFIED",
                     operator_type="GOVERNMENT_UNSPECIFIED",
-                    public_access_class="UNKNOWN",
                     record_status="unknown",
                     location=LocationData(
                         latitude=latitude,
@@ -692,7 +664,6 @@ class NhaLandholdingAdapter:
                     ownership="government",
                     ownership_type="GOVERNMENT_UNSPECIFIED",
                     operator_type="GOVERNMENT_UNSPECIFIED",
-                    public_access_class="UNKNOWN",
                     record_status="unknown",
                     location=LocationData(
                         latitude=latitude,

@@ -35,11 +35,10 @@ from ..contracts import (
     ParsedRelease,
     ParsedRow,
     ReleaseSpec,
-    RoleData,
     ValidationIssue,
     ValidationResult,
 )
-from .common import clean_text
+from .common import clean_text, source_key_slug
 
 DIRECTORY_URL = "https://www.philhealth.gov.ph/about_us/directory/"
 PUBLIC_FIELDS = (
@@ -109,8 +108,7 @@ def _fix_mojibake(value: str) -> str:
 
 
 def _slug(value: str | None) -> str:
-    text = re.sub(r"[^A-Za-z0-9]+", "-", value or "").strip("-").upper()
-    return text or "UNNAMED"
+    return source_key_slug(value, upper=True, default="UNNAMED")
 
 
 def _category_code(section: str | None) -> str:
@@ -468,7 +466,6 @@ class PhilHealthOfficeAdapter:
                     ownership="government",
                     ownership_type="GOCC",
                     operator_type="GOCC",
-                    public_access_class="SERVICE_USERS_ONLY",
                     access_conditions=(
                         "PhilHealth office or service counter serving members, employers "
                         "and accredited providers. The directory does not state appointment "
@@ -491,14 +488,6 @@ class PhilHealthOfficeAdapter:
                                 "region_office": region,
                                 "address": address,
                             },
-                        )
-                    ],
-                    roles=[
-                        RoleData(
-                            role_type="OPERATOR",
-                            entity_name="Philippine Health Insurance Corporation",
-                            entity_type="GOCC",
-                            evidence={"basis": "Official PhilHealth Directory of Offices"},
                         )
                     ],
                 )

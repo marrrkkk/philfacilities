@@ -22,11 +22,15 @@ from __future__ import annotations
 import hashlib
 import io
 import re
+import tempfile
+from collections.abc import Iterator
 from datetime import date, datetime
+from pathlib import Path
 from typing import Any
 
 import openpyxl
 
+from .. import native
 from ..acquisition import AcquisitionError, HttpAcquirer
 from ..contracts import (
     FacilityCandidate,
@@ -191,6 +195,57 @@ def _licensing_status(value: Any) -> str | None:
     return text.removeprefix("Licensing Status:").strip() or None
 
 
+NHFR_COLUMNS = [
+    *REQUIRED_COLUMNS,
+    GOVERNMENT_SUBCLASS_COLUMN,
+    PRIVATE_SUBCLASS_COLUMN,
+    "Health Facility Code Short",
+]
+
+
+def _record_from_raw(raw: dict[str, Any], row_number: int) -> dict[str, Any]:
+    """Normalize one already-read spreadsheet row (native or openpyxl)."""
+
+    ownership_major = clean_text(raw.get("Ownership Major Classification"))
+    subclass_column = (
+        GOVERNMENT_SUBCLASS_COLUMN if ownership_major == "Government" else PRIVATE_SUBCLASS_COLUMN
+    )
+    return {
+        "xlsx_row": row_number,
+        "health_facility_code": clean_text(raw.get("Health Facility Code")),
+        "health_facility_code_short": clean_text(raw.get("Health Facility Code Short")),
+        "facility_name": clean_text(raw.get("Facility Name")),
+        "facility_major_type": clean_text(raw.get("Facility Major Type")),
+        "health_facility_type": clean_text(raw.get("Health Facility Type")),
+        "ownership_major": ownership_major,
+        "ownership_subclassification": clean_text(raw.get(subclass_column)),
+        "region_name": clean_text(raw.get("Region Name")),
+        "region_psgc": _psgc(raw.get("Region PSGC")),
+        "province_name": clean_text(raw.get("Province Name")),
+        "province_psgc": _psgc(raw.get("Province PSGC")),
+        "city_municipality_name": clean_text(raw.get("City/Municipality Name")),
+        "city_municipality_psgc": _psgc(raw.get("City/Municipality PSGC")),
+        "barangay_name": clean_text(raw.get("Barangay Name")),
+        "barangay_psgc": _psgc(raw.get("Barangay PSGC")),
+        "service_capability": clean_text(raw.get("Service Capability")),
+        "bed_capacity": _int(raw.get("Bed Capacity")),
+        "licensing_status_raw": clean_text(raw.get("Licensing Status")),
+        "license_validity_raw": clean_text(raw.get("License Validity Date")),
+    }
+
+
+def iter_nhfr_records(content: bytes) -> Iterator[dict[str, Any]]:
+    """Stream NHFR rows through the native reader when it is available."""
+
+    if not content.startswith(b"PK"):
+        raise ValueError("NHFR content is not an XLSX workbook.")
+    with tempfile.TemporaryDirectory(prefix="pf-nhfr-xlsx-") as directory:
+        path = Path(directory) / "nhfr.xlsx"
+        path.write_bytes(content)
+        for raw in native.iter_xlsx_rows(path, NHFR_COLUMNS):
+            yield _record_from_raw(raw, int(raw["_xlsx_row"]))
+
+
 def parse_nhfr_workbook(content: bytes) -> list[dict[str, Any]]:
     """Read the official XLSX export into one institutional record per row."""
 
@@ -221,36 +276,7 @@ def parse_nhfr_workbook(content: bytes) -> list[dict[str, Any]]:
                 column: row[index] if index < len(row) else None
                 for column, index in columns.items()
             }
-            ownership_major = clean_text(raw.get("Ownership Major Classification"))
-            subclass_column = (
-                GOVERNMENT_SUBCLASS_COLUMN
-                if ownership_major == "Government"
-                else PRIVATE_SUBCLASS_COLUMN
-            )
-            records.append(
-                {
-                    "xlsx_row": row_number,
-                    "health_facility_code": clean_text(raw.get("Health Facility Code")),
-                    "health_facility_code_short": clean_text(raw.get("Health Facility Code Short")),
-                    "facility_name": clean_text(raw.get("Facility Name")),
-                    "facility_major_type": clean_text(raw.get("Facility Major Type")),
-                    "health_facility_type": clean_text(raw.get("Health Facility Type")),
-                    "ownership_major": ownership_major,
-                    "ownership_subclassification": clean_text(raw.get(subclass_column)),
-                    "region_name": clean_text(raw.get("Region Name")),
-                    "region_psgc": _psgc(raw.get("Region PSGC")),
-                    "province_name": clean_text(raw.get("Province Name")),
-                    "province_psgc": _psgc(raw.get("Province PSGC")),
-                    "city_municipality_name": clean_text(raw.get("City/Municipality Name")),
-                    "city_municipality_psgc": _psgc(raw.get("City/Municipality PSGC")),
-                    "barangay_name": clean_text(raw.get("Barangay Name")),
-                    "barangay_psgc": _psgc(raw.get("Barangay PSGC")),
-                    "service_capability": clean_text(raw.get("Service Capability")),
-                    "bed_capacity": _int(raw.get("Bed Capacity")),
-                    "licensing_status_raw": clean_text(raw.get("Licensing Status")),
-                    "license_validity_raw": clean_text(raw.get("License Validity Date")),
-                }
-            )
+            records.append(_record_from_raw(raw, row_number))
         return records
     finally:
         workbook.close()
@@ -294,7 +320,11 @@ class DohNhfrAdapter:
         self.spec = spec
 
     def parse(self, spec: ReleaseSpec) -> ParsedRelease:
-        records = parse_nhfr_workbook(spec.content)
+        records = (
+            iter_nhfr_records(spec.content)
+            if native.HAS_NATIVE
+            else parse_nhfr_workbook(spec.content)
+        )
         rows: list[ParsedRow] = []
         for record in records:
             code = record["health_facility_code"]
@@ -489,7 +519,6 @@ class DohNhfrAdapter:
                         if is_government
                         else "PRIVATE_PUBLIC_SERVICE_PROVIDER"
                     ),
-                    public_access_class="UNKNOWN",
                     record_status="active_in_registry",
                     location=LocationData(
                         address_text=", ".join(part for part in address_parts if part) or None,

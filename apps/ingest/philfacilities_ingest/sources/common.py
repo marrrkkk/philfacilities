@@ -6,6 +6,7 @@ import io
 import re
 from datetime import date, datetime
 from decimal import Decimal
+from html.parser import HTMLParser
 from typing import Any
 
 from dateutil import parser as date_parser
@@ -41,6 +42,105 @@ def clean_text(value: Any) -> str | None:
     # payload keeps the original source bytes.
     text = html.unescape(str(value).replace("\u00a0", " ")).strip()
     return text or None
+
+
+_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def collapse_text(value: Any) -> str:
+    """Return cleaned source text with whitespace collapsed to single spaces."""
+
+    return re.sub(r"\s+", " ", clean_text(value) or "").strip()
+
+
+def html_text_with_line_breaks(value: Any) -> str:
+    """Return visible HTML text, turning ``<br>`` into a comma separator."""
+
+    if not value:
+        return ""
+    text = re.sub(r"<br\s*/?>", ", ", str(value), flags=re.IGNORECASE)
+    text = re.sub(r"\s+", " ", html.unescape(_TAG_RE.sub(" ", text)))
+    text = re.sub(r"\s*,\s*,+", ", ", text)
+    return text.strip(" ,;")
+
+
+def source_key_slug(value: str | None, *, upper: bool = False, default: str = "unnamed") -> str:
+    """Slugify a source value for use inside a source-record key."""
+
+    text = re.sub(r"[^A-Za-z0-9]+", "-", value or "").strip("-")
+    text = text.upper() if upper else text.lower()
+    return text or default
+
+
+def strip_tags_and_collapse(value: str) -> str:
+    """Drop HTML tags and collapse the remaining whitespace."""
+
+    return re.sub(r"\s+", " ", html.unescape(_TAG_RE.sub(" ", value))).strip()
+
+
+def visible_html_lines(document: str) -> list[str]:
+    """Return non-trivial visible text lines from an HTML fragment."""
+
+    text = re.sub(
+        r"<(script|style)\b[^>]*>.*?</\1\s*>",
+        " ",
+        document,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    text = re.sub(r"<[^>]+>", "\n", text)
+    text = html.unescape(text).replace("\u200b", " ")
+    lines = [re.sub(r"\s+", " ", line).strip() for line in text.splitlines()]
+    return [line for line in lines if line and len(line) > 1]
+
+
+class FirstTableParser(HTMLParser):
+    """Collect rows from the first HTML table, ignoring later tables."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.rows: list[list[str]] = []
+        self._row: list[str] | None = None
+        self._cell: list[str] | None = None
+        self._in_table = False
+        self._tables = 0
+
+    def handle_starttag(self, tag: str, _attrs: list[tuple[str, str | None]]) -> None:
+        tag = tag.lower()
+        if tag == "table":
+            self._tables += 1
+            self._in_table = self._tables == 1
+        elif self._in_table and tag == "tr":
+            self._row = []
+        elif self._in_table and tag in {"td", "th"} and self._row is not None:
+            self._cell = []
+
+    def handle_data(self, data: str) -> None:
+        if self._cell is not None:
+            self._cell.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        tag = tag.lower()
+        if tag in {"td", "th"} and self._cell is not None and self._row is not None:
+            self._row.append(clean_text(" ".join(self._cell)) or "")
+            self._cell = None
+        elif tag == "tr" and self._row is not None:
+            if any(self._row):
+                self.rows.append(self._row)
+            self._row = None
+        elif tag == "table" and self._in_table:
+            self._in_table = False
+
+
+def bounded_float(value: Any, bounds: tuple[float, float]) -> float | None:
+    """Parse a number and keep it only when it falls inside ``bounds``."""
+
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not bounds[0] <= number <= bounds[1]:
+        return None
+    return number
 
 
 def has_usable_name(value: Any) -> bool:

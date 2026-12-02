@@ -560,13 +560,6 @@ def name_similarity(
     return round(jaccard, 3), "weak"
 
 
-def is_specific_name(value: str | None) -> bool:
-    """A name is specific when it is more than a generic facility label."""
-
-    key = facility_name_key(value)
-    return len(key) >= 12 and len(key.split()) >= 2
-
-
 def psgc_city_code(code: str | None) -> str | None:
     """Return the 7-digit city/municipality prefix of a 10-digit PSGC code.
 

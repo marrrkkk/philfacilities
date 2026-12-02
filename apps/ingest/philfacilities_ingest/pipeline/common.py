@@ -16,7 +16,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from ..config import IngestSettings
@@ -43,12 +43,39 @@ class IngestResult:
 def build_engine(settings: IngestSettings):
     # Bound parameters can carry source payloads and personal data. Keep them
     # out of exception messages and logs; the statement and error code remain.
-    return create_engine(
+    engine = create_engine(
         settings.database_url,
         pool_pre_ping=True,
         future=True,
         hide_parameters=True,
     )
+
+    @event.listens_for(engine, "connect")
+    def _ingest_connection_settings(dbapi_connection, _connection_record) -> None:
+        # LLVM JIT compilation costs more than it saves on one-shot bulk MERGE
+        # and ANY plans. Set it on the connection so every statement in the
+        # ingest session benefits, including the first one.
+        cursor = dbapi_connection.cursor()
+        try:
+            cursor.execute("SET jit = off")
+        finally:
+            cursor.close()
+
+    return engine
+
+
+def configure_ingest_session(session: Session, settings: IngestSettings) -> None:
+    """Bound durability and JIT for a release transaction.
+
+    ``SET LOCAL`` keeps the settings scoped to this ingest transaction even when
+    the caller owns the session (the CLI and integration fixtures do). Raw
+    releases remain immutable on disk, so losing the last ~200 ms of WAL on a
+    crash cannot corrupt canonical data.
+    """
+
+    sync = "on" if settings.synchronous_commit else "off"
+    session.execute(text("SET LOCAL jit = off"))
+    session.execute(text(f"SET LOCAL synchronous_commit = {sync}"))
 
 
 def session_factory(engine):

@@ -12,7 +12,9 @@ const links = [
   { href: "/directory", label: "Directory" },
   { href: "/map", label: "Map" },
   { href: "/data", label: "Data & Sources" },
+  { href: "/methodology", label: "Methodology" },
   { href: "/api", label: "API" },
+  { href: "/mcp", label: "MCP" },
   { href: "/about", label: "About" },
 ];
 

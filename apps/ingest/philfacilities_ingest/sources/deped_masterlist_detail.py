@@ -36,6 +36,8 @@ from ..contracts import (
     ValidationResult,
 )
 from .common import clean_text, normalise_code
+from .deped_bukas import MANAGEMENT_OPERATOR
+from .deped_masterlist import SECTOR_CLASSIFICATION
 
 # Acquisition ---------------------------------------------------------------
 
@@ -68,33 +70,6 @@ REQUIRED_COLUMNS = {
     "settlement_type",
     "school_subclassification",
     "modified_cultural_offering_classification",
-}
-
-SECTOR_CLASSIFICATION = {
-    "public": ("government", "GOVERNMENT_UNSPECIFIED", "GOVERNMENT_FACILITY"),
-    "private": (
-        "private",
-        "PRIVATE_UNSPECIFIED",
-        "PRIVATE_PUBLIC_SERVICE_PROVIDER",
-    ),
-    "suc_luc": (
-        "government",
-        "PUBLIC_EDUCATIONAL_INSTITUTION",
-        "GOVERNMENT_FACILITY",
-    ),
-}
-
-# The source's ``school_subclassification`` states who manages the school.
-MANAGEMENT_OPERATOR = {
-    "deped_managed": "NATIONAL_GOVERNMENT",
-    "local_government": "LOCAL_GOVERNMENT",
-    "suc_managed": "PUBLIC_EDUCATIONAL_INSTITUTION",
-    "luc": "PUBLIC_EDUCATIONAL_INSTITUTION",
-    "dost_managed": "NATIONAL_GOVERNMENT",
-    "other_ga_managed": "NATIONAL_GOVERNMENT",
-    "non_sectarian": "PRIVATE_UNSPECIFIED",
-    "sectarian": "PRIVATE_UNSPECIFIED",
-    "local_international_school": "PRIVATE_UNSPECIFIED",
 }
 
 # Explicit combined offering categories; anything else leaves the booleans

@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -36,9 +36,10 @@ from philfacilities_api.models import (
 )
 from shapely.geometry import Point
 from shapely.strtree import STRtree
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from . import native
 from .osm_boundaries import SPATIAL_RESOLUTION_VERSION, _as_multipolygon
 from .psgc_fill import (
     MAX_IDS_PER_QUERY,
@@ -291,6 +292,128 @@ def load_boundary_index(
     return BoundaryIndex(features, geography), release_label
 
 
+POINT_TEMP_TABLE = "tmp_psgc_points"
+BOUNDARY_TEMP_TABLE = "tmp_psgc_subdivided"
+
+
+def load_sql_boundary_lookups(
+    session: Session, geography: GeographyIndex
+) -> tuple[dict[tuple[str, str], BoundaryLookup], str | None, int]:
+    """Resolve point containment in PostgreSQL instead of a Shapely STRtree.
+
+    Large boundaries are subdivided and indexed once in a session temp table;
+    current location points are COPYed as plain coordinate strings. One spatial
+    join yields the containing boundaries for every point, and the existing
+    deepest-code/ancestor rules are applied to those rows in Python. No polygon
+    WKB is decoded into Shapely objects in the ingest process.
+    """
+
+    connection = session.connection()
+    connection.execute(text(f"DROP TABLE IF EXISTS pg_temp.{BOUNDARY_TEMP_TABLE}"))
+    connection.execute(
+        text(
+            f"""
+            CREATE TEMP TABLE {BOUNDARY_TEMP_TABLE} AS
+            SELECT boundary.psgc_code, boundary.admin_level,
+                   boundary.geographic_level, boundary.parent_psgc_code, piece.geom
+            FROM geo.osm_admin_boundaries boundary
+            CROSS JOIN LATERAL ST_Subdivide(boundary.geom, 64) AS piece(geom)
+            WHERE boundary.psgc_code IS NOT NULL
+              AND boundary.geom IS NOT NULL
+              AND ST_IsValid(boundary.geom)
+            """
+        )
+    )
+    connection.execute(
+        text(
+            f"CREATE INDEX ix_{BOUNDARY_TEMP_TABLE}_geom ON {BOUNDARY_TEMP_TABLE} USING gist (geom)"
+        )
+    )
+
+    coordinates = session.execute(
+        select(FacilityLocation.latitude, FacilityLocation.longitude)
+        .join(Facility, Facility.id == FacilityLocation.facility_id)
+        .where(
+            FacilityLocation.is_current.is_(True),
+            FacilityLocation.geom.is_not(None),
+            FacilityLocation.latitude.is_not(None),
+            FacilityLocation.longitude.is_not(None),
+            Facility.is_synthetic.is_(False),
+        )
+    ).all()
+    points = {(str(float(latitude)), str(float(longitude))) for latitude, longitude in coordinates}
+
+    connection.execute(text(f"DROP TABLE IF EXISTS pg_temp.{POINT_TEMP_TABLE}"))
+    connection.execute(
+        text(f"CREATE TEMP TABLE {POINT_TEMP_TABLE} (latitude text, longitude text) ON COMMIT DROP")
+    )
+    cursor = connection.connection.dbapi_connection.cursor()
+    try:
+        with cursor.copy(
+            f"COPY {POINT_TEMP_TABLE} (latitude, longitude) FROM STDIN WITH (FORMAT binary)"
+        ) as writer:
+            writer.write(native.pg_copy_header())
+            for latitude, longitude in points:
+                writer.write(
+                    native.pg_copy_row(
+                        [native.encode_text(latitude), native.encode_text(longitude)]
+                    )
+                )
+            writer.write(native.pg_truncator())
+    finally:
+        cursor.close()
+
+    matches = session.execute(
+        text(
+            f"""
+            SELECT points.latitude, points.longitude, boundary.psgc_code,
+                   boundary.admin_level
+            FROM {POINT_TEMP_TABLE} points
+            JOIN {BOUNDARY_TEMP_TABLE} boundary
+              ON ST_Covers(
+                  boundary.geom,
+                  ST_SetSRID(
+                      ST_MakePoint(points.longitude::double precision,
+                                   points.latitude::double precision),
+                      4326
+                  )
+              )
+            """
+        )
+    ).all()
+    grouped: dict[tuple[str, str], list[tuple[str, int]]] = defaultdict(list)
+    for latitude, longitude, code, level in matches:
+        grouped[(latitude, longitude)].append((code, int(level)))
+
+    lookups: dict[tuple[str, str], BoundaryLookup] = {}
+    for point, hits in grouped.items():
+        best_level = max(level for _code, level in hits)
+        deepest = {code for code, level in hits if level == best_level}
+        if len(deepest) != 1:
+            lookups[point] = BoundaryLookup(POLYGON_CONFLICT, admin_level=best_level)
+            continue
+        code = next(iter(deepest))
+        if any(other != code and not geography.is_ancestor(other, code) for other, _level in hits):
+            lookups[point] = BoundaryLookup(INCONSISTENT, admin_level=best_level)
+            continue
+        lookups[point] = BoundaryLookup("resolved", psgc_code=code, admin_level=best_level)
+
+    release_label = session.scalar(
+        text(
+            "SELECT release_label FROM geo.osm_admin_boundaries "
+            "WHERE psgc_code IS NOT NULL AND geom IS NOT NULL AND ST_IsValid(geom) "
+            "ORDER BY id LIMIT 1"
+        )
+    )
+    boundary_count = session.scalar(
+        text(
+            "SELECT count(*) FROM geo.osm_admin_boundaries "
+            "WHERE psgc_code IS NOT NULL AND geom IS NOT NULL AND ST_IsValid(geom)"
+        )
+    )
+    return lookups, release_label, int(boundary_count or 0)
+
+
 def _coordinate_rows(session: Session, *, batch_size: int = MAX_IDS_PER_QUERY):
     statement = (
         select(FacilityLocation, Facility.slug)
@@ -361,8 +484,8 @@ def fill_location_psgc_from_map(
             select(AdministrativeUnit).where(AdministrativeUnit.release_id == release.id)
         ).all()
     )
-    boundaries, boundary_release = load_boundary_index(session, geography)
-    if not boundaries.features:
+    lookups, boundary_release, boundary_count = load_sql_boundary_lookups(session, geography)
+    if not boundary_count:
         raise ValueError(
             "No resolved OSM administrative boundaries are loaded; "
             "run import-osm-boundaries --apply first."
@@ -372,7 +495,7 @@ def fill_location_psgc_from_map(
         prefer_map=prefer_map,
         geography_release=release.release_label,
         boundary_release=boundary_release,
-        boundaries=len(boundaries.features),
+        boundaries=boundary_count,
     )
     existing_claims = _existing_psgc_claims(session) if apply else set()
 
@@ -382,7 +505,10 @@ def fill_location_psgc_from_map(
             if location.latitude is None or location.longitude is None:
                 stats.outcomes[NO_COORDINATES] += 1
                 continue
-            lookup = boundaries.lookup(float(location.latitude), float(location.longitude))
+            lookup = lookups.get(
+                (str(float(location.latitude)), str(float(location.longitude))),
+                BoundaryLookup(NO_BOUNDARY),
+            )
             decision = classify(
                 location.psgc_code,
                 lookup,

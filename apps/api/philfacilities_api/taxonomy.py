@@ -5,11 +5,7 @@ check constraints and API literals mirror these values. It deliberately separate
 
 * what kind of physical entity a record represents (``facility_kind``);
 * why the record qualifies for the registry (``inclusion_class``);
-* who owns, operates, manages, hosts, funds, regulates or accredits it
-  (``facility_roles``);
-* what the place is for (``facility_functions`` / category / subtype);
-* what is delivered there (``facility_services``);
-* the conditions of entry (``public_access_class``).
+* what the place is for (``facility_functions`` / category / subtype).
 
 The taxonomy is descriptive, not a claim of national completeness. A category may
 exist here before a verified source has been acquired for it.
@@ -147,41 +143,6 @@ OWNERSHIP_TYPE_LABELS: Final[dict[str, str]] = {
 }
 
 # ---------------------------------------------------------------------------
-# Public access
-# ---------------------------------------------------------------------------
-
-PUBLIC_FREE: Final = "PUBLIC_FREE"
-PUBLIC_PAID_OR_CONDITIONAL: Final = "PUBLIC_PAID_OR_CONDITIONAL"
-SERVICE_USERS_ONLY: Final = "SERVICE_USERS_ONLY"
-APPOINTMENT_ONLY: Final = "APPOINTMENT_ONLY"
-MEMBERS_STUDENTS_ONLY: Final = "MEMBERS_STUDENTS_ONLY"
-STAFF_ONLY: Final = "STAFF_ONLY"
-RESTRICTED: Final = "RESTRICTED"
-ACCESS_UNKNOWN: Final = "UNKNOWN"
-
-ACCESS_CLASSES: Final = (
-    PUBLIC_FREE,
-    PUBLIC_PAID_OR_CONDITIONAL,
-    SERVICE_USERS_ONLY,
-    APPOINTMENT_ONLY,
-    MEMBERS_STUDENTS_ONLY,
-    STAFF_ONLY,
-    RESTRICTED,
-    ACCESS_UNKNOWN,
-)
-
-ACCESS_CLASS_LABELS: Final[dict[str, str]] = {
-    PUBLIC_FREE: "Public, free",
-    PUBLIC_PAID_OR_CONDITIONAL: "Public, paid or conditional",
-    SERVICE_USERS_ONLY: "Service users only",
-    APPOINTMENT_ONLY: "Appointment only",
-    MEMBERS_STUDENTS_ONLY: "Members or students only",
-    STAFF_ONLY: "Staff only",
-    RESTRICTED: "Restricted",
-    ACCESS_UNKNOWN: "Unknown",
-}
-
-# ---------------------------------------------------------------------------
 # Record lifecycle
 # ---------------------------------------------------------------------------
 
@@ -199,26 +160,6 @@ RECORD_STATUS_LABELS: Final[dict[str, str]] = {
     "unknown": "Unknown",
     "under_review": "Under review",
     "merged": "Merged",
-}
-
-# ---------------------------------------------------------------------------
-# Contact channels
-# ---------------------------------------------------------------------------
-
-PHONE: Final = "phone"
-EMAIL: Final = "email"
-WEBSITE: Final = "website"
-OPENING_HOURS: Final = "opening_hours"
-OTHER_CONTACT: Final = "other"
-
-CONTACT_TYPES: Final = (PHONE, EMAIL, WEBSITE, OPENING_HOURS, OTHER_CONTACT)
-
-CONTACT_TYPE_LABELS: Final[dict[str, str]] = {
-    PHONE: "Telephone",
-    EMAIL: "Email",
-    WEBSITE: "Website",
-    OPENING_HOURS: "Opening hours",
-    OTHER_CONTACT: "Other contact",
 }
 
 # ---------------------------------------------------------------------------

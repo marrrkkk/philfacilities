@@ -102,7 +102,11 @@ See [Web app](web.md) and [Design system](design-system.md).
 
 ## 8. Data corrections
 
-If a published record is wrong, report the facility ID or URL, the field, observed and correct values, and an official evidence link. Do not send personal data, patient/learner information, or restricted source rows through a public issue. A correction is not a hand edit to a database row: add or update source evidence and the parser, re-run the source, and preserve the change event. If the source itself is wrong, record the discrepancy rather than overwriting the source value.
+If a published record is wrong, use the in-app **Suggest a correction** form on the facility profile when `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED` is on; it posts anonymously to `POST /intake/corrections`. Give the facility, an allowlisted field, the proposed value, a reason, and an official evidence link when you have one (required before the suggestion can be accepted). The form is for wrong field values on existing facilities only — not new facilities, merges, closures, names, coordinates, or operational/licence status.
+
+If intake is not enabled on the deployment, use the [data correction issue template](../.github/ISSUE_TEMPLATE/data_correction.yml) instead and include the facility ID or URL, the field, observed and correct values, and an official evidence link. In either route, do not send personal data, patient/learner information, private contacts, or restricted source rows through a public issue or form. A user submission is a tip, not authoritative evidence: it enters an internal `pending` queue for maintainer review, and reviewer details stay private.
+
+A correction is not a hand edit to a database row: add or update source evidence and the parser, re-run the source, and preserve the change event. A maintainer accepts and applies a suggestion only with official evidence, which creates a reviewed, source-linked assertion and a history event. If the source itself is wrong, record the discrepancy rather than overwriting the source value. See [Data policy](data-policy.md) §9 and [Public API](api.md) §12.
 
 ## 9. Review expectations
 

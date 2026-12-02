@@ -19,6 +19,7 @@ from datetime import datetime
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from ..text_normalization import sql_literal
 from .field_coverage import (
     FIELD_COVERAGE_VERSION,
     FIELDS,
@@ -26,19 +27,16 @@ from .field_coverage import (
     _public_source_ids,
     utcnow,
 )
+from .mv import refresh_materialized_view
 
 MV_NAME = "stats.api_field_coverage"
 MV_INDEX = "ux_api_field_coverage_field_category"
 
 
-def _sql_literal(value: str) -> str:
-    return "'" + value.replace("'", "''") + "'"
-
-
 def _eligibility_sql(definition: FieldDefinition) -> str:
     conditions = ["core.facilities.publication_status = 'public'"]
     if definition.type_scope:
-        conditions.append(f"core.facilities.facility_type = {_sql_literal(definition.type_scope)}")
+        conditions.append(f"core.facilities.facility_type = {sql_literal(definition.type_scope)}")
     if definition.require_current_location:
         conditions.append(
             "EXISTS (SELECT 1 FROM core.facility_locations "
@@ -71,8 +69,8 @@ def build_definition_sql(fields: tuple[FieldDefinition, ...] = FIELDS) -> str:
     for definition in fields:
         branches.append(
             "    SELECT "
-            f"{_sql_literal(definition.path)}::text AS field, "
-            f"{_sql_literal(definition.scope)}::text AS scope, "
+            f"{sql_literal(definition.path)}::text AS field, "
+            f"{sql_literal(definition.scope)}::text AS scope, "
             "core.facilities.facility_type::text AS category, "
             "1::bigint AS eligible, "
             f"CASE WHEN {_populated_sql(definition)} THEN 1::bigint ELSE 0::bigint END "
@@ -106,12 +104,7 @@ def refresh_coverage_mv(session: Session, *, concurrent: bool = True) -> None:
     AUTOCOMMIT connection rather than the caller's session.
     """
 
-    keyword = (
-        "REFRESH MATERIALIZED VIEW CONCURRENTLY" if concurrent else "REFRESH MATERIALIZED VIEW"
-    )
-    bind = session.get_bind()
-    with bind.execution_options(isolation_level="AUTOCOMMIT").connect() as connection:
-        connection.execute(text(f"{keyword} {MV_NAME}"))
+    refresh_materialized_view(session, MV_NAME, concurrent=concurrent)
 
 
 def coverage_mv_fresh(session: Session) -> bool:

@@ -49,6 +49,24 @@ def test_every_source_has_access_and_rights_metadata() -> None:
         assert normalize_rights(source.rights), key
 
 
+def test_every_source_has_a_concise_public_description() -> None:
+    from philfacilities_ingest.sources.registry_data import SOURCE_DESCRIPTIONS
+
+    assert set(SOURCE_DESCRIPTIONS) == set(REAL_SOURCES)
+    for key, description in SOURCE_DESCRIPTIONS.items():
+        assert 40 <= len(description) <= 400, key
+        assert not description.lower().startswith("no description"), key
+
+    for source in REAL_SOURCES.values():
+        spec = source_spec(
+            source,
+            release_label="REGISTRY-INTEGRITY-TEST",
+            filename="fixture.bin",
+            content=b"fixture",
+        )
+        assert spec.description == SOURCE_DESCRIPTIONS[source.key], source.key
+
+
 def test_public_rights_sources_have_attribution_or_are_internal() -> None:
     missing: list[str] = []
     for key, source in REAL_SOURCES.items():

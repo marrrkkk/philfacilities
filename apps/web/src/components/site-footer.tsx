@@ -5,7 +5,7 @@ const groups = [
     title: "Product",
     links: [
       { href: "/directory", label: "Facility directory" },
-      { href: "/map", label: "Map" },
+      { href: "/map", label: "3D, 2D & satellite map" },
       { href: "/data", label: "Data & sources" },
       { href: "/status", label: "Status" },
     ],
@@ -14,6 +14,7 @@ const groups = [
     title: "Developers",
     links: [
       { href: "/api", label: "API overview" },
+      { href: "/mcp", label: "MCP server" },
       { href: "/api#examples", label: "Request examples" },
       { href: "/data/dictionary", label: "Data dictionary" },
       { href: "/data", label: "Dataset catalogue" },

@@ -13,9 +13,6 @@ NAME_ALIASES = ["name", "area_name", "geographic_name", "name_of_area"]
 LEVEL_ALIASES = ["geographic_level", "level", "geo_level"]
 PARENT_ALIASES = ["parent_psgc_code", "parent_code", "parent_psgc"]
 CORRESPONDENCE_ALIASES = ["correspondence_code", "correspondence"]
-OLD_NAME_ALIASES = ["old_name", "previous_name"]
-CITY_CLASS_ALIASES = ["city_class", "city_classification"]
-INCOME_ALIASES = ["income_classification", "income_class"]
 URBAN_RURAL_ALIASES = ["urban_rural", "urbanrural"]
 ISLAND_ALIASES = ["island_region", "island_group"]
 
@@ -31,9 +28,6 @@ class ParsedUnit:
     geographic_level: str
     parent_psgc_code: str | None
     correspondence_code: str | None
-    old_name: str | None
-    city_class: str | None
-    income_classification: str | None
     urban_rural: str | None
     island_region: str | None
     raw_payload: dict[str, Any]
@@ -134,32 +128,6 @@ def parse_psgc_workbook(content: bytes) -> tuple[list[ParsedUnit], list[str]]:
                                     for name in CORRESPONDENCE_ALIASES
                                     if payload.get(name)
                                 ),
-                                None,
-                            )
-                        ),
-                        old_name=clean_text(
-                            next(
-                                (
-                                    payload.get(name)
-                                    for name in OLD_NAME_ALIASES
-                                    if payload.get(name)
-                                ),
-                                None,
-                            )
-                        ),
-                        city_class=clean_text(
-                            next(
-                                (
-                                    payload.get(name)
-                                    for name in CITY_CLASS_ALIASES
-                                    if payload.get(name)
-                                ),
-                                None,
-                            )
-                        ),
-                        income_classification=clean_text(
-                            next(
-                                (payload.get(name) for name in INCOME_ALIASES if payload.get(name)),
                                 None,
                             )
                         ),

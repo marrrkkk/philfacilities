@@ -1,6 +1,6 @@
 # API developer-experience improvement plan
 
-> **Status** — Proposal, not yet accepted. No code changes are included.
+> **Status** — Implemented (2026-11-21); retained as a historical design record. Phase gates passed in [the evidence file](operations/evidence/2026-11-21-api-dx-phase-gates.json).
 > **Audience** — API maintainers, web/MCP client developers, reviewers.
 > **Machine contract** — [`packages/api-client/openapi.json`](../packages/api-client/openapi.json) stays authoritative. This plan never proposes a second source of truth.
 > **Evidence** — Measured against the running local API and working PostgreSQL database on 2026-11-21. Re-measure before each phase gate; do not copy volatile counts into prose.
@@ -51,12 +51,8 @@ All numbers below were measured locally; timing figures are single-run observati
 | Field / collection | Non-null or populated | Share |
 |---|---:|---:|
 | `relationships[]` | 0 rows in the entire database | 0% |
-| `school.resources[]` / `/schools/{id}/resources` | 0 rows in the entire database | 0% |
+| `school.resources[]` / `/schools/{id}/resources` | Removed in migration 0032; cells stay in preserved releases | 0% |
 | `access_conditions` | 1,718 | 0.75% |
-| `services[]` | 1,540 facilities | 0.67% |
-| `contacts[]` | 3,175 facilities | 1.38% |
-| `roles[]` | 2,589 facilities | 1.13% |
-| `public_access_class` | 2,608 | 1.14% |
 | `postal_code` (of 227,911 current locations) | 27,924 | 12.3% |
 | `functions[]` | 40,839 facilities | 17.8% |
 | `ownership_type` / `operator_type` | 127,414 / 117,989 | 55.6% / 51.5% |
@@ -68,7 +64,7 @@ All numbers below were measured locally; timing figures are single-run observati
 
 Additional detail: in school profiles, `sector`, `school_management`, `division` and `district` are each ~45% filled; in health profiles, `licensing_status` is 27.8% filled. `source_count` is exactly `len(source_refs)` and `functions[]` on a summary duplicates `function_details[]` on detail.
 
-**Conclusion.** The fields are not useless *as data* — provenance and null-preservation are the product. They are useless *in the default response* for most consumers. Fix presentation, not the data model.
+**Conclusion.** The fields are not useless *as data* — provenance and null-preservation are the product. They are useless *in the default response* for most consumers. Fix presentation, not the data model. The exceptions were `school.resources[]`, `services[]`, `roles[]` and `contacts[]`: each was populated for at most 1.4% of facilities, so migrations 0032 and 0033 removed the derived collections while leaving the source cells in the preserved releases and source records.
 
 ### 1.3 Why it looks like "only schools and health"
 
@@ -119,7 +115,7 @@ At the time of writing, the checkout has uncommitted user changes, including `ap
 ### Acceptance
 
 - The audit script runs against the working DB without mutating it.
-- Counts for at least `relationships`, `school.resources`, `public_access_class`, `contacts`, and `postal_code` match §1.2 within a documented tolerance.
+- Counts for at least `relationships` and `postal_code` match §1.2 within a documented tolerance.
 - Evidence file is dated and contains the gate definition used.
 
 ## 4. Phase 1 — First shippable slice
@@ -128,7 +124,7 @@ Three independent items; ship in this order.
 
 ### 4.1 `GET /v1/fields` — field-coverage endpoint
 
-**Problem solved:** a developer can currently only discover by trial and error that `relationships[]` is always empty and `public_access_class` is 1% populated.
+**Problem solved:** a developer can currently only discover by trial and error that `relationships[]` is always empty.
 
 **Design**
 
@@ -223,9 +219,9 @@ Each item is independent; do not bundle them into a single large PR.
 
 ### 5.1 One detail shape across domain endpoints
 
-- `/v1/schools/{id}` currently returns `{facility, resources}`; `/v1/health-facilities/{id}` returns `{facility, licenses, accreditations}`; `/v1/facilities/{id}` returns `FacilityDetail`.
+- `/v1/schools/{id}` currently returns `{facility}`; `/v1/health-facilities/{id}` returns `{facility, licenses, accreditations}`; `/v1/facilities/{id}` returns `FacilityDetail`.
 - Add `?view=compact|full` and `?include=` to the domain endpoints, and have `full` return `FacilityDetail` with the typed profile and domain collections populated. Keep the existing wrapper keys for backwards compatibility under the current default; make the unified shape opt-in first (e.g. `?shape=detail`), then deprecate wrappers with notice.
-- Mark `/v1/schools/{id}/resources` as currently empty in its OpenAPI description until a public resource observation source exists. Do not remove the endpoint in `/v1`.
+- School resource observations were removed from the public schema in migration 0032; their cells remain in preserved releases and source records.
 
 **Tests:** contract for both shapes; integration that school/health detail and generic detail return identical classification fields; no restricted accreditations or licences leak.
 
@@ -285,7 +281,7 @@ Additive aliases only — never rename or remove:
 
 ### 6.3 Honest endpoints and future typed profiles
 
-- Document `/v1/schools/{id}/resources` as empty until a public observation source is ingested.
+- School resource observations are removed; documented as preserved source cells, not a public field.
 - Add typed profiles for other categories **only** when a rights-cleared authoritative source exists for them. The generic `facility_type` filter plus `function_details` and `roles` already express most cross-category facts; do not fabricate a profile to make the API look symmetric.
 
 ## 7. Verification workflow (every phase)
@@ -329,7 +325,7 @@ Integration tests must use the dedicated `_test` database (default port 54330); 
 
 **Rollback.** Phases 1–3 are additive code/config changes: revert the commit and regenerate the OpenAPI document. The only item requiring a migration is the optional materialized view in §4.1; keep it as a separate, revertable migration.
 
-## 9. Open decisions (resolve before implementation)
+## 9. Decisions (resolved during implementation)
 
 1. **Error envelope** — recommend keeping flat and fixing docs (§4.3); confirm with client owners.
 2. **Endpoint name** — `/v1/fields` vs `/v1/statistics/fields`; recommend `/v1/fields` for discoverability, with a link from `/v1`.

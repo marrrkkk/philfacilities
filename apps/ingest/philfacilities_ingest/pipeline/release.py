@@ -82,7 +82,7 @@ def ensure_source(session: Session, spec: ReleaseSpec) -> tuple[Agency, Dataset,
             agency_id=agency.id,
             slug=spec.dataset_slug,
             name=spec.dataset_name,
-            description=None,
+            description=spec.description,
             source_url=spec.source_url,
             access_method=spec.access_method,
             terms_url=spec.terms_url,
@@ -102,6 +102,8 @@ def ensure_source(session: Session, spec: ReleaseSpec) -> tuple[Agency, Dataset,
         session.add(dataset)
         session.flush()
     else:
+        if spec.description and spec.description != dataset.description:
+            dataset.description = spec.description
         dataset.source_url = spec.source_url or dataset.source_url
         dataset.terms_url = spec.terms_url or dataset.terms_url
         if not dataset.is_synthetic:

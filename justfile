@@ -50,6 +50,13 @@ backup-db:
 restore-verify *args:
     scripts/db_restore_verify.sh {{args}}
 
+# Native encoder crate (optional; pure-Python fallbacks remain available).
+native-test:
+    cargo test --manifest-path crates/philfacilities-native/Cargo.toml
+
+native-build:
+    uv run --group native maturin develop --release --manifest-path crates/philfacilities-native/Cargo.toml --features python
+
 # Build the public-only read model that Heroku serves (does not touch Heroku).
 # Requires PHILFACILITIES_DATABASE_URL pointing at the authoritative database.
 publish:

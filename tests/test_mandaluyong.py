@@ -114,7 +114,6 @@ def test_adapter_withholds_contacts_and_chairperson() -> None:
     assert candidate.facility_subtype == "OTHER_GOVERNMENT_OFFICE"
     assert candidate.inclusion_class == "GOVERNMENT_FACILITY"
     assert candidate.ownership_type == "LOCAL_GOVERNMENT"
-    assert candidate.public_access_class == "UNKNOWN"
     assert candidate.location.address_text == "123 A. Bonifacio Avenue, Mandaluyong City"
     assert candidate.location.precision == "unknown"
     assert candidate.location.latitude is None

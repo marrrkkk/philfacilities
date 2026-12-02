@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-11-14T16:46:34.869910+00:00",
+  "generated_at": "2026-11-27T10:21:03.621471+00:00",
   "purpose": "Deterministic synthetic fixtures for PhilFacilities tests and demo.",
   "files": [
     {
       "filename": "synthetic-psgc-2026-q3.xlsx",
-      "bytes": 9038,
-      "sha256": "2cea1da8b3a39b1c89132d5c1b0e8e09823ba8a6f456bebcd359293c2509e773",
+      "bytes": 8628,
+      "sha256": "558e9023704c3c94072055866bec6937f53fadbe99bc54054cd94f85104e5af1",
       "synthetic": true,
       "notice": "Synthetic demonstration data; not an official government release."
     },
     {
       "filename": "synthetic-deped-masterlist-2024-2025.xlsx",
-      "bytes": 6832,
-      "sha256": "bd1200f38a2b7b92f5f15ffd099518e277bae9d8a3f6b8654ccbb5b0a6262ea2",
+      "bytes": 6777,
+      "sha256": "6a62e2d594c5271c5c9bf259c3395e1d69a74daa484aef1f6c8bcd6b044271b2",
       "synthetic": true,
       "notice": "Synthetic demonstration data; not an official government release."
     },
@@ -32,8 +32,8 @@
     },
     {
       "filename": "synthetic-doh-facilities-2026.csv",
-      "bytes": 1773,
-      "sha256": "d573f174722ba0e4f1b898459ee3fb898442a7a178e65d49b8bdf938a646fcae",
+      "bytes": 1769,
+      "sha256": "e3bdaad423feeed83e58ad3e93c0628db3c0a0a9228748bbdc531af74eeec506",
       "synthetic": true,
       "notice": "Synthetic demonstration data; not an official government release."
     },

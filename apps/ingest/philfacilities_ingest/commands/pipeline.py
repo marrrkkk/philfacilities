@@ -21,6 +21,7 @@ from sqlalchemy import select
 from ..assertions import backfill_assertions
 from ..config import get_settings
 from ..contracts import ReleaseSpec
+from ..finalize import finalize_data
 from ..fusion import (
     FUSION_STATUSES,
     apply_fusions,
@@ -481,6 +482,58 @@ def import_osm_boundaries_command(
     typer.echo(json.dumps(result.to_dict(include_rows=False), indent=2, default=str))
     if not apply:
         typer.echo("dry run: pass --apply to replace the stored boundary layer.")
+
+
+def finalize_data_command(
+    apply: Annotated[
+        bool,
+        typer.Option(
+            "--apply/--dry-run",
+            help="Apply the deterministic data-finishing passes. Default is a dry run.",
+        ),
+    ] = False,
+    limit: Annotated[int, typer.Option(min=1, help="Maximum rows per pass.")] = 100_000,
+    only: Annotated[
+        list[str] | None,
+        typer.Option("--only", help="Run only named passes; repeat to select several."),
+    ] = None,
+) -> None:
+    """Finish ingested data: OSM locations, identity, normalisation, fusion."""
+
+    engine, session = _session()
+    try:
+        results = finalize_data(session, apply=apply, limit=limit, only=set(only) if only else None)
+        typer.echo(json.dumps(results, indent=2, default=str))
+    finally:
+        session.close()
+        engine.dispose()
+
+
+def refresh_views_command() -> None:
+    """Refresh both read-side projections once, in parallel.
+
+    Useful after manual canonical edits or after a batch run that used deferred
+    materialized-view refreshes. Missing views are logged and ignored, matching
+    the publication hook's best-effort behaviour.
+    """
+
+    from ..pipeline.coverage_refresh import refresh_all_mvs
+
+    engine, session = _session()
+    try:
+        refresh_all_mvs(session)
+        typer.echo(
+            json.dumps(
+                {
+                    "status": "refreshed",
+                    "views": ["stats.api_field_coverage", "stats.search_terms"],
+                },
+                indent=2,
+            )
+        )
+    finally:
+        session.close()
+        engine.dispose()
 
 
 def backfill_assertions_command() -> None:

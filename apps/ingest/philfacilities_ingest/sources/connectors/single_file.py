@@ -63,6 +63,7 @@ class SingleFileConnector:
         timeout_seconds: float = 120.0,
         dataset_slug: str | None = None,
         dataset_name: str | None = None,
+        description: str | None = None,
     ) -> None:
         if url is None and fetcher is None:
             raise ValueError(f"{key}: SingleFileConnector needs a URL or a fetcher")
@@ -85,6 +86,7 @@ class SingleFileConnector:
         self.timeout_seconds = timeout_seconds
         self.dataset_slug = dataset_slug
         self.dataset_name = dataset_name
+        self.description = description
 
     def _acquire(self, ctx: AcquisitionContext) -> tuple[bytes, str, dict[str, Any], datetime]:
         if ctx.input_path is not None:
@@ -144,6 +146,7 @@ class SingleFileConnector:
             reference_period_end=_date_value(self.reference_period_end, ctx.today),
             dataset_slug=self.dataset_slug,
             dataset_name=self.dataset_name,
+            description=self.description,
             notes=notes,
             metadata=metadata,
             kind=KIND_FACILITY,

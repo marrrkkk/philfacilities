@@ -50,9 +50,6 @@ def register(mcp: MCPServer, api: ApiClient, annotations: ToolAnnotations) -> No
         ] = None,
         ownership_type: Annotated[str | None, Field(description="Ownership type code.")] = None,
         operator_type: Annotated[str | None, Field(description="Operator type code.")] = None,
-        public_access_class: Annotated[
-            str | None, Field(description="Public access class code.")
-        ] = None,
         region_code: CODE = None,
         province_code: CODE = None,
         municipality_code: CODE = None,
@@ -87,7 +84,6 @@ def register(mcp: MCPServer, api: ApiClient, annotations: ToolAnnotations) -> No
                     "inclusion_class": inclusion_class,
                     "ownership_type": ownership_type,
                     "operator_type": operator_type,
-                    "public_access_class": public_access_class,
                     "region_code": region_code,
                     "province_code": province_code,
                     "municipality_code": municipality_code,

@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from philfacilities_api.taxonomy import CATEGORY_SUBTYPES
 
+from .taxonomy_labels import fold_label as _fold
+
 # Canonical health subtypes. ``INFIRMARY`` is part of the taxonomy because the
 # DOH NHFR publishes it as a specific class.
 CANONICAL_HEALTH_SUBTYPES = frozenset(CATEGORY_SUBTYPES["health_facility"])
@@ -159,12 +161,6 @@ NON_HEALTH_LABELS = frozenset(
         "vaccination centre",
     }
 )
-
-
-def _fold(value: str | None) -> str:
-    return " ".join(
-        (value or "").replace("_", " ").replace("-", " ").replace("/", " ").split()
-    ).lower()
 
 
 def classify_health_subtype(value: str | None) -> tuple[bool, str | None]:

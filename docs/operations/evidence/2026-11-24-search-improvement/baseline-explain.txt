@@ -1,0 +1,50 @@
+QUERY:
+ SELECT core.facilities.id 
+FROM core.facilities 
+WHERE core.facilities.id IN (SELECT core.facilities.id 
+FROM core.facilities 
+WHERE lower(core.facilities.display_name) LIKE lower('%Synthetic Demo School 01%') UNION SELECT core.facilities.id 
+FROM core.facilities 
+WHERE lower(core.facilities.official_name) LIKE lower('%Synthetic Demo School 01%') UNION SELECT source.facility_source_links.facility_id 
+FROM source.facility_source_links JOIN source.records ON source.facility_source_links.source_record_id = source.records.id 
+WHERE lower(source.records.source_record_key) LIKE lower('%Synthetic Demo School 01%') UNION SELECT core.facility_locations.facility_id 
+FROM core.facility_locations 
+WHERE core.facility_locations.is_current IS true AND lower(core.facility_locations.address_text) LIKE lower('%Synthetic Demo School 01%') UNION SELECT core.facility_locations.facility_id 
+FROM core.facility_locations JOIN geo.administrative_units ON geo.administrative_units.release_id = (SELECT geo.geographic_releases.id 
+FROM geo.geographic_releases ORDER BY geo.geographic_releases.reference_date DESC NULLS LAST
+ LIMIT 1) AND lower(geo.administrative_units.name) LIKE lower('%Synthetic Demo School 01%') AND starts_with(core.facility_locations.psgc_code, CASE WHEN (geo.administrative_units.geographic_level = 'region') THEN substr(geo.administrative_units.psgc_code, 1, 2) WHEN (geo.administrative_units.geographic_level = 'province') THEN substr(geo.administrative_units.psgc_code, 1, 5) WHEN (geo.administrative_units.geographic_level = 'municipality') THEN substr(geo.administrative_units.psgc_code, 1, 7) ELSE geo.administrative_units.psgc_code END) 
+WHERE core.facility_locations.is_current IS true)
+
+PLAN:
+Hash Join  (cost=77.06..87.45 rows=5 width=16)
+  Hash Cond: (facilities.id = facilities_1.id)
+  ->  Seq Scan on facilities  (cost=0.00..10.30 rows=30 width=16)
+  ->  Hash  (cost=77.00..77.00 rows=5 width=16)
+        ->  Unique  (cost=76.97..77.00 rows=5 width=16)
+              ->  Sort  (cost=76.97..76.99 rows=5 width=16)
+                    Sort Key: facilities_1.id
+                    ->  Append  (cost=0.00..76.92 rows=5 width=16)
+                          ->  Seq Scan on facilities facilities_1  (cost=0.00..10.45 rows=1 width=16)
+                                Filter: (lower((display_name)::text) ~~ '%synthetic demo school 01%'::text)
+                          ->  Seq Scan on facilities facilities_2  (cost=0.00..10.45 rows=1 width=16)
+                                Filter: (lower((official_name)::text) ~~ '%synthetic demo school 01%'::text)
+                          ->  Hash Join  (cost=6.88..10.63 rows=1 width=16)
+                                Hash Cond: (facility_source_links.source_record_id = records.id)
+                                ->  Seq Scan on facility_source_links  (cost=0.00..3.58 rows=58 width=32)
+                                ->  Hash  (cost=6.87..6.87 rows=1 width=16)
+                                      ->  Seq Scan on records  (cost=0.00..6.87 rows=1 width=16)
+                                            Filter: (lower((source_record_key)::text) ~~ '%synthetic demo school 01%'::text)
+                          ->  Seq Scan on facility_locations  (cost=0.00..11.80 rows=1 width=16)
+                                Filter: ((is_current IS TRUE) AND (lower(address_text) ~~ '%synthetic demo school 01%'::text))
+                          ->  Nested Loop  (cost=12.69..33.56 rows=1 width=16)
+                                Join Filter: starts_with((facility_locations_1.psgc_code)::text, (CASE WHEN ((administrative_units.geographic_level)::text = 'region'::text) THEN (substr((administrative_units.psgc_code)::text, 1, 2))::character varying WHEN ((administrative_units.geographic_level)::text = 'province'::text) THEN (substr((administrative_units.psgc_code)::text, 1, 5))::character varying WHEN ((administrative_units.geographic_level)::text = 'municipality'::text) THEN (substr((administrative_units.psgc_code)::text, 1, 7))::character varying ELSE administrative_units.psgc_code END)::text)
+                                InitPlan 1
+                                  ->  Limit  (cost=12.55..12.55 rows=1 width=20)
+                                        ->  Sort  (cost=12.55..12.97 rows=170 width=20)
+                                              Sort Key: geographic_releases.reference_date DESC NULLS LAST
+                                              ->  Seq Scan on geographic_releases  (cost=0.00..11.70 rows=170 width=20)
+                                ->  Index Scan using uq_admin_units_release_code on administrative_units  (cost=0.14..8.16 rows=1 width=140)
+                                      Index Cond: (release_id = (InitPlan 1).col1)
+                                      Filter: (lower((name)::text) ~~ '%synthetic demo school 01%'::text)
+                                ->  Seq Scan on facility_locations facility_locations_1  (cost=0.00..11.20 rows=60 width=58)
+                                      Filter: (is_current IS TRUE)

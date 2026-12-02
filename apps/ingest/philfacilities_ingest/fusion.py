@@ -28,6 +28,7 @@ are never overwritten.
 
 from __future__ import annotations
 
+import json
 import uuid
 from collections import defaultdict
 from collections.abc import Iterable
@@ -36,6 +37,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
+from philfacilities_api.corrections import CORRECTABLE_ATTRIBUTES
 from philfacilities_api.models import (
     Agency,
     AttributeAssertion,
@@ -52,17 +54,16 @@ from philfacilities_api.publication import (
     public_dataset_release_condition,
 )
 from philfacilities_api.taxonomy import (
-    ACCESS_CLASSES,
     FACILITY_SUBTYPES,
     OPERATOR_TYPES,
     OWNERSHIP_TYPES,
     OWNERSHIP_VALUES,
     RECORD_STATUSES,
 )
-from sqlalchemy import delete, func, select
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
+from . import native
 from .matching import (
     GEO_MATCH_METHOD,
     MatchingError,
@@ -78,16 +79,9 @@ AUTO_MERGE_THRESHOLD = Decimal("0.900")
 AUTO_MERGE_REVIEWER = "auto:fusion-v2"
 
 # Fields where a fused value may safely replace the canonical display value.
-# Names are deliberately excluded: a merged spelling is a curatorial decision,
-# not a deterministic source preference.
-SAFE_APPLY_FIELDS = {
-    "facility_subtype",
-    "ownership",
-    "ownership_type",
-    "operator_type",
-    "public_access_class",
-    "record_status",
-}
+# The reviewed-correction path uses the same canonical allowlist, so the two
+# write paths cannot drift apart.
+SAFE_APPLY_FIELDS = CORRECTABLE_ATTRIBUTES
 
 FUSION_STATUSES = ("single_source", "agreed", "conflict")
 CONFIRMED_ASSERTION_STATUSES = {"confirmed", "reviewed"}
@@ -122,7 +116,6 @@ _CANONICAL_VALUES = {
     "ownership": frozenset(OWNERSHIP_VALUES),
     "ownership_type": frozenset(OWNERSHIP_TYPES),
     "operator_type": frozenset(OPERATOR_TYPES),
-    "public_access_class": frozenset(ACCESS_CLASSES),
     "record_status": frozenset(RECORD_STATUSES),
     "facility_subtype": frozenset(FACILITY_SUBTYPES),
 }
@@ -243,34 +236,76 @@ def _support(claims: Iterable[_Claim]) -> tuple[int, int, int, int]:
     return len(agencies), len(datasets), len(releases), len(records)
 
 
-def _group_claims(rows: Iterable[tuple]) -> dict[tuple[uuid.UUID, str], list[_Claim]]:
-    grouped: dict[tuple[uuid.UUID, str], list[_Claim]] = defaultdict(list)
-    for assertion, _record, release, dataset, agency in rows:
-        if (assertion.review_status or "").casefold() == "rejected":
-            continue
-        normalized = _text(assertion.normalized_value)
-        raw = _text(assertion.raw_value) or normalized
-        if normalized is None or raw is None:
-            continue
-        grouped[(assertion.facility_id, assertion.attribute_name)].append(
-            _Claim(
-                normalized=normalized,
-                raw=raw,
-                source_record_id=assertion.source_record_id,
-                agency_id=dataset.agency_id if dataset else None,
-                agency_code=agency.short_code if agency else None,
-                agency_publisher_type=agency.publisher_type if agency else None,
-                dataset_id=dataset.id if dataset else None,
-                dataset_slug=dataset.slug if dataset else None,
-                dataset_authority_level=dataset.authority_level if dataset else None,
-                dataset_is_synthetic=bool(dataset.is_synthetic) if dataset else False,
-                coverage_scope=dataset.coverage_scope if dataset else None,
-                release_id=release.id if release else None,
-                retrieved_at=release.retrieved_at if release else None,
-                review_status=(assertion.review_status or "source_supplied").casefold(),
-            )
-        )
-    return grouped
+# Scalar projection used by the streaming fusion query. Only these columns are
+# needed to rank claims; the full ORM graph (and raw payloads) never enters the
+# reducer.
+ASSERTION_PROJECTION = (
+    AttributeAssertion.facility_id,
+    AttributeAssertion.attribute_name,
+    AttributeAssertion.normalized_value,
+    AttributeAssertion.raw_value,
+    AttributeAssertion.source_record_id,
+    AttributeAssertion.review_status,
+    Dataset.agency_id,
+    Agency.short_code,
+    Agency.publisher_type,
+    Dataset.id,
+    Dataset.slug,
+    Dataset.authority_level,
+    Dataset.is_synthetic,
+    Dataset.coverage_scope,
+    Release.id,
+    Release.retrieved_at,
+)
+
+
+def _claim_from_projection(row: tuple) -> tuple[uuid.UUID, str, _Claim] | None:
+    """Build one claim from an ordered scalar row, or None if unusable."""
+
+    (
+        facility_id,
+        attribute,
+        normalized_raw,
+        value_raw,
+        source_record_id,
+        review_status,
+        agency_id,
+        agency_code,
+        publisher_type,
+        dataset_id,
+        dataset_slug,
+        authority_level,
+        is_synthetic,
+        coverage_scope,
+        release_id,
+        retrieved_at,
+    ) = row
+    if (review_status or "").casefold() == "rejected":
+        return None
+    normalized = _text(normalized_raw)
+    raw = _text(value_raw) or normalized
+    if normalized is None or raw is None:
+        return None
+    return (
+        facility_id,
+        attribute,
+        _Claim(
+            normalized=normalized,
+            raw=raw,
+            source_record_id=source_record_id,
+            agency_id=agency_id,
+            agency_code=agency_code,
+            agency_publisher_type=publisher_type,
+            dataset_id=dataset_id,
+            dataset_slug=dataset_slug,
+            dataset_authority_level=authority_level,
+            dataset_is_synthetic=bool(is_synthetic),
+            coverage_scope=coverage_scope,
+            release_id=release_id,
+            retrieved_at=retrieved_at,
+            review_status=(review_status or "source_supplied").casefold(),
+        ),
+    )
 
 
 def _group_by_value(claims: Iterable[_Claim]) -> dict[str, list[_Claim]]:
@@ -363,31 +398,93 @@ def _choose(claims: list[_Claim]) -> tuple[_Claim, str, Decimal, int, str]:
     return selected, status, confidence, len(grouped), winner_key
 
 
+FUSION_TEMP_TABLE = "tmp_fusion_rows"
+
+
 def _upsert_fusions(session: Session, rows: list[dict[str, Any]]) -> None:
+    """Upsert derived fusions from one binary COPY frame + one SQL statement."""
+
     if not rows:
         return
-    for start in range(0, len(rows), 1000):
-        chunk = rows[start : start + 1000]
-        statement = insert(FacilityAttributeFusion).values(chunk)
-        statement = statement.on_conflict_do_update(
-            index_elements=["facility_id", "attribute_name"],
-            set_={
-                "selected_value": statement.excluded.selected_value,
-                "selected_normalized_value": statement.excluded.selected_normalized_value,
-                "selected_source_record_id": statement.excluded.selected_source_record_id,
-                "selection_method": statement.excluded.selection_method,
-                "status": statement.excluded.status,
-                "confidence": statement.excluded.confidence,
-                "distinct_value_count": statement.excluded.distinct_value_count,
-                "claim_count": statement.excluded.claim_count,
-                "alternatives": statement.excluded.alternatives,
-                "algorithm_version": statement.excluded.algorithm_version,
-                "computed_at": func.now(),
-                # Review fields are deliberately untouched: a recomputation must
-                # not erase a curator's decision.
-            },
+    columns = (
+        "id",
+        "facility_id",
+        "attribute_name",
+        "selected_value",
+        "selected_normalized_value",
+        "selected_source_record_id",
+        "selection_method",
+        "status",
+        "confidence",
+        "distinct_value_count",
+        "claim_count",
+        "alternatives",
+        "algorithm_version",
+    )
+    connection = session.connection()
+    connection.execute(text(f"DROP TABLE IF EXISTS pg_temp.{FUSION_TEMP_TABLE}"))
+    connection.execute(
+        text(
+            f"CREATE TEMP TABLE {FUSION_TEMP_TABLE} ("
+            + ", ".join(f"{column} text" for column in columns)
+            + ") ON COMMIT DROP"
         )
-        session.execute(statement)
+    )
+    cursor = connection.connection.dbapi_connection.cursor()
+    try:
+        with cursor.copy(
+            f"COPY {FUSION_TEMP_TABLE} ({', '.join(columns)}) FROM STDIN WITH (FORMAT binary)"
+        ) as writer:
+            writer.write(native.pg_copy_header())
+            for row in rows:
+                staged_row = {"id": native.uuid7(), **row}
+                values = []
+                for column in columns:
+                    value = staged_row[column]
+                    if value is None:
+                        values.append(None)
+                    elif column == "alternatives":
+                        values.append(
+                            native.encode_text(json.dumps(value, default=str, sort_keys=True))
+                        )
+                    else:
+                        # Every temp column is text; UUIDs are cast in SQL.
+                        values.append(native.encode_text(str(value)))
+                writer.write(native.pg_copy_row(values))
+            writer.write(native.pg_truncator())
+    finally:
+        cursor.close()
+
+    session.execute(
+        text(
+            f"""
+            INSERT INTO core.facility_attribute_fusions (
+                id, facility_id, attribute_name, selected_value, selected_normalized_value,
+                selected_source_record_id, selection_method, status, confidence,
+                distinct_value_count, claim_count, alternatives, algorithm_version,
+                computed_at
+            )
+            SELECT id::uuid, facility_id::uuid, attribute_name, selected_value,
+                   selected_normalized_value, selected_source_record_id::uuid,
+                   selection_method, status, confidence::numeric,
+                   distinct_value_count::integer, claim_count::integer,
+                   alternatives::jsonb, algorithm_version, now()
+            FROM {FUSION_TEMP_TABLE}
+            ON CONFLICT (facility_id, attribute_name) DO UPDATE SET
+                selected_value = EXCLUDED.selected_value,
+                selected_normalized_value = EXCLUDED.selected_normalized_value,
+                selected_source_record_id = EXCLUDED.selected_source_record_id,
+                selection_method = EXCLUDED.selection_method,
+                status = EXCLUDED.status,
+                confidence = EXCLUDED.confidence,
+                distinct_value_count = EXCLUDED.distinct_value_count,
+                claim_count = EXCLUDED.claim_count,
+                alternatives = EXCLUDED.alternatives,
+                algorithm_version = EXCLUDED.algorithm_version,
+                computed_at = now()
+            """
+        )
+    )
 
 
 def _chunks(values: list[Any], size: int) -> Iterable[list[Any]]:
@@ -521,8 +618,11 @@ def build_attribute_fusions(
         batch_size=batch_size,
     ):
         stats.facilities_scanned += len(batch)
-        rows = session.execute(
-            select(AttributeAssertion, SourceRecord, Release, Dataset, Agency)
+        # Ordered scalar projection + a one-group-at-a-time reducer keeps the
+        # working set bounded by the largest single facility/attribute group
+        # instead of the whole batch's ORM graph.
+        stream = session.execute(
+            select(*ASSERTION_PROJECTION)
             .join(SourceRecord, AttributeAssertion.source_record_id == SourceRecord.id)
             .join(Release, SourceRecord.release_id == Release.id)
             .join(Dataset, Release.dataset_id == Dataset.id)
@@ -535,19 +635,31 @@ def build_attribute_fusions(
                 Release.id.in_(select(latest_release.c.id)),
                 public_dataset_release_condition(),
             )
-        ).all()
-        grouped = _group_claims(rows)
-        usable_claims = sum(len(claims) for claims in grouped.values())
-        stats.skipped += max(0, len(rows) - usable_claims)
-        if grouped:
-            stats.facilities_with_claims += len({facility_id for facility_id, _ in grouped})
+            .order_by(AttributeAssertion.facility_id, AttributeAssertion.attribute_name)
+            .execution_options(yield_per=2000)
+        )
+
         pending: list[dict[str, Any]] = []
-        for (facility_id, attribute_name), claims in grouped.items():
+        current_keys: set[tuple[uuid.UUID, str]] = set()
+        claim_facilities: set[uuid.UUID] = set()
+        current_key: tuple[uuid.UUID, str] | None = None
+        current_claims: list[_Claim] = []
+
+        def emit_group(
+            key,
+            claims,
+            pending=pending,
+            current_keys=current_keys,
+            claim_facilities=claim_facilities,
+            stats=stats,
+        ) -> None:
+            if key is None:
+                return
             selected, status, confidence, distinct, selected_key = _choose(claims)
             pending.append(
                 {
-                    "facility_id": facility_id,
-                    "attribute_name": attribute_name,
+                    "facility_id": key[0],
+                    "attribute_name": key[1],
                     "selected_value": selected.raw,
                     "selected_normalized_value": selected.normalized,
                     "selected_source_record_id": selected.source_record_id,
@@ -560,15 +672,33 @@ def build_attribute_fusions(
                     "algorithm_version": ALGORITHM_VERSION,
                 }
             )
+            current_keys.add(key)
+            claim_facilities.add(key[0])
             stats.attributes_written += 1
-            stats.by_attribute[attribute_name] = stats.by_attribute.get(attribute_name, 0) + 1
+            attribute = key[1]
+            stats.by_attribute[attribute] = stats.by_attribute.get(attribute, 0) + 1
             if status == "conflict":
                 stats.conflict += 1
             elif status == "agreed":
                 stats.agreed += 1
             else:
                 stats.single_source += 1
-        stats.removed += _delete_stale_fusions(session, batch, set(grouped))
+
+        for projection in stream:
+            parsed = _claim_from_projection(projection)
+            if parsed is None:
+                stats.skipped += 1
+                continue
+            facility_id, attribute_name, claim = parsed
+            key = (facility_id, attribute_name)
+            if key != current_key:
+                emit_group(current_key, current_claims)
+                current_key = key
+                current_claims = []
+            current_claims.append(claim)
+        emit_group(current_key, current_claims)
+        stats.facilities_with_claims += len(claim_facilities)
+        stats.removed += _delete_stale_fusions(session, batch, current_keys)
         _upsert_fusions(session, pending)
         session.flush()
         if commit_batches:

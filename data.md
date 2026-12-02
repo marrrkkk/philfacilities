@@ -230,7 +230,7 @@ a facility point.
 Classify every record under [`docs/data-policy.md`](docs/data-policy.md) as `GOVERNMENT_FACILITY`,
 `PRIVATE_PUBLIC_SERVICE_PROVIDER`, `PUBLIC_ACCESS_VENUE` or published-as-unclassified `DISCOVERY_CANDIDATE`.
 Record owner, operator, manager, host/landlord, funder, regulator, licensor, accreditor, recognition
-authority, public-access class, and the evidence for each. A government licence or accreditation
+authority, source-stated access conditions, and the evidence for each. A government licence or accreditation
 does not make a private provider government-owned. A government service desk inside a private mall is
 a host relationship, not a government building.
 
@@ -585,7 +585,7 @@ Structural refactoring is also in scope under section 9.4; it must preserve beha
 - **Fill gaps from complementary sources.** After ingestion, run deterministic matching, merge only
   duplicates that pass the documented identity test (exact stable ID, or exact normalized name plus
   PSGC and address/coordinate evidence), and fuse safe fields so a second source can fill a missing
-  subtype, ownership, operator, access class, status, stable identifier, address, PSGC code or
+  subtype, ownership, operator, status, stable identifier, address, PSGC code or
   coordinate. When the facility has no point at all, an OSM-derived `map_geocoded` point may fill the
   map gap under section 10.6. Everything less certain remains an unmerged candidate, is excluded
   from canonical application, and is retried automatically when new evidence or a newer release

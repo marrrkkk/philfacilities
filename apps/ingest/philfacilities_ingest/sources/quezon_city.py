@@ -53,13 +53,11 @@ from ..contracts import (
     ParsedRelease,
     ParsedRow,
     ReleaseSpec,
-    RoleData,
-    ServiceData,
     ValidationIssue,
     ValidationResult,
 )
 from ..validators import coordinate_in_philippines
-from .common import clean_text, normalise_code
+from .common import clean_text, html_text_with_line_breaks, normalise_code
 
 SOURCE_URL = "https://quezoncity.gov.ph/qc-barangays/"
 HEALTH_SITEMAP_URL = "https://quezoncity.gov.ph/health_centers-sitemap.xml"
@@ -112,17 +110,7 @@ _DISTRICT_RE = re.compile(r"\bDistrict\s+\d+\b", re.IGNORECASE)
 
 
 def _text(value: Any) -> str:
-    if not value:
-        return ""
-    text = re.sub(r"<br\s*/?>", ", ", str(value), flags=re.IGNORECASE)
-    text = re.sub(r"\s+", " ", html_module.unescape(_TAG_RE.sub(" ", text)))
-    text = re.sub(r"\s*,\s*,+", ", ", text)
-    return text.strip(" ,;")
-
-
-def _slug(value: str) -> str:
-    text = re.sub(r"[^A-Za-z0-9]+", "-", value).strip("-").lower()
-    return text or "unnamed"
+    return html_text_with_line_breaks(value)
 
 
 def parse_sitemap_urls(document: str, *, prefix: str) -> list[str]:
@@ -583,7 +571,6 @@ class QuezonCityLguAdapter:
                         ownership="government",
                         ownership_type="LOCAL_GOVERNMENT",
                         operator_type="LOCAL_GOVERNMENT",
-                        public_access_class="UNKNOWN",
                         access_conditions=(
                             "Quezon City health-centre directory record. The page does not "
                             "state walk-in access, service hours, service availability or "
@@ -600,28 +587,6 @@ class QuezonCityLguAdapter:
                                 source_value="Quezon City health centre",
                                 evidence=evidence,
                             )
-                        ],
-                        services=[
-                            ServiceData(
-                                service_code="PRIMARY_HEALTH_CARE",
-                                service_name="Barangay health-centre services",
-                                source_field="Quezon City health-centre directory",
-                                details={"district": district, "category": payload.get("category")},
-                            )
-                        ],
-                        roles=[
-                            RoleData(
-                                role_type="OWNER",
-                                entity_name="Quezon City Government",
-                                entity_type="LOCAL_GOVERNMENT",
-                                evidence={"basis": "Quezon City health-centre directory"},
-                            ),
-                            RoleData(
-                                role_type="OPERATOR",
-                                entity_name="Quezon City Government",
-                                entity_type="LOCAL_GOVERNMENT",
-                                evidence={"basis": "Quezon City health-centre directory"},
-                            ),
                         ],
                     )
                 )
@@ -655,7 +620,6 @@ class QuezonCityLguAdapter:
                     ownership="government",
                     ownership_type="LOCAL_GOVERNMENT",
                     operator_type="LOCAL_GOVERNMENT",
-                    public_access_class="UNKNOWN",
                     access_conditions=(
                         "Quezon City barangay directory record with an explicit Barangay "
                         "Hall map place. The page does not state walk-in access, office "
@@ -679,20 +643,6 @@ class QuezonCityLguAdapter:
                             source_value="Barangay Hall map place",
                             evidence=evidence,
                         )
-                    ],
-                    roles=[
-                        RoleData(
-                            role_type="OWNER",
-                            entity_name=f"Barangay {name}",
-                            entity_type="LOCAL_GOVERNMENT",
-                            evidence={"basis": "Quezon City barangay directory"},
-                        ),
-                        RoleData(
-                            role_type="OPERATOR",
-                            entity_name=f"Barangay {name}",
-                            entity_type="LOCAL_GOVERNMENT",
-                            evidence={"basis": "Quezon City barangay directory"},
-                        ),
                     ],
                 )
             )

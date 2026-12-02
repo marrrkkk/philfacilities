@@ -13,20 +13,25 @@ maximum zoom.
 
 ## Decision
 
-- Use MapLibre GL JS as the renderer, independent of any tile provider.
-- Build the raster basemap from `NEXT_PUBLIC_MAP_TILE_URL`,
+- Use MapLibre GL JS for facility-profile location maps, independent of any tile
+  provider.
+- The `/map` atlas uses Three.js for its 3D/2D presentations and a custom canvas
+  raster renderer for satellite mode, so the atlas does not depend on MapLibre.
+- Build the profile raster basemap from `NEXT_PUBLIC_MAP_TILE_URL`,
   `NEXT_PUBLIC_MAP_TILE_ATTRIBUTION`, and optional
   `NEXT_PUBLIC_MAP_TILE_MAXZOOM`.
-- Default to OpenStreetMap raster tiles **for the current local/demo deployment
-  only**, with visible OpenStreetMap attribution; this is not a production
-  tile-provider commitment.
+- Build satellite imagery from `NEXT_PUBLIC_SATELLITE_TILE_URL` and
+  `NEXT_PUBLIC_SATELLITE_TILE_ATTRIBUTION`.
+- Default to OpenStreetMap raster tiles for profile maps and Esri World Imagery
+  for satellite mode **for the current local/demo deployment only**, with
+  visible attribution; neither is a production tile-provider commitment.
 - Keep attribution visible and accurate. If a custom tile URL is configured
   without attribution, render no attribution rather than borrowing
   OpenStreetMap's credit; deployments must treat that as a configuration error.
 - Do not hardcode provider API keys in the web client. If a provider requires a
   secret, use its documented public-token or proxy mechanism and review the terms.
-- Keep the accessible result list and the map-failure notice available when tiles
-  fail.
+- Keep the accessible area/facility lists and the tile-failure notice available
+  when imagery fails.
 - Select and record a production provider, licence, attribution, and usage limits
   before public launch.
 
@@ -40,6 +45,7 @@ maximum zoom.
 
 ## Evidence
 
-`apps/web/src/lib/map-style.ts`, `apps/web/src/components/map/map-explorer.tsx`,
+`apps/web/src/lib/map-style.ts`,
+`apps/web/src/components/atlas/satellite-map.tsx`,
 `apps/web/src/components/map/location-map.tsx`, `.env.example`, and the map tests
-in `apps/web/e2e/app.spec.ts`.
+in `apps/web/e2e/app.spec.ts` and `apps/web/e2e/atlas.spec.ts`.

@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 
+import { ApiReference, CopyButton } from "@/components/api-reference";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiBaseUrl } from "@/lib/api";
+import { API_ENDPOINTS } from "@/lib/api-endpoints";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "API",
@@ -14,78 +17,58 @@ export const metadata: Metadata = {
     "Public read API for source-linked Philippine facility records, provenance, geography, quality, and bulk exports.",
 };
 
-const families = [
-  {
-    title: "Facilities",
-    endpoints: [
-      "GET /v1/facilities",
-      "GET /v1/facilities/{id-or-slug}",
-      "GET /v1/facilities/{id-or-slug}/sources",
-      "GET /v1/facilities/{id-or-slug}/history",
-      "GET /v1/facilities/within?bbox=min_lon,min_lat,max_lon,max_lat",
-      "GET /v1/facilities/nearby?lat=&lon=&radius_m=",
-    ],
-  },
-  {
-    title: "Schools and health",
-    endpoints: [
-      "GET /v1/schools",
-      "GET /v1/schools/{id-or-slug}",
-      "GET /v1/schools/{id-or-slug}/resources",
-      "GET /v1/health-facilities",
-      "GET /v1/health-facilities/{id-or-slug}",
-      "GET /v1/health-facilities/{id-or-slug}/licenses",
-      "GET /v1/health-facilities/{id-or-slug}/accreditations",
-    ],
-  },
-  {
-    title: "Geography",
-    endpoints: [
-      "GET /v1/geographies?level=region",
-      "GET /v1/geographies/{psgc_code}",
-      "GET /v1/geographies/{psgc_code}/facilities",
-      "GET /v1/geography-releases",
-      "GET /v1/geography-crosswalk?from_release=&to_release=",
-    ],
-  },
-  {
-    title: "Sources, quality, history",
-    endpoints: [
-      "GET /v1/sources",
-      "GET /v1/sources/{slug}",
-      "GET /v1/source-releases?dataset=",
-      "GET /v1/quality/summary",
-      "GET /v1/quality/issues",
-      "GET /v1/quality/match-candidates?status=pending",
-      "GET /v1/quality/match-candidates/{candidate_id}",
-      "GET /v1/changes?since=",
-      "GET /v1/statistics",
-    ],
-  },
-  {
-    title: "Downloads",
-    endpoints: [
-      "GET /v1/downloads/facilities.csv",
-      "GET /v1/downloads/facilities.parquet",
-      "GET /v1/downloads/schools.csv",
-      "GET /v1/downloads/health-facilities.csv",
-    ],
-  },
+const contractFacts = [
+  [
+    "Pagination",
+    "Facility, school, health, and change lists use an opaque cursor with next_cursor and has_more. Ordering is updated_at DESC, id DESC.",
+  ],
+  [
+    "Errors",
+    "All errors use a flat body with code, message, details, and request_id. SQL, paths, credentials, and stack traces are not returned.",
+  ],
+  [
+    "Limits",
+    "Page size defaults to 20 and is capped at 100. Bounding boxes are capped at 25 deg² and nearby searches at 50 km.",
+  ],
+  [
+    "Headers",
+    "Responses carry X-Request-ID and X-Response-Time-Ms. Cacheable responses expose ETag; rate-limited responses expose Retry-After.",
+  ],
+];
+
+const responseFacts = [
+  [
+    "null",
+    "Unknown or not supplied. It is not zero, false, inactive, or closed; an empty array means no publication-cleared rows.",
+  ],
+  [
+    "source_refs[]",
+    "Agency code, dataset slug, and source record key on each summary. Full provenance is on /sources.",
+  ],
+  [
+    "location.precision",
+    "Read it before showing a point. A barangay centroid or map-geocoded point is not a building location.",
+  ],
+  [
+    "Timestamps",
+    "source_published_at, reference period, retrieved_at, processed_at, and updated_at record different events.",
+  ],
 ];
 
 export default function ApiPage() {
   const base = apiBaseUrl();
+  const quickStart = `curl "${base}/v1/facilities?type=school&limit=5"`;
 
   return (
     <div className="container-page py-10">
       <Breadcrumbs items={[{ label: "API" }]} />
-      <p className="eyebrow rule-label text-[#0038a8]">Public read contract</p>
+      <p className="eyebrow rule-label text-[#0038a8]">API reference</p>
       <h1 className="mt-4 max-w-3xl font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-        The data and API outlive this interface.
+        Public read API
       </h1>
       <p className="mt-4 max-w-3xl font-sans text-base leading-relaxed text-[#5a5a58]">
-        The OpenAPI document is the contract. The directory, map, and profiles use the same read
-        API. Responses carry source evidence, reference periods, and quality warnings.
+        The OpenAPI document defines the endpoints and response shapes. The directory, map, profiles,
+        and MCP adapter use the same read API. Responses include source evidence and quality signals.
       </p>
 
       <div className="mt-6 flex flex-wrap gap-3">
@@ -115,118 +98,109 @@ export default function ApiPage() {
       </div>
 
       <Alert tone="info" className="mt-6">
-        <AlertTitle>No authentication for public reads</AlertTitle>
+        <AlertTitle>Public reads need no key</AlertTitle>
         <AlertDescription>
-          Read-only endpoints need no key and are rate-limited. Do not probe for unpublished,
-          private, or personal data. Published records trace to a registered source release.
+          The /v1 endpoints are read-only and rate-limited. A submission to the opt-in correction
+          intake is a separate route and never edits public data. Published records trace to a
+          rights-cleared source release.
         </AlertDescription>
       </Alert>
 
-      <div className="mt-10 grid gap-6 lg:grid-cols-2">
+      <section className="mt-10 grid gap-6 lg:grid-cols-2">
         <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Base URL</CardTitle>
           </CardHeader>
           <CardContent>
-            <code className="block break-all border border-[#d1d8e6] bg-[#f4f7fc] p-3 font-mono text-sm">
-              {base}/v1
-            </code>
-            <dl className="mt-4 space-y-3 font-sans text-sm">
-              <div>
-                <dt className="font-ui text-xs font-bold uppercase tracking-wide text-[#5a5a58]">
-                  Pagination
-                </dt>
-                <dd className="text-[#5a5a58]">
-                  Cursor-based for facility lists: opaque <code>cursor</code>,{" "}
-                  <code>next_cursor</code>, and <code>has_more</code>. Stable ordering by updated
-                  time and canonical ID.
-                </dd>
-              </div>
-              <div>
-                <dt className="font-ui text-xs font-bold uppercase tracking-wide text-[#5a5a58]">
-                  Errors
-                </dt>
-                <dd className="text-[#5a5a58]">
-                  Consistent JSON with <code>code</code>, <code>message</code>, optional{" "}
-                  <code>details</code>, and <code>request_id</code>. No SQL, file paths, credentials,
-                  or stack traces are returned.
-                </dd>
-              </div>
-              <div>
-                <dt className="font-ui text-xs font-bold uppercase tracking-wide text-[#5a5a58]">
-                  Caching and CORS
-                </dt>
-                <dd className="text-[#5a5a58]">
-                  Conditional JSON responses expose ETag and request timing. CORS is restricted to
-                  configured web origins; credentials are not enabled.
-                </dd>
-              </div>
-            </dl>
+            <div className="flex flex-wrap items-start gap-3">
+              <code className="min-w-0 flex-1 break-all border border-[#d1d8e6] bg-[#f4f7fc] p-3 font-mono text-sm">
+                {base}/v1
+              </code>
+              <CopyButton value={`${base}/v1`} label="Copy base URL" />
+            </div>
+            <p className="mt-4 font-sans text-sm leading-relaxed text-[#5a5a58]">
+              All resource paths in this page are relative to this URL. No authentication header is
+              required for public reads.
+            </p>
           </CardContent>
         </Card>
 
         <Card id="examples" className="min-w-0">
           <CardHeader>
-            <CardTitle>Request examples</CardTitle>
+            <CardTitle>Quick start</CardTitle>
           </CardHeader>
           <CardContent>
-            <pre
-              className="overflow-x-auto border border-[#d1d8e6] bg-[#0a0a0a] p-4 font-mono text-xs leading-relaxed text-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0038a8]"
-              role="region"
-              aria-label="API request examples"
-              tabIndex={0}
-            >
-              <code>{`# Search schools with coordinates
-curl "${base}/v1/facilities?type=school&has_coordinates=true&limit=5"
-
-# One facility, by canonical slug or UUID from a search response
-curl "${base}/v1/facilities/{id}"
-
-# Facility provenance and canonical history
-curl "${base}/v1/facilities/{id}/sources"
-curl "${base}/v1/facilities/{id}/history"
-
-# Bounded map query (lon/lat order)
-curl "${base}/v1/facilities/within?bbox=120.9,14.5,121.1,14.7"
-
-# Measured quality summary
-curl "${base}/v1/quality/summary"`}</code>
-            </pre>
+            <div className="flex flex-wrap items-start gap-3">
+              <pre
+                className="min-w-0 flex-1 overflow-x-auto border border-[#d1d8e6] bg-[#0a0a0a] p-4 font-mono text-xs leading-relaxed text-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0038a8]"
+                role="region"
+                aria-label="Quick start request"
+                tabIndex={0}
+              >
+                <code>{quickStart}</code>
+              </pre>
+              <CopyButton value={quickStart} label="Copy curl" />
+            </div>
             <p className="mt-3 font-sans text-xs leading-relaxed text-[#5a5a58]">
-              Bounding boxes and nearby radii are capped server-side. Map clients must debounce
-              viewport changes and keep a text result list available.
+              Use /v1/taxonomy for category codes and /v1/fields to see which fields are populated.
             </p>
           </CardContent>
         </Card>
-      </div>
+      </section>
 
-      <div className="mt-10">
-        <h2 className="font-display text-2xl font-extrabold">Endpoint families</h2>
-        <div className="mt-4 border border-[#d1d8e6] bg-white">
-          {families.map((family) => (
-            <div
-              key={family.title}
-              className="grid gap-3 border-b border-[#d1d8e6] p-4 last:border-b-0 md:grid-cols-[13rem_1fr]"
-            >
-              <h3 className="font-ui text-sm font-bold text-[#0a0a0a]">{family.title}</h3>
-              <ul className="grid gap-x-6 gap-y-1 font-mono text-xs leading-relaxed sm:grid-cols-2">
-                {family.endpoints.map((endpoint) => (
-                  <li key={endpoint} className="break-all">
-                    {endpoint}
-                  </li>
-                ))}
-              </ul>
+      <section className="mt-10">
+        <h2 className="font-display text-2xl font-extrabold">Contract details</h2>
+        <dl className="mt-4 grid gap-px border border-[#d1d8e6] bg-[#d1d8e6] sm:grid-cols-2">
+          {contractFacts.map(([term, detail]) => (
+            <div key={term} className="bg-white p-4">
+              <dt className="font-ui text-xs font-bold uppercase tracking-wide text-[#5a5a58]">
+                {term}
+              </dt>
+              <dd className="mt-1 font-sans text-sm leading-relaxed text-[#0a0a0a]">{detail}</dd>
             </div>
           ))}
+        </dl>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="font-display text-2xl font-extrabold">Endpoint reference</h2>
+        <p className="mt-2 max-w-2xl font-sans text-sm leading-relaxed text-[#5a5a58]">
+          Search by path or description, select a family, then open a request or copy its curl
+          command.
+        </p>
+        <ApiReference base={base} endpoints={API_ENDPOINTS} />
+      </section>
+
+      <section className="mt-10 grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
+        <div>
+          <h2 className="font-display text-2xl font-extrabold">Reading responses</h2>
+          <p className="mt-2 font-sans text-sm leading-relaxed text-[#5a5a58]">
+            The same rules apply to every public endpoint and download.
+          </p>
         </div>
-      </div>
+        <dl className="border border-[#d1d8e6] bg-white">
+          {responseFacts.map(([term, detail]) => (
+            <div
+              key={term}
+              className={cn(
+                "grid gap-1 border-b border-[#d1d8e6] p-4 last:border-b-0 sm:grid-cols-[10rem_1fr]",
+              )}
+            >
+              <dt className="break-all font-mono text-xs font-bold text-[#0038a8]">{term}</dt>
+              <dd className="font-sans text-sm leading-relaxed text-[#5a5a58]">
+                {detail}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
       <section className="mt-10 border-t border-[#d1d8e6] pt-8">
         <h2 className="font-display text-2xl font-extrabold">Data rights are separate from code rights</h2>
         <p className="mt-3 max-w-3xl font-sans text-sm leading-relaxed text-[#5a5a58]">
-          The API software and schema are Apache-2.0 licensed; that does not grant rights to
-          republish agency data. Downloads expose only publication-approved records, and each
-          dataset page records its redistribution status.
+          The API code and schema are Apache-2.0 licensed. That licence does not grant rights to
+          republish agency data. Downloads expose only publication-approved records, and each dataset
+          page records its redistribution status.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Badge tone="muted">Apache-2.0 code</Badge>

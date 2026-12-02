@@ -33,7 +33,7 @@ The canonical data, provenance, API, and source connectors are the product. The 
 |---|---|
 | `apps/api` | FastAPI read API, SQLAlchemy models, Alembic migrations, API tests |
 | `apps/ingest` | Acquisition, source registry/catalog, connectors, adapters, pipeline, matching, fusion, reports, CLI |
-| `apps/web` | Next.js App Router directory, map, facility profiles, data/source pages |
+| `apps/web` | Next.js App Router directory, map, facility profiles, data/source pages, and the public methodology page (`lib/methodology.ts`, `components/methodology/`) |
 | `apps/mcp` | Read-only MCP adapter over `/v1` for AI clients (stdio and Streamable HTTP) |
 | `packages/api-client` | OpenAPI document and generated TypeScript client |
 | `database/fixtures` | Deterministic synthetic fixtures and checksum manifest |

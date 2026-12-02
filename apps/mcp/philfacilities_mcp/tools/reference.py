@@ -120,7 +120,7 @@ def register(mcp: MCPServer, api: ApiClient, annotations: ToolAnnotations) -> No
         name="get_coverage",
         title="Get registry coverage",
         description=(
-            "Counts of published records by inclusion class, category, subtype, access class, "
+            "Counts of published records by inclusion class, category, subtype, "
             "ownership, region, LGU coverage and source, with coordinate availability, caveats "
             "and staleness. Use this before making any completeness claim: the registry is "
             "partial and coverage differs sharply by source and region."
@@ -135,7 +135,7 @@ def register(mcp: MCPServer, api: ApiClient, annotations: ToolAnnotations) -> No
         title="Get controlled vocabularies",
         description=(
             "Valid codes and display labels for categories and subtypes, facility kinds, "
-            "inclusion classes, ownership/operator types, access classes, record statuses and "
+            "inclusion classes, ownership/operator types, record statuses and "
             "contact types. Call this instead of guessing filter codes; never hardcode a "
             "private copy of the vocabulary."
         ),

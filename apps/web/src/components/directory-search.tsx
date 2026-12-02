@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { LoaderCircle, Search, Sparkles, X } from "lucide-react";
 import {
   createContext,
   useCallback,
@@ -13,7 +13,13 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { listFacilities, type FacilityListResponse } from "@/lib/api";
+import {
+  listFacilities,
+  suggestSearch,
+  type FacilityListResponse,
+  type SearchIntentOut,
+  type SearchSuggestion,
+} from "@/lib/api";
 import { queryString } from "@/lib/query";
 
 export type DirectoryFilterParams = Record<string, string | undefined>;
@@ -21,16 +27,25 @@ export type DirectoryFilterParams = Record<string, string | undefined>;
 type DirectorySearchValue = {
   query: string;
   input: string;
+  activeParams: DirectoryFilterParams;
   result: FacilityListResponse | null;
   error: string | null;
   isSearching: boolean;
+  didYouMean: string | null;
+  appliedIntent: SearchIntentOut[];
+  suggestedIntent: SearchIntentOut[];
+  suggestions: SearchSuggestion[];
+  clearSuggestions: () => void;
   setInput: (value: string) => void;
   submit: () => void;
+  applyFilters: (overrides: DirectoryFilterParams) => void;
+  resetFilters: () => void;
+  applySuggestedQuery: (value: string) => void;
+  removeIntent: (intent: SearchIntentOut) => void;
+  chooseSuggestion: (suggestion: SearchSuggestion) => void;
 };
 
 const DirectorySearchContext = createContext<DirectorySearchValue | null>(null);
-
-const SEARCH_DEBOUNCE_MS = 350;
 
 export function useDirectorySearch() {
   const value = useContext(DirectorySearchContext);
@@ -58,26 +73,47 @@ export function DirectorySearchProvider({
   const [result, setResult] = useState<FacilityListResponse | null>(initialResult);
   const [error, setError] = useState<string | null>(initialError);
   const [isSearching, setIsSearching] = useState(false);
-  // The active filters are fixed for the life of this page render; a filter
-  // submit navigates and mounts a new provider with the new parameters.
-  const [params] = useState(filterParams);
+  const [didYouMean, setDidYouMean] = useState<string | null>(initialResult?.did_you_mean ?? null);
+  const [appliedIntent, setAppliedIntent] = useState<SearchIntentOut[]>(
+    initialResult?.applied_intent ?? [],
+  );
+  const [suggestedIntent, setSuggestedIntent] = useState<SearchIntentOut[]>(
+    initialResult?.suggested_intent ?? [],
+  );
+  const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
+  // Filters now apply in place, so the active set lives in context state and
+  // is passed to every later search. A full reload re-seeds it from the URL.
+  const [params, setParams] = useState(filterParams);
 
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
+  const suggestControllerRef = useRef<AbortController | null>(null);
   const committedRef = useRef(initialQuery);
   const inFlightRef = useRef<string | null>(null);
 
-  const clearTimer = useCallback(() => {
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
+  const runSuggest = useCallback((value: string) => {
+    suggestControllerRef.current?.abort();
+    const next = value.trim();
+    if (!next) {
+      setSuggestions([]);
+      return;
     }
+    const controller = new AbortController();
+    suggestControllerRef.current = controller;
+    suggestSearch(next, 6, { signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) setSuggestions(data.suggestions ?? []);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSuggestions([]);
+      });
   }, []);
 
   const runSearch = useCallback(
-    (value: string) => {
+    (value: string, override: DirectoryFilterParams = {}) => {
       const next = value.trim();
-      if (next === committedRef.current) {
+      const requestParams = { ...params, ...override };
+      const hasOverride = Object.keys(override).length > 0;
+      if (!hasOverride && next === committedRef.current) {
         // Returning to the committed query cancels a slower search in flight.
         controllerRef.current?.abort();
         controllerRef.current = null;
@@ -86,9 +122,9 @@ export function DirectorySearchProvider({
         setIsSearching(false);
         return;
       }
-      if (next === inFlightRef.current) return;
+      // A filter change reuses the query but is still a fresh request.
+      if (!hasOverride && next === inFlightRef.current) return;
 
-      clearTimer();
       controllerRef.current?.abort();
       const controller = new AbortController();
       controllerRef.current = controller;
@@ -97,20 +133,34 @@ export function DirectorySearchProvider({
       setIsSearching(true);
 
       listFacilities(
-        { ...params, q: next || undefined, limit: 20 },
+        {
+          ...requestParams,
+          q: next || undefined,
+          sort: next ? "relevance" : undefined,
+          limit: 20,
+        },
         { signal: controller.signal },
       )
         .then((data) => {
           if (controller.signal.aborted) return;
           setResult(data);
+          setDidYouMean(data.did_you_mean ?? null);
+          setAppliedIntent(data.applied_intent ?? []);
+          setSuggestedIntent(data.suggested_intent ?? []);
           setError(null);
           committedRef.current = next;
           setQuery(next);
           // Keep the URL shareable without asking Next.js to navigate.
+          // Preserve the deployed basePath (for example /facilities/directory)
+          // so the updated URL remains shareable and reloadable.
           window.history.replaceState(
             null,
             "",
-            `/directory${queryString({ ...params, q: next || undefined })}`,
+            `${window.location.pathname}${queryString({
+              ...requestParams,
+              q: next || undefined,
+              sort: next ? "relevance" : undefined,
+            })}`,
           );
         })
         .catch((caught: unknown) => {
@@ -125,75 +175,163 @@ export function DirectorySearchProvider({
           setIsSearching(false);
         });
     },
-    [clearTimer, params],
+    [params],
   );
 
+  // The URL is shareable from the moment a search is submitted, even while the
+  // API request is still running. Preserve the deployed basePath by syncing the
+  // current pathname instead of hardcoding /directory.
+  const syncUrl = useCallback(
+    (value: string, override: DirectoryFilterParams = {}) => {
+      const next = value.trim();
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${queryString({
+          ...params,
+          ...override,
+          q: next || undefined,
+          sort: next ? "relevance" : undefined,
+        })}`,
+      );
+    },
+    [params],
+  );
+
+  // Typing only updates the controlled value and the suggestion listbox. The
+  // directory search runs when the user submits the form (button or Enter), so
+  // half-typed queries never replace the results under the cursor.
   const setInput = useCallback(
     (value: string) => {
       setInputValue(value);
-      clearTimer();
-      timerRef.current = setTimeout(() => {
-        timerRef.current = null;
-        runSearch(value);
-      }, SEARCH_DEBOUNCE_MS);
+      runSuggest(value);
     },
-    [clearTimer, runSearch],
+    [runSuggest],
   );
 
   const submit = useCallback(() => {
-    clearTimer();
+    const next = input.trim();
+    setQuery(next);
+    syncUrl(next);
+    suggestControllerRef.current?.abort();
+    setSuggestions([]);
     runSearch(input);
-  }, [clearTimer, input, runSearch]);
+  }, [input, runSearch, syncUrl]);
+
+  // Filters apply through the same in-place request path as search, so the
+  // query is never dropped and no navigation/refresh is involved.
+  const applyFilters = useCallback(
+    (overrides: DirectoryFilterParams) => {
+      const nextQuery = input.trim();
+      const nextParams = { ...params, ...overrides, q: nextQuery || undefined };
+      setParams(nextParams);
+      setQuery(nextQuery);
+      syncUrl(nextQuery, nextParams);
+      suggestControllerRef.current?.abort();
+      setSuggestions([]);
+      runSearch(nextQuery, nextParams);
+    },
+    [input, params, runSearch, syncUrl],
+  );
+
+  const resetFilters = useCallback(() => {
+    const cleared: DirectoryFilterParams = { sort: "updated" };
+    for (const key of Object.keys(params)) cleared[key] = undefined;
+    cleared.sort = "updated";
+    setInputValue("");
+    setParams(cleared);
+    setQuery("");
+    syncUrl("", cleared);
+    suggestControllerRef.current?.abort();
+    setSuggestions([]);
+    runSearch("", cleared);
+  }, [params, runSearch, syncUrl]);
+
+  const applySuggestedQuery = useCallback(
+    (value: string) => {
+      setInputValue(value);
+      setQuery(value.trim());
+      syncUrl(value);
+      suggestControllerRef.current?.abort();
+      setSuggestions([]);
+      runSearch(value, { ignore_intent: undefined });
+    },
+    [runSearch, syncUrl],
+  );
+
+  const removeIntent = useCallback(
+    (intent: SearchIntentOut) => {
+      const field = params.ignore_intent
+        ? [params.ignore_intent, intent.field].join(",")
+        : intent.field;
+      syncUrl(input, { ignore_intent: field });
+      runSearch(input, { ignore_intent: field });
+    },
+    [input, params.ignore_intent, runSearch, syncUrl],
+  );
+
+  const chooseSuggestion = useCallback(
+    (suggestion: SearchSuggestion) => {
+      applySuggestedQuery(suggestion.label);
+    },
+    [applySuggestedQuery],
+  );
 
   useEffect(
     () => () => {
-      clearTimer();
       controllerRef.current?.abort();
+      suggestControllerRef.current?.abort();
     },
-    [clearTimer],
+    [],
   );
 
   return (
     <DirectorySearchContext.Provider
-      value={{ query, input, result, error, isSearching, setInput, submit }}
+      value={{
+        query,
+        input,
+        activeParams: params,
+        result,
+        error,
+        isSearching,
+        didYouMean,
+        appliedIntent,
+        suggestedIntent,
+        suggestions,
+        clearSuggestions: () => setSuggestions([]),
+        setInput,
+        submit,
+        applyFilters,
+        resetFilters,
+        applySuggestedQuery,
+        removeIntent,
+        chooseSuggestion,
+      }}
     >
       {children}
     </DirectorySearchContext.Provider>
   );
 }
 
-export function DirectorySearchInput({
-  id,
-  name = "q",
-  placeholder,
-}: {
-  id: string;
-  name?: string;
-  placeholder?: string;
-}) {
-  const { input, setInput, submit } = useDirectorySearch();
-  return (
-    <Input
-      id={id}
-      name={name}
-      type="search"
-      value={input}
-      placeholder={placeholder}
-      autoComplete="off"
-      onChange={(event) => setInput(event.target.value)}
-      onKeyDown={(event) => {
-        // Enter is an immediate search, not a full form submission.
-        if (event.key === "Enter") {
-          event.preventDefault();
-          submit();
-        }
-      }}
-    />
-  );
-}
-
 export function DirectorySearchBar() {
-  const { input, setInput, submit } = useDirectorySearch();
+  const { input, setInput, submit, suggestions, clearSuggestions, chooseSuggestion, isSearching } =
+    useDirectorySearch();
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Keep the active row tied to the exact suggestion list it belongs to, so a
+  // refreshed list resets the selection without a setState-in-effect render.
+  const [active, setActive] = useState<{ list: SearchSuggestion[]; index: number }>({
+    list: [],
+    index: -1,
+  });
+  const activeIndex = active.list === suggestions ? active.index : -1;
+
+  const selectSuggestion = (suggestion: SearchSuggestion) => {
+    setActive({ list: [], index: -1 });
+    chooseSuggestion(suggestion);
+    // Returning focus to the combobox keeps keyboard users in the search flow.
+    inputRef.current?.focus();
+  };
+
   return (
     <form
       role="search"
@@ -207,21 +345,147 @@ export function DirectorySearchBar() {
         Search facilities by name, address, or source identifier
       </label>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Input
-          id="site-search"
-          name="q"
-          type="search"
-          value={input}
-          placeholder="Search facility, municipality, or source ID"
-          className="h-10"
-          autoComplete="off"
-          onChange={(event) => setInput(event.target.value)}
-        />
-        <Button type="submit" variant="blue" className="h-12 shrink-0 px-5">
-          <Search aria-hidden="true" />
-          Search
+        <div className="relative flex-1">
+          <Input
+            id="site-search"
+            name="q"
+            type="search"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={suggestions.length > 0}
+            aria-controls="site-search-suggestions"
+            aria-activedescendant={
+              activeIndex >= 0 ? `site-search-option-${activeIndex}` : undefined
+            }
+            ref={inputRef}
+            value={input}
+            placeholder="Search by name, place, or source ID"
+            className="h-10"
+            autoComplete="off"
+            onChange={(event) => setInput(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown" && suggestions.length > 0) {
+                event.preventDefault();
+                setActive({ list: suggestions, index: Math.min(activeIndex + 1, suggestions.length - 1) });
+              } else if (event.key === "ArrowUp" && suggestions.length > 0) {
+                event.preventDefault();
+                setActive({ list: suggestions, index: Math.max(activeIndex - 1, -1) });
+              } else if (event.key === "Enter") {
+                event.preventDefault();
+                const selected = activeIndex >= 0 ? suggestions[activeIndex] : undefined;
+                if (selected) selectSuggestion(selected);
+                else submit();
+              } else if (event.key === "Escape") {
+                event.preventDefault();
+                setActive({ list: [], index: -1 });
+                clearSuggestions();
+                inputRef.current?.focus();
+              }
+            }}
+          />
+          {suggestions.length > 0 ? (
+            <ul
+              id="site-search-suggestions"
+              role="listbox"
+              className="absolute z-20 mt-1 w-full border border-[#d1d8e6] bg-white shadow-md"
+            >
+              {suggestions.map((suggestion, index) => (
+                <li
+                  key={`${suggestion.type}-${suggestion.id}`}
+                  id={`site-search-option-${index}`}
+                  role="option"
+                  aria-selected={activeIndex === index}
+                >
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    className={`flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left text-sm ${
+                      activeIndex === index ? "bg-[#eef3fb]" : ""
+                    }`}
+                    onMouseEnter={() => setActive({ list: suggestions, index })}
+                    onClick={() => selectSuggestion(suggestion)}
+                  >
+                    <span>{suggestion.label}</span>
+                    {suggestion.secondary ? (
+                      <span className="font-ui text-xs text-[#5a5a58]">{suggestion.secondary}</span>
+                    ) : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+        <Button type="submit" variant="blue" className="h-12 shrink-0 px-5" disabled={isSearching}>
+          {isSearching ? (
+            <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+          ) : (
+            <Search aria-hidden="true" />
+          )}
+          {isSearching ? "Searching…" : "Search"}
         </Button>
       </div>
+      <p aria-live="polite" className="sr-only">
+        {suggestions.length > 0 ? `${suggestions.length} suggestions available.` : ""}
+      </p>
     </form>
+  );
+}
+
+/** Ranking metadata: did-you-mean, detected filters, and suggestions. */
+export function DirectorySearchExtras() {
+  const {
+    didYouMean,
+    appliedIntent,
+    suggestedIntent,
+    applySuggestedQuery,
+    removeIntent,
+  } = useDirectorySearch();
+  if (!didYouMean && !appliedIntent.length && !suggestedIntent.length) return null;
+  return (
+    <div aria-live="polite" className="mt-6 space-y-2">
+      {didYouMean ? (
+        <p className="border border-[#d1d8e6] bg-white p-3 font-ui text-sm text-[#5a5a58]">
+          <Sparkles aria-hidden="true" className="mr-2 inline size-4 text-[#0038a8]" />
+          No good match? Did you mean{" "}
+          <button
+            type="button"
+            onClick={() => applySuggestedQuery(didYouMean)}
+            className="font-semibold text-[#0038a8] underline"
+          >
+            {didYouMean}
+          </button>
+          ?
+        </p>
+      ) : null}
+      {[...appliedIntent, ...suggestedIntent].length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-ui text-xs text-[#5a5a58]">
+            {appliedIntent.length ? "Searching for" : "You might mean"}
+          </span>
+          {appliedIntent.map((intent) => (
+            <button
+              key={`${intent.field}-${intent.value}`}
+              type="button"
+              onClick={() => removeIntent(intent)}
+              className="inline-flex items-center gap-1 border border-[#0038a8] bg-[#eef3fb] px-2 py-1 font-ui text-xs text-[#0038a8]"
+            >
+              {intent.label}
+              <X aria-hidden="true" className="size-3" />
+              <span className="sr-only">Remove filter</span>
+            </button>
+          ))}
+          {suggestedIntent.map((intent) => (
+            <button
+              key={`suggested-${intent.field}-${intent.value}`}
+              type="button"
+              onClick={() => applySuggestedQuery(intent.label)}
+              className="inline-flex items-center gap-1 border border-dashed border-[#5a5a58] px-2 py-1 font-ui text-xs"
+            >
+              {intent.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }

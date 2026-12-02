@@ -205,6 +205,7 @@ These are government-operated service locations, but the government may lease or
 | `psa.openstat` | [PSA OpenSTAT](https://openstat.psa.gov.ph/) · [API documentation](https://openstat.psa.gov.ph/API-Documentation) | Population, households, demographics and statistics for facility-access analysis. | Not facility-level data. Use exact table dimensions, reference periods, units and geographic level. |
 | `bettergov.statistics` | [Statistics API](https://statistics.bettergov.ph/api) · [Coverage endpoint](https://statistics.bettergov.ph/api/v1/coverage) | Saved PSA OpenSTAT statistics and BetterGov classification data. | Supplementary snapshot service, not original PSA publisher or a facility registry. Preserve its snapshot date and original PSA table IDs. |
 | `dilg.barangay_masterlist` | [DILG Masterlist of Barangays](https://dilg.gov.ph/page/Masterlist-of-Barangays/77) | Barangay reference/discovery. | Does not provide a verified barangay-hall facility address or coordinate inventory. Prefer PSA PSGC as canonical geography. |
+| `wikipedia.campus` — Wikipedia contributors | [English Wikipedia API](https://en.wikipedia.org/w/api.php) · [Wikimedia Terms of Use](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use) | Curated article-level facts for selected Philippine university campuses and their degree-granting units: coordinates, names, unit lists, and parent links. The seed list is reviewed in code; the first release parsed 21 candidates from 21 articles. | `PUBLISHED`. 9 child facilities were created, 10 existing OSM/CHED facilities were enriched, and 19 `PARENT_OF` links were written. Wikipedia is community-edited, not an official registry or a campus census; prose extracts stay in the private preserved artifact. CC BY-SA 4.0 with attribution. Parent links resolve only through exact CHED/OSM crosswalks, never by name; coordinates are article-level (`map_geocoded`), not surveyed buildings. | **P1.** Recheck the curated seed list and article revisions before refresh; do not infer current operation, ownership, or building footprints from a page. |
 
 ---
 
@@ -342,7 +343,7 @@ For every facility record, determine and store separately:
 - `manager_type` and managing entity;
 - `host_type` and host/site owner where co-located;
 - `regulator`, `licensor`, `accreditor`, and their source-backed scope;
-- `public_access_class` and access conditions.
+- source-stated access conditions.
 
 A private facility in a government directory is **not automatically a government facility**. It may be included in the same registry as a `PRIVATE_PUBLIC_SERVICE_PROVIDER` if it provides a relevant service, has authoritative facility-level evidence, passes source-rights review, and satisfies `docs/data-policy.md`.
 
@@ -363,7 +364,7 @@ A private facility in a government directory is **not automatically a government
 ## Counting and API rules
 
 - All qualifying classes belong to the same canonical facility registry and can be searched through the same API/map.
-- Filters must expose inclusion class, ownership, operator and access class.
+- Filters must expose inclusion class, ownership and operator.
 - Publish separate government-facility, private-provider and public-access-venue counts.
 - A combined registry count must identify exactly which classes it includes.
 - Never call private providers “government facilities”, and never omit them from the full registry merely because they are privately owned when they meet the inclusion policy.

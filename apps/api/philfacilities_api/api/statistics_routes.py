@@ -36,7 +36,6 @@ from ..schemas import (
 )
 from ..services import public_facility_index_filter
 from ..taxonomy import (
-    ACCESS_CLASSES,
     CATEGORY_LABELS,
     FACILITY_CATEGORIES,
     INCLUSION_CLASS_LABELS,
@@ -71,7 +70,6 @@ def statistics(request: Request, db: Annotated[Session, Depends(get_db)]):
             Facility.inclusion_class,
             Facility.ownership_type,
             Facility.facility_type,
-            Facility.public_access_class,
             Facility.is_synthetic,
             func.count(),
         )
@@ -81,7 +79,6 @@ def statistics(request: Request, db: Annotated[Session, Depends(get_db)]):
             Facility.inclusion_class,
             Facility.ownership_type,
             Facility.facility_type,
-            Facility.public_access_class,
             Facility.is_synthetic,
         )
     ).all()
@@ -92,8 +89,7 @@ def statistics(request: Request, db: Annotated[Session, Depends(get_db)]):
     by_inclusion: Counter[str] = Counter()
     by_ownership: Counter[str] = Counter()
     by_category: Counter[str] = Counter()
-    by_access: Counter[str] = Counter()
-    for inclusion, ownership_type, category, access, is_synthetic, count in dimension_rows:
+    for inclusion, ownership_type, category, is_synthetic, count in dimension_rows:
         total += count
         if category == "school":
             schools += count
@@ -104,7 +100,6 @@ def statistics(request: Request, db: Annotated[Session, Depends(get_db)]):
         by_inclusion[inclusion] += count
         by_ownership[ownership_type] += count
         by_category[category] += count
-        by_access[access] += count
     # One pass over current locations yields the precision and region
     # distributions plus the coordinate count, instead of loading 256k rows.
     region_prefix = func.substr(FacilityLocation.psgc_code, 1, 2)
@@ -163,7 +158,6 @@ def statistics(request: Request, db: Annotated[Session, Depends(get_db)]):
         by_inclusion_class=_ordered_counts_from_counts(by_inclusion, PUBLIC_INCLUSION_CLASSES),
         by_ownership_type=_ordered_counts_from_counts(by_ownership, OWNERSHIP_TYPES),
         by_category=_ordered_counts_from_counts(by_category, FACILITY_CATEGORIES),
-        by_access_class=_ordered_counts_from_counts(by_access, ACCESS_CLASSES),
         source_releases=release_count,
         caveats=[
             (
@@ -211,7 +205,6 @@ def coverage(request: Request, db: Annotated[Session, Depends(get_db)]):
             Facility.ownership_type,
             Facility.facility_type,
             Facility.facility_subtype,
-            Facility.public_access_class,
             func.count(),
             func.count().filter(coordinate_filter),
         )
@@ -229,20 +222,17 @@ def coverage(request: Request, db: Annotated[Session, Depends(get_db)]):
             Facility.ownership_type,
             Facility.facility_type,
             Facility.facility_subtype,
-            Facility.public_access_class,
         )
     ).all()
     counts: dict[str, Counter] = {
         "inclusion_class": Counter(),
         "ownership_type": Counter(),
         "facility_type": Counter(),
-        "public_access_class": Counter(),
     }
     coordinate_counts: dict[str, Counter] = {
         "inclusion_class": Counter(),
         "ownership_type": Counter(),
         "facility_type": Counter(),
-        "public_access_class": Counter(),
     }
     subtype_counts: Counter = Counter()
     subtype_coordinate_counts: Counter = Counter()
@@ -252,7 +242,6 @@ def coverage(request: Request, db: Annotated[Session, Depends(get_db)]):
         ownership_type,
         category,
         subtype,
-        access,
         count,
         coordinate_count,
     ) in dimension_rows:
@@ -261,7 +250,6 @@ def coverage(request: Request, db: Annotated[Session, Depends(get_db)]):
             ("inclusion_class", inclusion),
             ("ownership_type", ownership_type),
             ("facility_type", category),
-            ("public_access_class", access),
         ):
             counts[attribute][value] += count
             coordinate_counts[attribute][value] += coordinate_count
@@ -427,7 +415,6 @@ def coverage(request: Request, db: Annotated[Session, Depends(get_db)]):
         by_category=rows_for("facility_type", FACILITY_CATEGORIES, CATEGORY_LABELS),
         by_subtype=by_subtype,
         by_ownership_type=rows_for("ownership_type", OWNERSHIP_TYPES),
-        by_access_class=rows_for("public_access_class", ACCESS_CLASSES),
         by_region=[
             CoverageRow(
                 key=prefix,

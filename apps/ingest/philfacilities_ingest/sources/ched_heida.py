@@ -44,7 +44,7 @@ from ..contracts import (
     ValidationIssue,
     ValidationResult,
 )
-from .common import clean_text, normalise_code
+from .common import collapse_text, normalise_code, source_key_slug
 
 DIRECTORY_URL = "https://heida.ched.gov.ph/hei-directory"
 REGION_URL = "https://heida.ched.gov.ph/hei-directory/{region_id}"
@@ -74,12 +74,11 @@ _TAG = re.compile(r"<[^>]+>")
 
 
 def _text(value: Any) -> str:
-    return re.sub(r"\s+", " ", clean_text(value) or "").strip()
+    return collapse_text(value)
 
 
 def _slug(value: str) -> str:
-    text = re.sub(r"[^A-Za-z0-9]+", "-", value).strip("-").upper()
-    return text or "UNNAMED"
+    return source_key_slug(value, upper=True, default="UNNAMED")
 
 
 def parse_region_links(html: str) -> list[dict[str, str]]:
@@ -537,7 +536,6 @@ class ChedHeidaAdapter:
                     ownership=ownership,
                     ownership_type=ownership_type,
                     operator_type=operator_type,
-                    public_access_class="UNKNOWN",
                     access_conditions=None,
                     record_status="active_in_registry",
                     location=LocationData(

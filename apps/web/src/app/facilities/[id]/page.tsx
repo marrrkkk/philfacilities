@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { AlertTriangle, ExternalLink, MapPin } from "lucide-react";
 
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { CorrectionForm } from "@/components/correction-form";
 import { LocationMap } from "@/components/map/location-map";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -20,8 +21,8 @@ import {
   type HealthDetailResponse,
   type SchoolDetailResponse,
 } from "@/lib/api";
+import { publishedCorrectionValues } from "@/lib/intake";
 import {
-  ACCESS_LABELS,
   formatDate,
   formatDateTime,
   formatNumber,
@@ -123,11 +124,37 @@ export default async function FacilityPage({ params }: { params: Params }) {
     getFacilityAssertions(id).catch(() => [] as AttributeAssertionOut[]),
   ]);
 
-  const school = typed && "resources" in typed ? (typed as SchoolDetailResponse) : null;
+  const school =
+    typed && facility.facility_type === "school" ? (typed as SchoolDetailResponse) : null;
   const health = typed && "licenses" in typed ? (typed as HealthDetailResponse) : null;
   const sourceRefs = facility.source_refs ?? [];
   const chedCodes = [...new Set(sourceRefs.filter((ref) => ref.agency_code === "ched").map(registryCode))];
   const depedRef = sourceRefs.find((ref) => ref.agency_code === "deped");
+  const ownDepedId =
+    school?.facility.school?.deped_school_id ?? (depedRef ? registryCode(depedRef) : null);
+  // A linked child inherits the parent's registry identity as context, not as
+  // its own source claim. The parent's public refs carry the CHED/DepEd codes.
+  const parentSourceRefs = facility.parent?.source_refs ?? [];
+  const parentChedCodes = [
+    ...new Set(parentSourceRefs.filter((ref) => ref.agency_code === "ched").map(registryCode)),
+  ];
+  const parentDepedIds = [
+    ...new Set(parentSourceRefs.filter((ref) => ref.agency_code === "deped").map(registryCode)),
+  ];
+  const parentDohIds = [
+    ...new Set(parentSourceRefs.filter((ref) => ref.agency_code === "doh").map(registryCode)),
+  ];
+  const parentDoeCodes = [
+    ...new Set(parentSourceRefs.filter((ref) => ref.agency_code === "doe").map(registryCode)),
+  ];
+  const hasInheritedRegistryIds =
+    parentChedCodes.length > 0 ||
+    parentDepedIds.length > 0 ||
+    parentDohIds.length > 0 ||
+    parentDoeCodes.length > 0;
+  const hasInheritedSchoolIds =
+    (chedCodes.length === 0 && parentChedCodes.length > 0) ||
+    (!ownDepedId && parentDepedIds.length > 0);
   const geography = facility.geography;
   const place = [geography.barangay_name, geography.municipality_name, geography.province_name, geography.region_name]
     .filter(Boolean)
@@ -160,9 +187,6 @@ export default async function FacilityPage({ params }: { params: Params }) {
             {INCLUSION_CLASS_LABELS[facility.inclusion_class] ?? titleCase(facility.inclusion_class)}
           </Badge>
           <Badge tone="muted">{titleCase(facility.ownership_type)}</Badge>
-          {ACCESS_LABELS[facility.public_access_class] ? (
-            <Badge tone="outline">{ACCESS_LABELS[facility.public_access_class]}</Badge>
-          ) : null}
           {facility.is_synthetic ? <Badge tone="sun">Synthetic demo record</Badge> : null}
         </div>
         <h1 className="mt-3 max-w-4xl font-display text-4xl font-extrabold leading-[1.02] tracking-tight sm:text-5xl">
@@ -212,12 +236,9 @@ export default async function FacilityPage({ params }: { params: Params }) {
                 <span className="ml-2 text-[#5a5a58]">({titleCase(facility.ownership_type)})</span>
               </DataRow>
               <DataRow label="Operator type">{titleCase(facility.operator_type)}</DataRow>
-              <DataRow label="Public access">
-                {ACCESS_LABELS[facility.public_access_class] ?? titleCase(facility.public_access_class)}
-                {facility.access_conditions ? (
-                  <p className="mt-1 text-[#5a5a58]">{facility.access_conditions}</p>
-                ) : null}
-              </DataRow>
+              {facility.access_conditions ? (
+                <DataRow label="Access conditions">{facility.access_conditions}</DataRow>
+              ) : null}
               <DataRow label="Functions">
                 {(facility.functions ?? []).length > 0
                   ? (facility.functions ?? []).map((value) => titleCase(value)).join(", ")
@@ -228,56 +249,62 @@ export default async function FacilityPage({ params }: { params: Params }) {
               </DataRow>
             </dl>
           </Section>
-
-          {(facility.roles ?? []).length > 0 || (facility.services ?? []).length > 0 ? (
+          {facility.parent || (facility.children ?? []).length > 0 ? (
             <Section
-              title="Roles and services"
-              description="Owner, operator, host, funder, regulator and accreditor are recorded separately from the facility itself."
+              title="Campus hierarchy"
+              description="A parent and its children are linked facilities, not a merged record. Each child keeps its own identity, map point and directory entry."
             >
-              {(facility.roles ?? []).length > 0 ? (
-                <div>
-                  <h3 className="font-display text-xl font-bold">Roles</h3>
-                  <dl className="mt-3">
-                    {(facility.roles ?? []).map((role, index) => (
-                      <DataRow
-                        key={`${role.role_type}-${role.entity_name}-${index}`}
-                        label={titleCase(role.role_type)}
-                      >
-                        {role.entity_name}
-                        {role.entity_type ? (
-                          <span className="ml-2 text-[#5a5a58]">
-                            ({titleCase(role.entity_type)})
-                          </span>
-                        ) : null}
-                        {role.evidence?.basis ? (
-                          <p className="mt-1 text-xs text-[#5a5a58]">
-                            Evidence: {String(role.evidence.basis)}
-                          </p>
-                        ) : null}
-                      </DataRow>
-                    ))}
-                  </dl>
-                </div>
-              ) : null}
-              {(facility.services ?? []).length > 0 ? (
-                <div className="mt-6">
-                  <h3 className="font-display text-xl font-bold">Services</h3>
-                  <dl className="mt-3">
-                    {(facility.services ?? []).map((service, index) => (
-                      <DataRow
-                        key={`${service.service_code}-${service.source_field ?? "unknown"}-${index}`}
-                        label={service.service_name ?? titleCase(service.service_code)}
-                      >
-                        {service.service_code}
-                        {service.source_field ? (
+              <dl>
+                {facility.parent ? (
+                  <DataRow label="Part of">
+                    <Link
+                      className="font-medium text-[#0038a8] underline-offset-4 hover:underline"
+                      href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
+                    >
+                      {facility.parent.display_name}
+                    </Link>
+                    <span className="ml-2 text-[#5a5a58]">
+                      {titleCase(facility.parent.facility_kind)}
+                    </span>
+                  </DataRow>
+                ) : null}
+                {facility.parent && parentChedCodes.length > 0 ? (
+                  <DataRow label="Inherited CHED HEI code">{parentChedCodes.join(", ")}</DataRow>
+                ) : null}
+                {facility.parent && parentDepedIds.length > 0 ? (
+                  <DataRow label="Inherited DepEd school ID">{parentDepedIds.join(", ")}</DataRow>
+                ) : null}
+                {facility.parent && parentDohIds.length > 0 ? (
+                  <DataRow label="Inherited DOH facility ID">{parentDohIds.join(", ")}</DataRow>
+                ) : null}
+                {facility.parent && parentDoeCodes.length > 0 ? (
+                  <DataRow label="Inherited DOE facility code">{parentDoeCodes.join(", ")}</DataRow>
+                ) : null}
+                {(facility.children ?? []).length > 0 ? (
+                  <DataRow label="Facilities on this campus" stacked>
+                    <ul className="space-y-2">
+                      {(facility.children ?? []).map((child) => (
+                        <li key={child.id}>
+                          <Link
+                            className="font-medium text-[#0038a8] underline-offset-4 hover:underline"
+                            href={`/facilities/${child.slug ?? child.id}`}
+                          >
+                            {child.display_name}
+                          </Link>
                           <span className="ml-2 text-xs text-[#5a5a58]">
-                            Source field: {service.source_field}
+                            {titleCase(child.facility_kind)}
                           </span>
-                        ) : null}
-                      </DataRow>
-                    ))}
-                  </dl>
-                </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </DataRow>
+                ) : null}
+              </dl>
+              {hasInheritedRegistryIds ? (
+                <p className="mt-4 text-sm text-[#5a5a58]">
+                  Inherited registry identifiers belong to the parent facility and are shown
+                  for context. They are not assertions about this child.
+                </p>
               ) : null}
             </Section>
           ) : null}
@@ -352,11 +379,43 @@ export default async function FacilityPage({ params }: { params: Params }) {
               >
                 <dl>
                   <DataRow label="DepEd school ID">
-                    {school.facility.school?.deped_school_id ??
-                      (depedRef ? registryCode(depedRef) : "Unknown")}
+                    {ownDepedId ? (
+                      ownDepedId
+                    ) : parentDepedIds.length > 0 && facility.parent ? (
+                      <>
+                        <span className="text-[#5a5a58]">Inherited from </span>
+                        <Link
+                          className="font-medium text-[#0038a8] underline-offset-4 hover:underline"
+                          href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
+                        >
+                          {facility.parent.display_name}
+                        </Link>
+                        <span>: {parentDepedIds.join(", ")}</span>
+                      </>
+                    ) : facility.parent ? (
+                      <>
+                        Unknown
+                        <span className="ml-2 text-xs text-[#5a5a58]">
+                          No DepEd school ID is recorded for this facility or its parent.
+                        </span>
+                      </>
+                    ) : (
+                      "Unknown"
+                    )}
                   </DataRow>
                   {chedCodes.length > 0 ? (
                     <DataRow label="CHED HEI code">{chedCodes.join(", ")}</DataRow>
+                  ) : parentChedCodes.length > 0 && facility.parent ? (
+                    <DataRow label="CHED HEI code">
+                      <span className="text-[#5a5a58]">Inherited from </span>
+                      <Link
+                        className="font-medium text-[#0038a8] underline-offset-4 hover:underline"
+                        href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
+                      >
+                        {facility.parent.display_name}
+                      </Link>
+                      <span>: {parentChedCodes.join(", ")}</span>
+                    </DataRow>
                   ) : null}
                   <DataRow label="Sector / ownership">
                     {school.facility.school?.sector ?? titleCase(facility.ownership)}
@@ -388,46 +447,12 @@ export default async function FacilityPage({ params }: { params: Params }) {
                       .join(" · ") || "Unknown"}
                   </DataRow>
                 </dl>
-              </Section>
-
-              <Section
-                title="Facility observations"
-                description="Dated source observations such as classrooms, toilets, and water supply. A zero means the source reported zero; missing values stay unset."
-              >
-                {school.resources.length > 0 ? (
-                  <div className="table-scroll border border-[#d1d8e6]" role="region" aria-label="Facility observations" tabIndex={0}>
-                    <table className="w-full min-w-[32rem] border-collapse text-left font-sans text-sm">
-                      <thead className="bg-[#f4f7fc] font-ui text-xs uppercase tracking-wide text-[#5a5a58]">
-                        <tr>
-                          <th className="border-b border-[#d1d8e6] p-3">School year</th>
-                          <th className="border-b border-[#d1d8e6] p-3">Category</th>
-                          <th className="border-b border-[#d1d8e6] p-3">Resource</th>
-                          <th className="border-b border-[#d1d8e6] p-3">Value</th>
-                          <th className="border-b border-[#d1d8e6] p-3">Unit</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {school.resources.map((row) => (
-                          <tr key={`${row.school_year}-${row.resource_code}-${row.source_record_id}`}>
-                            <td className="border-b border-[#d1d8e6] p-3">{row.school_year}</td>
-                            <td className="border-b border-[#d1d8e6] p-3">{titleCase(row.resource_category)}</td>
-                            <td className="border-b border-[#d1d8e6] p-3">{titleCase(row.resource_code)}</td>
-                            <td className="border-b border-[#d1d8e6] p-3">
-                              {row.value_numeric !== null
-                                ? formatNumber(row.value_numeric)
-                                : row.value_text ?? "Unknown"}
-                            </td>
-                            <td className="border-b border-[#d1d8e6] p-3">{row.unit ?? "—"}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <p className="font-sans text-sm text-[#5a5a58]">
-                    No facility observations are published for this facility.
+                {hasInheritedSchoolIds ? (
+                  <p className="mt-4 text-sm text-[#5a5a58]">
+                    Inherited identifiers belong to the parent facility and are shown for
+                    context. They are not assertions about this child.
                   </p>
-                )}
+                ) : null}
               </Section>
             </>
           ) : null}
@@ -558,9 +583,6 @@ export default async function FacilityPage({ params }: { params: Params }) {
                 </DataRow>
                 <DataRow label="Grid">{facility.utility.grid ?? "Unknown"}</DataRow>
                 <DataRow label="Owner type">{facility.utility.owner_type ?? "Unknown"}</DataRow>
-                <DataRow label="Contract type">
-                  {facility.utility.contract_type ?? "Unknown"}
-                </DataRow>
                 <DataRow label="Installed capacity">
                   {facility.utility.installed_mw !== null &&
                   facility.utility.installed_mw !== undefined
@@ -824,11 +846,16 @@ export default async function FacilityPage({ params }: { params: Params }) {
               <p>
                 Capacity and licensing values are dated source observations, not live status.
               </p>
+              <CorrectionForm
+                facilityId={facility.id}
+                currentValues={publishedCorrectionValues(facility)}
+              />
               <Link
                 href="/about#corrections"
                 className="inline-flex items-center gap-1 font-ui text-sm font-bold text-[#0038a8]"
               >
-                Report a correction <ExternalLink aria-hidden="true" className="size-3.5" />
+                How corrections are reviewed{" "}
+                <ExternalLink aria-hidden="true" className="size-3.5" />
               </Link>
             </CardContent>
           </Card>

@@ -15,6 +15,8 @@ record only by adding a new one that supersedes it.
 | [0007](0007-api-versioning-and-bulk-exports.md) | Stable `/v1` contract and gated bulk exports | Accepted |
 | [0008](0008-publicly-available-data-inclusion.md) | Include verified, publicly available data with no explicit prohibition | Accepted |
 | [0009](0009-mcp-server-boundary.md) | MCP is a public-API-only read adapter | Accepted |
+| [0010](0010-correction-intake-and-safe-application.md) | Anonymous correction intake with reviewed, source-backed application | Accepted |
+| [0011](0011-smart-search.md) | Native full-text and trigram search with deterministic intent | Accepted |
 
 This directory satisfies the ADR list in
 [Architecture](../architecture.md#9-architecture-decisions).

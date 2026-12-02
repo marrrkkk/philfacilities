@@ -6,8 +6,32 @@ services:
     restart: unless-stopped
     # National rebuild reports aggregate several hundred thousand records.
     # PostgreSQL parallel workers use /dev/shm; the Docker default of 64 MB is
-    # too small for the schema-observation query and fails with DiskFull.
-    shm_size: 256mb
+    # too small for the schema-observation query and fails with DiskFull. The
+    # 1.5 GB budget covers shared_buffers (1 GB) plus parallel maintenance
+    # workers without POSIX shm exhaustion on the 5.8 GiB host.
+    shm_size: 1.5gb
+    # Defaults tuned for the local Ryzen/NVMe workstation. These are upper
+    # bounds inside the documented ~4.5 GiB ingest+Postgres budget; the read API
+    # can override isolation-specific settings per session. Durability of the
+    # last ~200 ms of WAL is traded in ingest sessions via SET LOCAL
+    # synchronous_commit=off (raw sources stay immutable in var/raw).
+    command: >-
+      -c shared_buffers=1GB
+      -c effective_cache_size=3GB
+      -c work_mem=32MB
+      -c maintenance_work_mem=512MB
+      -c max_wal_size=4GB
+      -c min_wal_size=1GB
+      -c checkpoint_timeout=30min
+      -c checkpoint_completion_target=0.9
+      -c wal_compression=zstd
+      -c wal_buffers=64MB
+      -c effective_io_concurrency=16
+      -c random_page_cost=1.1
+      -c max_parallel_maintenance_workers=4
+      -c max_parallel_workers_per_gather=4
+      -c autovacuum_naptime=15s
+      -c autovacuum_vacuum_cost_limit=1000
     environment:
       POSTGRES_USER: philfacilities
       POSTGRES_PASSWORD: philfacilities

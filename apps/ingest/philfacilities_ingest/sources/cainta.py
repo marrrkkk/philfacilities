@@ -15,7 +15,6 @@ operating status are inferred.
 
 from __future__ import annotations
 
-import html as html_module
 import json
 import re
 from datetime import UTC, datetime
@@ -29,11 +28,11 @@ from ..contracts import (
     ParsedRelease,
     ParsedRow,
     ReleaseSpec,
-    RoleData,
     ValidationIssue,
     ValidationResult,
 )
-from .common import clean_text
+from .common import clean_text, source_key_slug
+from .common import visible_html_lines as _visible_lines
 
 SOURCE_URL = "https://www.cainta.gov.ph/healthcentersandservices2025"
 RHU_URLS = {
@@ -58,21 +57,7 @@ PUBLIC_FIELDS = (
 
 
 def _slug(value: str) -> str:
-    text = re.sub(r"[^A-Za-z0-9]+", "-", value).strip("-").lower()
-    return text or "unnamed"
-
-
-def _visible_lines(document: str) -> list[str]:
-    text = re.sub(
-        r"<(script|style)\b[^>]*>.*?</\1\s*>",
-        " ",
-        document,
-        flags=re.IGNORECASE | re.DOTALL,
-    )
-    text = re.sub(r"<[^>]+>", "\n", text)
-    text = html_module.unescape(text).replace("\u200b", " ")
-    lines = [re.sub(r"\s+", " ", line).strip() for line in text.splitlines()]
-    return [line for line in lines if line and len(line) > 1]
+    return source_key_slug(value)
 
 
 def parse_claimed_total(document: str) -> int | None:
@@ -428,7 +413,6 @@ class CaintaHealthCenterAdapter:
                     ownership="government",
                     ownership_type="LOCAL_GOVERNMENT",
                     operator_type="LOCAL_GOVERNMENT",
-                    public_access_class="UNKNOWN",
                     access_conditions=(
                         "Municipality of Cainta health-centre directory record. The "
                         "source supplies a printed address and an RHU/BHS label; it "
@@ -446,20 +430,6 @@ class CaintaHealthCenterAdapter:
                             source_value=f"{level} health centre listed by Cainta",
                             evidence=evidence,
                         )
-                    ],
-                    roles=[
-                        RoleData(
-                            role_type="OWNER",
-                            entity_name="Municipality of Cainta",
-                            entity_type="LOCAL_GOVERNMENT",
-                            evidence={"basis": "Cainta municipal health-centre directory"},
-                        ),
-                        RoleData(
-                            role_type="OPERATOR",
-                            entity_name="Municipality of Cainta",
-                            entity_type="LOCAL_GOVERNMENT",
-                            evidence={"basis": "Cainta municipal health-centre directory"},
-                        ),
                     ],
                 )
             )

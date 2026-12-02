@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Any
 
 from philfacilities_api.taxonomy import (
-    ACCESS_CLASSES,
     CATEGORY_SUBTYPES,
     FACILITY_CATEGORIES,
     INCLUSION_CLASSES,
@@ -40,7 +39,6 @@ REQUIRED_COLUMNS = (
 OPTIONAL_COLUMNS = (
     "lgu_facility_id",
     "inclusion_class",
-    "public_access_class",
     "barangay_psgc_code",
     "barangay_name",
     "municipality_city",
@@ -274,17 +272,6 @@ def validate_inventory(path: Path) -> LguInventoryValidation:
                     "error",
                     f"Unknown inclusion_class {inclusion_class!r}.",
                     "inclusion_class",
-                )
-            )
-        access_class = row.get("public_access_class", "")
-        if access_class and access_class not in ACCESS_CLASSES:
-            row_issues.append(
-                LguInventoryIssue(
-                    index,
-                    "invalid_public_access_class",
-                    "error",
-                    f"Unknown public_access_class {access_class!r}.",
-                    "public_access_class",
                 )
             )
         barangay_psgc = row.get("barangay_psgc_code", "")

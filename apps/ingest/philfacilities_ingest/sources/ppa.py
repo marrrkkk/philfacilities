@@ -36,11 +36,10 @@ from ..contracts import (
     ParsedRelease,
     ParsedRow,
     ReleaseSpec,
-    RoleData,
     ValidationIssue,
     ValidationResult,
 )
-from .common import clean_text
+from .common import collapse_text, source_key_slug
 
 SOURCE_URL = (
     "https://ppa.com.ph/sites/default/files/List%20of%20Ports%20covered%20in%20PPA%20Statistics.pdf"
@@ -85,7 +84,7 @@ MICT_HEADING = "MANILA INTERNATIONAL CONTAINER TERMINAL (MICT)"
 
 
 def _text(value: Any) -> str:
-    return re.sub(r"\s+", " ", clean_text(value) or "").strip()
+    return collapse_text(value)
 
 
 def _is_mark(value: Any) -> bool:
@@ -94,8 +93,7 @@ def _is_mark(value: Any) -> bool:
 
 
 def _slug(value: str) -> str:
-    text = re.sub(r"[^A-Za-z0-9]+", "-", value).strip("-").upper()
-    return text or "UNNAMED"
+    return source_key_slug(value, upper=True, default="UNNAMED")
 
 
 def _region_name(line: str) -> str | None:
@@ -498,19 +496,6 @@ def _candidate(record: dict[str, Any]) -> FacilityCandidate:
         else "Port listed under PPA's published port statistics. The source does not "
         "state public access, berth capacity or current operating status."
     )
-    roles: list[RoleData] = []
-    if ppa_managed:
-        roles.append(
-            RoleData(
-                role_type="OPERATOR",
-                entity_name="Philippine Ports Authority",
-                entity_type="GOCC",
-                evidence={
-                    "basis": "Listed under a PPA Port Management Office heading",
-                    "pmo_code": record.get("pmo_code"),
-                },
-            )
-        )
     functions = [FunctionData(function_code="SEA_TRANSPORT", evidence=evidence)]
     return FacilityCandidate(
         source_record_key=record["source_record_key"],
@@ -524,12 +509,10 @@ def _candidate(record: dict[str, Any]) -> FacilityCandidate:
         ownership="private" if private else "government",
         ownership_type="PRIVATE_UNSPECIFIED" if private else "GOVERNMENT_UNSPECIFIED",
         operator_type="GOCC" if ppa_managed else "UNKNOWN",
-        public_access_class="UNKNOWN",
         access_conditions=access_note,
         record_status="unknown",
         location=LocationData(address_text=None, precision="unknown"),
         functions=functions,
-        roles=roles,
     )
 
 

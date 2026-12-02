@@ -7,7 +7,7 @@
 
 This dictionary is descriptive. If it disagrees with the OpenAPI document or the vocabulary code, the code is authoritative — fix the prose in the same change.
 
-The public API is read-only. Records that fail the publication gate are absent: they are not returned with `null` fields, a redacted name, or a "private" marker. Bulk data is available at `/v1/downloads/facilities.csv`, `facilities.parquet`, `schools.csv`, and `health-facilities.csv`.
+The `/v1` public API is read-only: user-submitted corrections are internal and never appear in public responses; the only write surface is the opt-in intake outside `/v1` ([API](api.md) §12). Records that fail the publication gate are absent: they are not returned with `null` fields, a redacted name, or a "private" marker. Bulk data is available at `/v1/downloads/facilities.csv`, `facilities.parquet`, `schools.csv`, and `health-facilities.csv`.
 
 ## 1. Reading rules
 
@@ -30,7 +30,7 @@ Endpoint: `GET /v1/facilities/{facility_id}?view=full|compact` (UUID or public s
 List: `GET /v1/facilities`
 Bulk: `GET /v1/downloads/facilities.csv`, `GET /v1/downloads/facilities.parquet`
 
-Summary fields are returned by the list, map, and nearby endpoints. Detail adds the fields marked **detail only**. `view=full` is the default and unchanged. `view=compact` returns 12 keys — `id`, `name` (an alias of `display_name`, shared with map points), `slug`, `display_name`, `facility_type`, `facility_subtype`, `inclusion_class`, `ownership`, a reduced `location` (latitude, longitude, precision, address_text, psgc_code), a reduced `geography` (psgc_code, region_name, province_name, municipality_name), `source_refs`, and `updated_at`. It omits constant fields, typed profiles, detail-only collections, and `quality` without issuing the detail queries.
+Summary fields are returned by the list, map, and nearby endpoints; full summaries include a compact `parent` link when the facility is a child. Detail adds the fields marked **detail only**. `view=full` is the default and unchanged. `view=compact` returns 12 keys — `id`, `name` (an alias of `display_name`, shared with map points), `slug`, `display_name`, `facility_type`, `facility_subtype`, `inclusion_class`, `ownership`, a reduced `location` (latitude, longitude, precision, address_text, psgc_code), a reduced `geography` (psgc_code, region_name, province_name, municipality_name), `source_refs`, and `updated_at`. It omits the `parent` link, constant fields, typed profiles, detail-only collections, and `quality` without issuing the detail queries.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -45,7 +45,6 @@ Summary fields are returned by the list, map, and nearby endpoints. Detail adds 
 | `ownership` | `government`, `private`, or `unknown` | Broad source-reported ownership. `unknown` is not assumed to be public |
 | `ownership_type` | controlled string | Specific owner type. See §3.4 |
 | `operator_type` | controlled string | Specific operator type when a source states it. Ownership and operation are separate |
-| `public_access_class` | controlled string | Conditions of entry. See §3.5 |
 | `access_conditions` | string or null | **Detail only.** Source-stated access condition. Null does not imply unrestricted access |
 | `record_status` | controlled string | Registry status. See §3.6 |
 | `publication_status` | string | `public` or `internal`. Only public records appear in public responses |
@@ -63,13 +62,15 @@ Summary fields are returned by the list, map, and nearby endpoints. Detail adds 
 | `function_details` | array | **Detail only.** Function code plus source value, validity, capacity, and designation |
 | `services` | array | **Detail only.** Service codes and names with validity |
 | `roles` | array | **Detail only.** Owner, operator, manager, host, regulator, accreditor, and other roles |
-| `relationships` | array | **Detail only.** Located-within, shared-site, hosted-at, parent, successor, replaced-by |
+| `relationships` | array | **Detail only.** Located-within, shared-site, hosted-at, parent, successor, replaced-by. Each row carries `direction` (`outgoing` or `incoming`) from the facility being read |
+| `parent` | object or null | The containing facility on an incoming `PARENT_OF` edge: `id`, `slug`, `display_name`, and `relationship_type`. Summary responses return this compact link; detail also adds the parent's public `source_refs`. A child may display the parent's CHED/DepEd identifiers as inherited context; they are not copied into the child's own source links |
+| `children` | array | **Detail only.** Convenience view of outgoing `PARENT_OF` edges. Each child is a normal published facility with its own slug, map point, and `source_refs` |
 | `sources` | array | **Detail only.** Publication-cleared source evidence. See §5 |
 | `quality` | object | **Detail only.** Identity status, precision, warnings, source count |
 
 The per-facility CSV export is `GET /v1/facilities/{facility_id}/export.csv`. It is intentionally excluded from the OpenAPI schema and returns a small flat row: `id`, `display_name`, `facility_type`, `ownership`, `psgc_code`, `latitude`, `longitude`, `precision`, `synthetic`, `updated_at`. Use the bulk download for analytic work.
 
-The bulk facility CSV and Parquet include the summary classification fields (`official_name`, `facility_kind`, `inclusion_class`, `ownership_type`, `operator_type`, `public_access_class`) and `postal_code`. Contacts are detail-only because a facility can have several source-linked channels of the same type.
+The bulk facility CSV and Parquet include the summary classification fields (`official_name`, `facility_kind`, `inclusion_class`, `ownership_type`, `operator_type`) and `postal_code`. Contacts are detail-only because a facility can have several source-linked channels of the same type.
 
 ## 3. Controlled vocabularies
 
@@ -136,18 +137,9 @@ Inclusion class is not a statement that the facility is open, licensed, or gover
 
 The DOH NHFR publishes an ownership sub-classification (`Local Government Unit`, `National Government`, `Single Proprietorship`, `Corporation`, …). `refine-health-ownership` applies it only within the existing government or private major class, refining `GOVERNMENT_UNSPECIFIED` / `PRIVATE_UNSPECIFIED` or an unknown value. It never changes a facility from government to private (or back) and never overwrites a more specific type established by another official source. The NHFR subclassification and DOH facility code remain on the health profile as evidence.
 
-### 3.5 Public access class
+### 3.5 Access conditions
 
-| Value | Meaning |
-|---|---|
-| `PUBLIC_FREE` | Open to the general public at no charge |
-| `PUBLIC_PAID_OR_CONDITIONAL` | Open to the public with a fee or stated condition |
-| `SERVICE_USERS_ONLY` | Restricted to people using the facility's service |
-| `APPOINTMENT_ONLY` | Entry requires an appointment |
-| `MEMBERS_STUDENTS_ONLY` | Restricted to members or enrolled students |
-| `STAFF_ONLY` | Not open to the public |
-| `RESTRICTED` | Access is limited for another source-stated reason |
-| `UNKNOWN` | No access class established. Not the same as open |
+The registry does not assign a public-access class. Whether a facility is open to the general public, restricted to service users, or available only by appointment is not consistently established by the acquired sources, so a controlled vocabulary would imply a classification the data does not hold. Where a source states a condition, the original text is preserved in `access_conditions`; null means the sources did not state one, not that the facility is unrestricted.
 
 ### 3.6 Record status and publication status
 
@@ -182,6 +174,8 @@ Source-level coverage describes the source's scope, not a claim that every facil
 Role types: `OWNER`, `OPERATOR`, `MANAGER`, `HOST`, `LANDLORD`, `FUNDER`, `REGULATOR`, `LICENSOR`, `ACCREDITOR`, `RECOGNITION_AUTHORITY`, `AFFILIATOR`.
 
 Relationship types: `LOCATED_WITHIN`, `SHARED_SITE`, `HOSTED_AT`, `PARENT_OF`, `SUCCESSOR_OF`, `REPLACED_BY`.
+
+`PARENT_OF` is directed: the parent is the subject and the campus unit is the object. A college, institute, school, or service unit inside a larger campus stays its own canonical facility (its own slug, location, sources, and publication state) and is linked as a child; it is never merged into the parent or hidden from the map and directory. Parent links resolve only by an exact agency entity crosswalk, never by name similarity.
 
 A regulator, licensor, accreditor, or funder is not an owner or operator. A recognition authority is not proof of operation.
 
@@ -235,83 +229,9 @@ A `psgc_code` can be source-supplied or derived. Derived values keep their evide
 
 Do not render a `barangay_centroid` or `map_geocoded` point as an exact facility pin. A map must keep a text result list available when tiles fail. Never invent coordinates for a record that has none.
 
-### 4.1 Contacts
+### 4.1 Removed source collections
 
-`contacts[]` is detail-only. Each row is one institutional channel supplied by one source record:
-
-| Field | Meaning |
-|---|---|
-| `contact_type` | `phone`, `email`, `website`, `opening_hours`, or `other` |
-| `value` | Source value, preserved as text |
-| `label` | Optional source or adapter label, such as a branch line |
-| `source_field` | Original source column or field name |
-| `source_record_id` | Preserved source record that supplied the value |
-| `valid_from`, `valid_to` | Source validity interval, when stated |
-| `review_status` | Review state, normally `source_supplied` |
-
-The API does not choose one phone number as the facility's truth. Several sources may publish the same channel, and conflicting values remain separate. A null or absent contact means the source did not supply one; it does not mean the facility has no phone or email.
-
-Only institutional channels are published. Named staff contacts, personal mobile numbers, personal email addresses, and contact-person fields stay out of the public record. Accreditation phone, email, street address, and municipality are exposed inside `accreditations[]`, not copied into general facility contacts, because they describe that accreditation row.
-
-`geography` resolves the PSGC code against the selected geography release and exposes `psgc_code`, `psgc_release`, the region, province, municipality, and barangay codes and names, and `urban_rural`. `urban_rural` is the PSGC barangay class normalised to `urban` or `rural`; a blank or `-` source value stays null. It describes the barangay, not the facility's catchment or an inferred settlement type. A missing name means the code did not resolve in that release; it is not a zero-length place.
-
-## 5. Provenance and source releases
-
-Source evidence: `GET /v1/facilities/{facility_id}/sources`
-Field claims: `GET /v1/facilities/{facility_id}/assertions?attribute=`
-Catalogue: `GET /v1/sources`, `GET /v1/sources/{source_id}`, `GET /v1/source-releases?dataset=`, `GET /v1/source-checks?dataset=`, `GET /v1/monitoring`
-
-`source_refs[].source_record_id` is the **source record key as text** (for example `SYN-DEPED-0001`), chosen so two same-named facilities from different registries can be distinguished in a list without fetching `/sources`. The `source_record_id` on a typed profile (`school`, `health`, `utility`), a contact, or another child observation is the **canonical UUID** of that source record. They are deliberately different types and are not interchangeable: use the text key to read a source row from its register, and the UUID to join canonical child rows. Full evidence, including both identifiers, lives on `GET /v1/facilities/{facility_id}/sources`.
-
-Each source evidence row describes one original record:
-
-| Field | Meaning |
-|---|---|
-| `id` | PhilFacilities evidence identifier |
-| `agency`, `agency_code` | Publishing agency and short code |
-| `dataset`, `dataset_slug` | Dataset name and stable slug |
-| `release_id`, `release_label` | Specific source release used |
-| `source_record_id` | Agency record key, preserved as text |
-| `source_record_uuid` | PhilFacilities identifier for the preserved source row |
-| `row_reference` | Row number or PDF page reference in the source file |
-| `source_published_at` | When the agency published the release, if known |
-| `reference_period_start`, `reference_period_end` | Period the data describes |
-| `retrieved_at` | When PhilFacilities acquired the file |
-| `processed_at` | When ETL finished processing the file |
-| `match_method` | How the source record was linked to the canonical facility |
-| `match_status` | Status of that link |
-| `match_confidence` | Numeric confidence for the recorded link method |
-| `rights_status` | Dataset redistribution state at response time |
-| `publication_status` | Dataset publication gate at response time |
-| `license_identifier`, `attribution_text` | Recorded licence and attribution |
-| `is_synthetic` | Whether the source dataset is synthetic |
-
-Field-level assertions answer "which exact source record supplied this value?". They are returned only for facilities the caller may already see and only for rights-cleared, published releases. One field can have several claims; a conflict is evidence, not an automatic merge.
-
-| Assertion field | Meaning |
-|---|---|
-| `attribute` | Canonical attribute claimed, for example `display_name`, `ownership`, `location.precision`, `function_code`, `school.offers_shs` |
-| `source_field` | Original source column or field when recorded |
-| `raw_value` | Value as supplied by the source; not normalized |
-| `normalized_value` | Value after parser normalization |
-| `transformation_version` | Parser or backfill version that produced the claim |
-| `review_status` | Review state, normally `source_supplied`; `derived` for a deterministic crosswalk, hierarchy resolution, or map-boundary containment |
-| `asserted_at` | When PhilFacilities stored the claim |
-| `source` | The same source-evidence object returned by `/sources` |
-
-Release fields add:
-
-| Field | Meaning |
-|---|---|
-| `sha256` | Checksum of the exact preserved file |
-| `file_format`, `file_size_bytes` | Preserved object metadata |
-| `row_count_parsed` | Rows successfully parsed, not rows in the real world |
-| `ingestion_status` | `published`, `failed`, `skipped_duplicate`, or another run state |
-| `terms_review_status` | Source-terms review state. `synthetic_demo` for fixtures |
-| `parser_version` | Parser/schema version that produced the records |
-| `redistribution_status` | Whether publication is permitted |
-
-`GET /v1/source-checks` is the append-only check ledger. `GET /v1/monitoring` returns the latest check per dataset, plus the latest release and next check time. A failed check is an access or freshness signal, not proof that the source data is wrong or that a facility closed.
+Contact, role and service cells stay in the preserved releases and source records. They are no longer materialised as canonical collections or published as fields.
 
 ### Redistribution status
 
@@ -333,14 +253,14 @@ Legacy spellings (`allowed`, `allowed_with_conditions`, `permission_required`, `
 Statistics: `GET /v1/statistics`
 Coverage: `GET /v1/coverage`
 
-`/v1/statistics` reports published records only: facility totals, school and health counts, coordinate counts, precision distribution, region counts, inclusion-class, ownership-type, category, and access-class distributions, and the number of retained source releases.
+`/v1/statistics` reports published records only: facility totals, school and health counts, coordinate counts, precision distribution, region counts, inclusion-class, ownership-type, and category distributions, and the number of retained source releases.
 
 `/v1/coverage` adds source-level context:
 
 | Field | Meaning |
 |---|---|
 | `registry_records`, `published_records` | All canonical records in the registry and records currently visible publicly |
-| `by_inclusion_class`, `by_category`, `by_subtype`, `by_ownership_type`, `by_access_class` | Public facility counts, each with `facility_count`, `published_count`, and `with_coordinates` |
+| `by_inclusion_class`, `by_category`, `by_subtype`, `by_ownership_type` | Public facility counts, each with `facility_count`, `published_count`, and `with_coordinates` |
 | `by_region` | Counts by PSGC region prefix. Records without a resolved location remain outside this breakdown |
 | `by_lgu_coverage` | Number of datasets at national, regional, participating-LGU, selected-LGU, and unknown scope, with dataset slugs |
 | `source_coverage` | One row per dataset: coverage scope, latest release, reference period, retrieval time, parsed row count, publication state, rights status, freshness in days, and a stale flag |
@@ -404,7 +324,7 @@ The current release is the BetterGov Q2 2024 mirror (`PSGC-Q2-2024-BETTERGOV`), 
 
 ## 9. School domain
 
-Endpoints: `GET /v1/schools`, `GET /v1/schools/{facility_id}`, `GET /v1/schools/{facility_id}/resources`
+Endpoints: `GET /v1/schools`, `GET /v1/schools/{facility_id}`
 Bulk: `GET /v1/downloads/schools.csv`
 
 | Field | Meaning |
@@ -418,9 +338,10 @@ Bulk: `GET /v1/downloads/schools.csv`
 | `settlement_type` | Source settlement class: `urban`, `partially_urban`, or `rural` |
 | `offering_classification` | Combined offering category exactly as published, such as `purely_es` or `jhs_with_shs` |
 | `offers_es`, `offers_jhs`, `offers_shs` | Whether the source says the school offers each level |
-| `resources[]` | Dated ICT/WASH/resource observations with numeric or text values |
 
 Boolean school offerings are tri-state: `true`, `false`, or `null` for unknown. Do not treat null as `false`.
+
+Dated ICT/WASH resource cells from DepEd releases are preserved in the raw artifact and source record, but are no longer materialised as canonical observations or published as a field.
 
 The SY 2020-2021 DepEd Masterlist supplies explicit sector evidence for 60,924 exact six-digit BEIS IDs. Its `Public` rows map to `ownership=government`, `ownership_type=GOVERNMENT_UNSPECIFIED`, `inclusion_class=GOVERNMENT_FACILITY`; `Private` rows map to `ownership=private`, `ownership_type=PRIVATE_UNSPECIFIED`, `inclusion_class=PRIVATE_PUBLIC_SERVICE_PROVIDER`; and `SUCs/LUCs` rows map to `ownership=government`, `ownership_type=PUBLIC_EDUCATIONAL_INSTITUTION`, `inclusion_class=GOVERNMENT_FACILITY`. The release is enrichment-only: it fills unknown values by exact BEIS ID and never renames a facility, replaces a school profile's established values, or downgrades an established classification.
 
@@ -481,7 +402,6 @@ The utility profile is exposed on the facility detail response as `utility`, for
 | `connection_type` | Grid-connected or off-grid, as stated by the source list |
 | `grid` | Source grid label: Luzon, Visayas, Mindanao, or off-grid |
 | `owner_type` | DOE owner class, such as NPC or NON-NPC/IPP. Not a legal-ownership determination |
-| `contract_type` | Source contract type when stated |
 | `installed_mw`, `dependable_mw` | Source capacity ratings in megawatts; null when the source is blank |
 | `number_of_units` | Source unit count |
 | `date_commissioned` | Source commissioning date, preserved as text |
@@ -553,7 +473,7 @@ History is append-oriented. A correction creates a new event; it does not rewrit
 - `limit` has a server-side maximum. Spatial bounding boxes and nearby radii are also capped.
 - Errors use a flat envelope: `{ "code", "message", "details", "request_id" }` (no outer `error` key). `details` is `null` unless structured context exists. `request_id` also appears in the `X-Request-ID` response header.
 - Conditional JSON responses expose `ETag`; request timing is in `X-Response-Time-Ms`.
-- CORS is restricted to configured web origins. There is no authentication for public reads, and no write or review action is exposed.
+- CORS is restricted to configured web origins. There is no authentication for public reads, and no write or review action is exposed through `/v1`.
 
 Full endpoint and filter reference: [API](api.md).
 

@@ -1,0 +1,352 @@
+{
+  "_comment": "Synthetic fixture probes (queries) plus real-snapshot naming patterns. Every expected slug is a labelled synthetic fixture record, never an official record. Snapshot patterns are query strings only, derived from the published snapshot's naming conventions; they have no expected slugs so they remain safe against the synthetic integration database.",
+  "queries": [
+    {
+      "q": "Synthetic Demo School 01",
+      "expected_slugs": [
+        "synthetic-demo-school-01"
+      ]
+    },
+    {
+      "q": "synthetic demo school 01",
+      "expected_slugs": [
+        "synthetic-demo-school-01"
+      ]
+    },
+    {
+      "q": "  Synthetic   Demo   School 01  ",
+      "expected_slugs": [
+        "synthetic-demo-school-01"
+      ]
+    },
+    {
+      "q": "Synthetic-Demo-School-01",
+      "expected_slugs": [
+        "synthetic-demo-school-01"
+      ]
+    },
+    {
+      "q": "Syntheic Demo School 01",
+      "expected_slugs": [
+        "synthetic-demo-school-01"
+      ],
+      "kind": "typo"
+    },
+    {
+      "q": "Synthetic Dem School 01",
+      "expected_slugs": [
+        "synthetic-demo-school-01"
+      ],
+      "kind": "typo"
+    },
+    {
+      "q": "Synthetic Demo Shcool 01",
+      "expected_slugs": [
+        "synthetic-demo-school-01"
+      ],
+      "kind": "typo"
+    },
+    {
+      "q": "Synthetic Demo Schol 01",
+      "expected_slugs": [
+        "synthetic-demo-school-01"
+      ],
+      "kind": "typo"
+    },
+    {
+      "q": "syn dem sch 01",
+      "expected_slugs": [
+        "synthetic-demo-school-01"
+      ],
+      "kind": "abbreviation"
+    },
+    {
+      "q": "Synthetic Demo School",
+      "expected_slugs": [],
+      "kind": "broad"
+    },
+    {
+      "q": "Synthetic Demo Health Facility 01",
+      "expected_slugs": [
+        "synthetic-demo-health-facility-01"
+      ]
+    },
+    {
+      "q": "Syntheic Demo Health Facilty 01",
+      "expected_slugs": [
+        "synthetic-demo-health-facility-01"
+      ],
+      "kind": "typo"
+    },
+    {
+      "q": "Synthetic Demo Accredited Hospital 01",
+      "expected_slugs": [
+        "synthetic-demo-accredited-hospital-01"
+      ]
+    },
+    {
+      "q": "Synthetic Demo Accredited Hosptial 01",
+      "expected_slugs": [
+        "synthetic-demo-accredited-hospital-01"
+      ],
+      "kind": "typo"
+    },
+    {
+      "q": "hospital in Synthetic City A1-1",
+      "expected_slugs": [],
+      "kind": "intent",
+      "expected_type": "health_facility"
+    },
+    {
+      "q": "school in Synthetic City A1-1",
+      "expected_slugs": [],
+      "kind": "intent",
+      "expected_type": "school"
+    },
+    {
+      "q": "health center Synthetic",
+      "expected_slugs": [],
+      "kind": "intent",
+      "expected_type": "health_facility"
+    },
+    {
+      "q": "brgy health station",
+      "expected_slugs": [],
+      "kind": "synonym",
+      "expected_type": "health_facility"
+    },
+    {
+      "q": "bgy hall",
+      "expected_slugs": [],
+      "kind": "synonym",
+      "expected_type": "government_office"
+    },
+    {
+      "q": "elementary school Synthetic",
+      "expected_slugs": [],
+      "kind": "intent",
+      "expected_type": "school"
+    },
+    {
+      "q": "SYN-DEPED-0001",
+      "expected_slugs": [
+        "synthetic-demo-school-01"
+      ],
+      "kind": "source_id"
+    },
+    {
+      "q": "syn-deped-0001",
+      "expected_slugs": [
+        "synthetic-demo-school-01"
+      ],
+      "kind": "source_id"
+    },
+    {
+      "q": "SYN DOH 0001",
+      "expected_slugs": [
+        "synthetic-demo-health-facility-01"
+      ],
+      "kind": "source_id"
+    },
+    {
+      "q": "Synthetic Health Street",
+      "expected_slugs": [],
+      "kind": "address"
+    },
+    {
+      "q": "1 Synthetic Health Street",
+      "expected_slugs": [],
+      "kind": "address"
+    },
+    {
+      "q": "Synthetic City A1-1",
+      "expected_slugs": [],
+      "kind": "locality"
+    },
+    {
+      "q": "Syntheic Cty A1-1",
+      "expected_slugs": [],
+      "kind": "locality"
+    },
+    {
+      "q": "Synthetic Province B1",
+      "expected_slugs": [],
+      "kind": "locality"
+    },
+    {
+      "q": "Synthetic Barangay",
+      "expected_slugs": [],
+      "kind": "locality"
+    },
+    {
+      "q": "Peñafrancia",
+      "expected_slugs": [],
+      "kind": "diacritic"
+    },
+    {
+      "q": "Pen afrancia",
+      "expected_slugs": [],
+      "kind": "diacritic"
+    },
+    {
+      "q": "\"Synthetic Demo School 01\"",
+      "expected_slugs": [
+        "synthetic-demo-school-01"
+      ],
+      "kind": "phrase"
+    },
+    {
+      "q": "Synthetic School 01",
+      "expected_slugs": [
+        "synthetic-demo-school-01"
+      ],
+      "kind": "tokens"
+    },
+    {
+      "q": "01 School Demo Synthetic",
+      "expected_slugs": [
+        "synthetic-demo-school-01"
+      ],
+      "kind": "tokens"
+    },
+    {
+      "q": "Synthetic Demo School 02",
+      "expected_slugs": [
+        "synthetic-demo-school-02"
+      ]
+    },
+    {
+      "q": "Synthetic Demo School 99",
+      "expected_slugs": [],
+      "kind": "missing"
+    },
+    {
+      "q": "Synthetc Dem Scool 99",
+      "expected_slugs": [],
+      "kind": "suggestion"
+    },
+    {
+      "q": "Synthetic Demo Health Facilty",
+      "expected_slugs": [],
+      "kind": "suggestion"
+    },
+    {
+      "q": "Zzzzznotarealfacility",
+      "expected_slugs": [],
+      "kind": "suggestion"
+    },
+    {
+      "q": "Synthetic Demo School 01 and 02",
+      "expected_slugs": [],
+      "kind": "multi"
+    }
+  ],
+  "snapshot_patterns": [
+    {
+      "q": "Silliman University",
+      "kind": "proper_noun",
+      "pattern": "university proper noun",
+      "note": "observed published school name"
+    },
+    {
+      "q": "Silliman Univesity",
+      "kind": "typo",
+      "pattern": "transposed/omitted letter in proper noun"
+    },
+    {
+      "q": "Mulanay Central Elementary",
+      "kind": "multiword",
+      "pattern": "place + descriptor + school level"
+    },
+    {
+      "q": "Mulanay Centrl Elementary",
+      "kind": "typo",
+      "pattern": "missing vowel in descriptor"
+    },
+    {
+      "q": "Bantug na Munti Primary School",
+      "kind": "multiword",
+      "pattern": "Tagalog place phrase + school level"
+    },
+    {
+      "q": "Magalang Post Office",
+      "kind": "category_phrase",
+      "pattern": "municipality + generic facility noun"
+    },
+    {
+      "q": "St. Francis Xavier College",
+      "kind": "abbreviation",
+      "pattern": "abbreviated saint + institution"
+    },
+    {
+      "q": "San Jose",
+      "kind": "place",
+      "pattern": "Spanish-derived place name (very common token)"
+    },
+    {
+      "q": "Poblacion",
+      "kind": "place",
+      "pattern": "barangay centre naming convention"
+    },
+    {
+      "q": "Brgy. San Jose",
+      "kind": "abbreviation",
+      "pattern": "brgy abbreviation used by LGU directories"
+    },
+    {
+      "q": "Donsol",
+      "kind": "place",
+      "pattern": "municipality name from PSGC"
+    },
+    {
+      "q": "Tabango",
+      "kind": "place",
+      "pattern": "municipality name from PSGC"
+    },
+    {
+      "q": "Quezon City",
+      "kind": "place",
+      "pattern": "highly populated city name"
+    },
+    {
+      "q": "hospital in Quezon City",
+      "kind": "intent",
+      "pattern": "category + place natural-language query"
+    },
+    {
+      "q": "brgy hall in Donsol",
+      "kind": "intent",
+      "pattern": "abbreviated category + place query"
+    },
+    {
+      "q": "PPLB-00001",
+      "kind": "source_id",
+      "pattern": "zero-padded agency identifier"
+    },
+    {
+      "q": "SYN-DEPED-0001",
+      "kind": "source_id",
+      "pattern": "synthetic-labelled agency identifier"
+    },
+    {
+      "q": "Peñafrancia",
+      "kind": "diacritic",
+      "pattern": "Spanish-derived name with ñ"
+    },
+    {
+      "q": "Pen afrancia",
+      "kind": "diacritic",
+      "pattern": "accent-free query for the same name"
+    },
+    {
+      "q": "Mercury Drug",
+      "kind": "brand",
+      "pattern": "private provider brand in a public-service category"
+    },
+    {
+      "q": "Sangguniang Bayan",
+      "kind": "category_phrase",
+      "pattern": "Filipino local-government body naming"
+    }
+  ]
+}

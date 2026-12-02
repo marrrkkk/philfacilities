@@ -5,7 +5,7 @@
 > **Implementation** — `apps/web/src/app/globals.css`, `apps/web/src/components/`
 > **See also** — [Web app](web.md) · [Contributing](contributing.md)
 
-PhilFacilities borrows the reference's **visual language** — type, colour, geometry, header treatment, focus states — and not its page structure, content, campaign graphics, fellowship information architecture, or assets. The product layout is a task-oriented directory, map, and facility profile.
+PhilFacilities borrows the fellowship reference's **visual language** — type, colour, geometry, header treatment, focus states — and not its campaign graphics, fellowship information architecture, or assets. The product layout is a task-oriented directory, map, and facility profile. The directory's two-state layout (landing coverage strip and "Recently updated" list; browse counts with a compact filter panel) is measured separately from the BetterGov open-data portal in [`design-audit/reference-measurements.md`](design-audit/reference-measurements.md) §10.
 
 ## 1. Mandatory rule
 

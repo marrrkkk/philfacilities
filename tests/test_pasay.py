@@ -119,14 +119,12 @@ def test_adapter_publishes_health_centres_and_clinic_without_contacts() -> None:
     assert centre.inclusion_class == "GOVERNMENT_FACILITY"
     assert centre.ownership_type == "LOCAL_GOVERNMENT"
     assert centre.operator_type == "LOCAL_GOVERNMENT"
-    assert centre.public_access_class == "UNKNOWN"
     assert centre.location.precision == "unknown"
     assert centre.location.latitude is None
     assert centre.location.address_text == "37 Don Carlos Revilla St. Brgy. 147 Pasay City"
     assert centre.functions[0].function_code == "HEALTHCARE"
     assert centre.functions[0].source_value == "Super Health Center"
     assert clinic.functions[0].evidence["co_located_with"] == "Doña Marta Health Center"
-    assert {role.role_type for role in centre.roles} == {"OWNER", "OPERATOR"}
 
 
 def test_adapter_adds_city_to_address_when_missing() -> None:

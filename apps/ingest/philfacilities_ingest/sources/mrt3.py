@@ -8,7 +8,6 @@ does not infer coordinates, addresses, opening dates or operating status.
 
 from __future__ import annotations
 
-import html
 import re
 from datetime import UTC, datetime
 from typing import Any
@@ -24,23 +23,19 @@ from ..contracts import (
     ValidationIssue,
     ValidationResult,
 )
-from .common import clean_text
+from .common import clean_text, source_key_slug
+from .common import strip_tags_and_collapse as _clean
 
 MRT3_STATIONS_URL = "https://www.mrt3.com/index.php/menu-stations"
 STATION_RE = re.compile(
     r'<li\b[^>]*class=["\'][^"\']*\bstation\b[^"\']*["\'][^>]*>(?P<name>.*?)</li>',
     re.S | re.I,
 )
-TAG_RE = re.compile(r"<[^>]+>")
 DESCRIPTION_RE = re.compile(
     r'<div\s+class=["\']carousel-caption station-caption["\']>\s*<h2>(?P<body>.*?)</h2>',
     re.S | re.I,
 )
 DATE_MODIFIED_RE = re.compile(r'"dateModified"\s*:\s*"([^"]+)"')
-
-
-def _clean(value: str) -> str:
-    return re.sub(r"\s+", " ", html.unescape(TAG_RE.sub(" ", value))).strip()
 
 
 def parse_station_page(document: str) -> list[dict[str, Any]]:
@@ -92,7 +87,7 @@ def fetch_mrt3_stations(acquirer: HttpAcquirer) -> tuple[bytes, dict[str, Any]]:
 
 
 def _slug(value: str) -> str:
-    return re.sub(r"[^A-Za-z0-9]+", "-", value).strip("-").upper() or "UNNAMED"
+    return source_key_slug(value, upper=True, default="UNNAMED")
 
 
 class Mrt3StationAdapter:
@@ -195,7 +190,6 @@ class Mrt3StationAdapter:
                     ownership="government",
                     ownership_type="GOVERNMENT_UNSPECIFIED",
                     operator_type="GOVERNMENT_UNSPECIFIED",
-                    public_access_class="PUBLIC_PAID_OR_CONDITIONAL",
                     record_status="unknown",
                     location=LocationData(
                         precision="unknown",

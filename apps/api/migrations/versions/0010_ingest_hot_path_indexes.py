@@ -85,12 +85,23 @@ UNIQUE_CONSTRAINTS = (
 def upgrade() -> None:
     bind = op.get_bind()
     inspector = inspect(bind)
+    tables = {
+        (schema, table)
+        for schema in ("core", "geo", "health", "quality", "school", "source", "stats")
+        for table in inspector.get_table_names(schema=schema)
+    }
     for schema, table, name, columns in INDEXES:
+        if (schema, table) not in tables:
+            continue
         existing = {index["name"] for index in inspector.get_indexes(table, schema=schema)}
         if name not in existing:
             op.create_index(name, table, list(columns), schema=schema)
 
     for schema, table, name, columns in UNIQUE_CONSTRAINTS:
+        # school.resource_observations is removed in 0032; a fresh database no
+        # longer has the table, so there is nothing to constrain there.
+        if (schema, table) not in tables:
+            continue
         existing = {
             constraint["name"]
             for constraint in inspector.get_unique_constraints(table, schema=schema)
@@ -100,7 +111,17 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    inspector = inspect(op.get_bind())
+    tables = {
+        (schema, table)
+        for schema in ("core", "geo", "health", "quality", "school", "source", "stats")
+        for table in inspector.get_table_names(schema=schema)
+    }
     for schema, table, name, _columns in reversed(UNIQUE_CONSTRAINTS):
+        if (schema, table) not in tables:
+            continue
         op.drop_constraint(name, table, schema=schema, type_="unique")
-    for schema, _table, name, _columns in reversed(INDEXES):
+    for schema, table, name, _columns in reversed(INDEXES):
+        if (schema, table) not in tables:
+            continue
         op.drop_index(name, schema=schema)

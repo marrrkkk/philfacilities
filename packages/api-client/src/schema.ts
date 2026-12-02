@@ -194,6 +194,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/search/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Autocomplete facilities and places
+         * @description **Publication gate:** only rights-cleared, publication-approved records are returned. **Freshness:** `updated_at` is a PhilFacilities edit time, not an agency update time. **Coordinates:** WGS 84 and often approximate; read `location.precision` before presenting a point as a building. **Coverage:** `GET /v1/fields` reports how populated each field is (synthetic examples in the schemas are labelled and are not official records).
+         */
+        get: operations["suggest_v1_search_suggest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/schools": {
         parameters: {
             query?: never;
@@ -223,33 +243,11 @@ export interface paths {
         };
         /**
          * School detail
-         * @description The default `shape=wrapper` keeps the historical `{facility, resources}` keys. `shape=detail` opts in to the unified FacilityDetail shared with `GET /v1/facilities/{id}`. `view=compact` returns the twelve-key card, and `include=sources,assertions,domain` attaches only the requested sections to a compact card. `assertions` is capped at 200 rows; use the paginated `/v1/facilities/{facility_id}/assertions` endpoint for the complete claim set. School resource observations are currently empty in the working database until a public observation source is ingested.
+         * @description The default `shape=wrapper` keeps the historical `{facility}` wrapper. `shape=detail` opts in to the unified FacilityDetail shared with `GET /v1/facilities/{id}`. `view=compact` returns the twelve-key card, and `include=sources,assertions,domain` attaches only the requested sections to a compact card. `assertions` is capped at 200 rows; use the paginated `/v1/facilities/{facility_id}/assertions` endpoint for the complete claim set.
          *
          *     **Publication gate:** only rights-cleared, publication-approved records are returned. **Freshness:** `updated_at` is a PhilFacilities edit time, not an agency update time. **Coordinates:** WGS 84 and often approximate; read `location.precision` before presenting a point as a building. **Coverage:** `GET /v1/fields` reports how populated each field is (synthetic examples in the schemas are labelled and are not official records).
          */
         get: operations["get_school_v1_schools__facility_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/schools/{facility_id}/resources": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * School resource observations
-         * @description Currently empty in the working database: no rights-cleared public resource-observation source has been ingested. The endpoint is kept in /v1 for compatibility and will populate when such a source is published.
-         *
-         *     **Publication gate:** only rights-cleared, publication-approved records are returned. **Freshness:** `updated_at` is a PhilFacilities edit time, not an agency update time. **Coordinates:** WGS 84 and often approximate; read `location.precision` before presenting a point as a building. **Coverage:** `GET /v1/fields` reports how populated each field is (synthetic examples in the schemas are labelled and are not official records).
-         */
-        get: operations["get_school_resources_v1_schools__facility_id__resources_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -851,6 +849,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/intake/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit an anonymous correction suggestion
+         * @description Records a suggestion in an internal review queue. A submission is not authoritative evidence and never changes public data. A maintainer must verify an official source before any change is applied. No name, email, or other personal data is collected.
+         */
+        post: operations["submit_correction_intake_corrections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -858,10 +876,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Service health
-         * @description **Publication gate:** only rights-cleared, publication-approved records are returned. **Freshness:** `updated_at` is a PhilFacilities edit time, not an agency update time. **Coordinates:** WGS 84 and often approximate; read `location.precision` before presenting a point as a building. **Coverage:** `GET /v1/fields` reports how populated each field is (synthetic examples in the schemas are labelled and are not official records).
-         */
+        /** Service health */
         get: operations["healthz_healthz_get"];
         put?: never;
         post?: never;
@@ -1027,12 +1042,6 @@ export interface components {
             parent_psgc_code?: string | null;
             /** Correspondence Code */
             correspondence_code?: string | null;
-            /** Old Name */
-            old_name?: string | null;
-            /** City Class */
-            city_class?: string | null;
-            /** Income Classification */
-            income_classification?: string | null;
             /** Urban Rural */
             urban_rural?: string | null;
             /** Island Region */
@@ -1147,32 +1156,52 @@ export interface components {
             /** Psgc Code */
             psgc_code?: string | null;
         };
-        /** ContactOut */
-        ContactOut: {
+        /**
+         * CorrectionIntakeIn
+         * @description Anonymous correction report. No reporter identity or contact is collected.
+         */
+        CorrectionIntakeIn: {
+            /** Facility Id */
+            facility_id: string;
+            /**
+             * Attribute Name
+             * @description One of: facility_subtype, ownership, ownership_type, operator_type, record_status. Other fields cannot be proposed.
+             */
+            attribute_name: string;
+            /** Proposed Value */
+            proposed_value: string;
+            /** Reason */
+            reason: string;
+            /** Evidence Url */
+            evidence_url?: string | null;
+            /** Turnstile Token */
+            turnstile_token?: string | null;
+        };
+        /** CorrectionIntakeOut */
+        CorrectionIntakeOut: {
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Status */
+            status: string;
             /**
-             * Contact Type
-             * @enum {string}
+             * Facility Id
+             * Format: uuid
              */
-            contact_type: "phone" | "email" | "website" | "opening_hours" | "other";
-            /** Value */
-            value: string;
-            /** Label */
-            label?: string | null;
-            /** Source Field */
-            source_field?: string | null;
-            /** Source Record Id */
-            source_record_id?: string | null;
-            /** Valid From */
-            valid_from?: string | null;
-            /** Valid To */
-            valid_to?: string | null;
-            /** Review Status */
-            review_status: string;
+            facility_id: string;
+            /** Attribute Name */
+            attribute_name: string;
+            /** Observed Value */
+            observed_value?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Message */
+            message: string;
         };
         /** CoverageOut */
         CoverageOut: {
@@ -1193,8 +1222,6 @@ export interface components {
             by_subtype?: components["schemas"]["CoverageSubtypeRow"][];
             /** By Ownership Type */
             by_ownership_type: components["schemas"]["CoverageRow"][];
-            /** By Access Class */
-            by_access_class: components["schemas"]["CoverageRow"][];
             /** By Region */
             by_region: components["schemas"]["CoverageRow"][];
             /** By Lgu Coverage */
@@ -1464,8 +1491,6 @@ export interface components {
             accreditations?: components["schemas"]["AccreditationOut"][] | null;
             /** Licenses */
             licenses?: components["schemas"]["LicenseOut"][] | null;
-            /** Resources */
-            resources?: components["schemas"]["ResourceObservationOut"][] | null;
             /** Sources */
             sources?: components["schemas"]["SourceEvidence"][] | null;
             /** Assertions */
@@ -1484,7 +1509,6 @@ export interface components {
          *       "ownership": "unknown",
          *       "ownership_type": "UNKNOWN",
          *       "operator_type": "UNKNOWN",
-         *       "public_access_class": "UNKNOWN",
          *       "record_status": "active",
          *       "publication_status": "public",
          *       "is_synthetic": true,
@@ -1520,10 +1544,7 @@ export interface components {
          *       "health": null,
          *       "utility": null,
          *       "accreditations": [],
-         *       "contacts": [],
          *       "function_details": [],
-         *       "services": [],
-         *       "roles": [],
          *       "relationships": [],
          *       "sources": [
          *         {
@@ -1604,12 +1625,6 @@ export interface components {
              */
             operator_type: "NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN";
             /**
-             * Public Access Class
-             * @default UNKNOWN
-             * @enum {string}
-             */
-            public_access_class: "PUBLIC_FREE" | "PUBLIC_PAID_OR_CONDITIONAL" | "SERVICE_USERS_ONLY" | "APPOINTMENT_ONLY" | "MEMBERS_STUDENTS_ONLY" | "STAFF_ONLY" | "RESTRICTED" | "UNKNOWN";
-            /**
              * Record Status
              * @enum {string}
              */
@@ -1632,6 +1647,7 @@ export interface components {
             source_count: number;
             /** Source Refs */
             source_refs?: components["schemas"]["SourceRefOut"][];
+            parent?: components["schemas"]["FacilityRelativeOut"] | null;
             /**
              * Updated At
              * Format: date-time
@@ -1646,16 +1662,12 @@ export interface components {
             utility?: components["schemas"]["UtilityProfileOut"] | null;
             /** Accreditations */
             accreditations?: components["schemas"]["AccreditationOut"][];
-            /** Contacts */
-            contacts?: components["schemas"]["ContactOut"][];
             /** Function Details */
             function_details?: components["schemas"]["FacilityFunctionOut"][];
-            /** Services */
-            services?: components["schemas"]["FacilityServiceOut"][];
-            /** Roles */
-            roles?: components["schemas"]["FacilityRoleOut"][];
             /** Relationships */
             relationships?: components["schemas"]["FacilityRelationshipOut"][];
+            /** Children */
+            children?: components["schemas"]["FacilityRelativeOut"][];
             /** Sources */
             sources?: components["schemas"]["SourceEvidence"][];
             quality: components["schemas"]["FacilityQuality"];
@@ -1699,6 +1711,20 @@ export interface components {
             total?: number | null;
             /** Limit */
             limit: number;
+            /** Scores */
+            scores?: (number | null)[] | null;
+            /** Did You Mean */
+            did_you_mean?: string | null;
+            /** Applied Intent */
+            applied_intent?: components["schemas"]["SearchIntentOut"][];
+            /** Suggested Intent */
+            suggested_intent?: components["schemas"]["SearchIntentOut"][];
+            /**
+             * Sort
+             * @default updated
+             * @enum {string}
+             */
+            sort: "updated" | "relevance";
         };
         /** FacilityMapCluster */
         FacilityMapCluster: {
@@ -1795,6 +1821,30 @@ export interface components {
             /** Bbox */
             bbox?: string | null;
         };
+        /**
+         * FacilityParentOut
+         * @description Compact parent link on list and card payloads.
+         *
+         *     The full parent object on ``FacilityDetail`` also carries the parent's
+         *     public ``source_refs`` so a child profile can present inherited registry
+         *     identifiers as context.
+         */
+        FacilityParentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug?: string | null;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Relationship Type
+             * @default PARENT_OF
+             */
+            relationship_type: string;
+        };
         /** FacilityQuality */
         FacilityQuality: {
             /**
@@ -1821,6 +1871,11 @@ export interface components {
             /** Relationship Type */
             relationship_type: string;
             /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "outgoing" | "incoming";
+            /**
              * Related Facility Id
              * Format: uuid
              */
@@ -1830,39 +1885,44 @@ export interface components {
             /** Related Facility Slug */
             related_facility_slug?: string | null;
         };
-        /** FacilityRoleOut */
-        FacilityRoleOut: {
-            /** Role Type */
-            role_type: string;
-            /** Entity Name */
-            entity_name: string;
-            /** Entity Type */
-            entity_type?: string | null;
-            /** Source Record Id */
-            source_record_id?: string | null;
-            /** Valid From */
-            valid_from?: string | null;
-            /** Valid To */
-            valid_to?: string | null;
-            /** Evidence */
-            evidence?: {
-                [key: string]: unknown;
-            } | null;
-        };
-        /** FacilityServiceOut */
-        FacilityServiceOut: {
-            /** Service Code */
-            service_code: string;
-            /** Service Name */
-            service_name?: string | null;
-            /** Source Field */
-            source_field?: string | null;
-            /** Source Record Id */
-            source_record_id?: string | null;
-            /** Valid From */
-            valid_from?: string | null;
-            /** Valid To */
-            valid_to?: string | null;
+        /**
+         * FacilityRelativeOut
+         * @description A parent or child shown on a facility profile.
+         *
+         *     The relationship is a typed edge, not a merge: the related facility keeps
+         *     its own identity, map point and directory entry. ``source_refs`` describes
+         *     the related facility's own registry identity. On a child profile, the
+         *     parent's refs are inherited context (for example its CHED or DepEd code);
+         *     they are not copied into the child's source links.
+         */
+        FacilityRelativeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug?: string | null;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Facility Type
+             * @enum {string}
+             */
+            facility_type: "school" | "health_facility" | "government_office" | "community_facility" | "emergency_facility" | "library" | "museum" | "social_welfare_facility" | "public_market" | "transport_facility" | "utility_facility" | "environmental_monitoring" | "public_space" | "cultural_facility" | "agricultural_facility" | "justice_facility" | "housing_service" | "other_qualifying_facility";
+            /**
+             * Facility Kind
+             * @default facility
+             * @enum {string}
+             */
+            facility_kind: "facility" | "site" | "building" | "facility_unit" | "infrastructure_asset" | "project";
+            /**
+             * Relationship Type
+             * @default PARENT_OF
+             */
+            relationship_type: string;
+            /** Source Refs */
+            source_refs?: components["schemas"]["SourceRefOut"][];
         };
         /**
          * FacilitySummary
@@ -1877,7 +1937,6 @@ export interface components {
          *       "ownership": "unknown",
          *       "ownership_type": "UNKNOWN",
          *       "operator_type": "UNKNOWN",
-         *       "public_access_class": "UNKNOWN",
          *       "record_status": "active",
          *       "publication_status": "public",
          *       "is_synthetic": true,
@@ -1955,12 +2014,6 @@ export interface components {
              */
             operator_type: "NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN";
             /**
-             * Public Access Class
-             * @default UNKNOWN
-             * @enum {string}
-             */
-            public_access_class: "PUBLIC_FREE" | "PUBLIC_PAID_OR_CONDITIONAL" | "SERVICE_USERS_ONLY" | "APPOINTMENT_ONLY" | "MEMBERS_STUDENTS_ONLY" | "STAFF_ONLY" | "RESTRICTED" | "UNKNOWN";
-            /**
              * Record Status
              * @enum {string}
              */
@@ -1983,6 +2036,7 @@ export interface components {
             source_count: number;
             /** Source Refs */
             source_refs?: components["schemas"]["SourceRefOut"][];
+            parent?: components["schemas"]["FacilityParentOut"] | null;
             /**
              * Updated At
              * Format: date-time
@@ -2531,28 +2585,6 @@ export interface components {
             /** Sha256 */
             sha256: string;
         };
-        /** ResourceObservationOut */
-        ResourceObservationOut: {
-            /** School Year */
-            school_year: string;
-            /** Resource Category */
-            resource_category: string;
-            /** Resource Code */
-            resource_code: string;
-            /** Value Numeric */
-            value_numeric?: number | null;
-            /** Value Text */
-            value_text?: string | null;
-            /** Unit */
-            unit?: string | null;
-            /**
-             * Observed At
-             * Format: date-time
-             */
-            observed_at: string;
-            /** Source Record Id */
-            source_record_id?: string | null;
-        };
         /**
          * SchoolDetailResponse
          * @description Legacy wrapper, kept as the default for /v1/schools/{id}.
@@ -2562,8 +2594,6 @@ export interface components {
          */
         SchoolDetailResponse: {
             facility: components["schemas"]["FacilityDetail"];
-            /** Resources */
-            resources: components["schemas"]["ResourceObservationOut"][];
         };
         /** SchoolProfileOut */
         SchoolProfileOut: {
@@ -2591,6 +2621,49 @@ export interface components {
             offers_shs?: boolean | null;
             /** Source Record Id */
             source_record_id?: string | null;
+        };
+        /**
+         * SearchIntentOut
+         * @description A detected filter shown as a removable chip in the directory.
+         */
+        SearchIntentOut: {
+            /** Field */
+            field: string;
+            /** Value */
+            value: string;
+            /** Label */
+            label: string;
+            /**
+             * Confidence
+             * @default applied
+             * @enum {string}
+             */
+            confidence: "applied" | "suggested";
+        };
+        /** SearchSuggestResponse */
+        SearchSuggestResponse: {
+            /** Query */
+            query: string;
+            /** Suggestions */
+            suggestions?: components["schemas"]["SearchSuggestion"][];
+            /** Did You Mean */
+            did_you_mean?: string | null;
+        };
+        /** SearchSuggestion */
+        SearchSuggestion: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "facility" | "place";
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Secondary */
+            secondary?: string | null;
+            /** Score */
+            score?: number | null;
         };
         /** SourceCheckOut */
         SourceCheckOut: {
@@ -2858,10 +2931,6 @@ export interface components {
             by_category?: {
                 [key: string]: number;
             };
-            /** By Access Class */
-            by_access_class?: {
-                [key: string]: number;
-            };
             /** Source Releases */
             source_releases: number;
             /** Caveats */
@@ -2890,12 +2959,8 @@ export interface components {
             ownership_types: components["schemas"]["TaxonomyTermOut"][];
             /** Operator Types */
             operator_types: components["schemas"]["TaxonomyTermOut"][];
-            /** Access Classes */
-            access_classes: components["schemas"]["TaxonomyTermOut"][];
             /** Record Statuses */
             record_statuses: components["schemas"]["TaxonomyTermOut"][];
-            /** Contact Types */
-            contact_types: components["schemas"]["TaxonomyTermOut"][];
         };
         /** TaxonomyTermOut */
         TaxonomyTermOut: {
@@ -2918,8 +2983,6 @@ export interface components {
             grid?: string | null;
             /** Owner Type */
             owner_type?: string | null;
-            /** Contract Type */
-            contract_type?: string | null;
             /** Installed Mw */
             installed_mw?: number | null;
             /** Dependable Mw */
@@ -3018,7 +3081,6 @@ export interface operations {
                 ownership?: ("government" | "private" | "unknown") | null;
                 ownership_type?: ("NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN") | null;
                 operator_type?: ("NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN") | null;
-                public_access_class?: ("PUBLIC_FREE" | "PUBLIC_PAID_OR_CONDITIONAL" | "SERVICE_USERS_ONLY" | "APPOINTMENT_ONLY" | "MEMBERS_STUDENTS_ONLY" | "STAFF_ONLY" | "RESTRICTED" | "UNKNOWN") | null;
                 facility_kind?: ("facility" | "site" | "building" | "facility_unit" | "infrastructure_asset" | "project") | null;
                 function?: string | null;
                 q?: string | null;
@@ -3041,6 +3103,10 @@ export interface operations {
                 total?: boolean;
                 /** @description compact returns twelve-key cards instead of full summaries. */
                 view?: "full" | "compact";
+                /** @description relevance ranks q matches best-first and needs its own cursor. */
+                sort?: "updated" | "relevance";
+                /** @description Comma-separated intent fields removed by a directory chip. */
+                ignore_intent?: string | null;
             };
             header?: never;
             path?: never;
@@ -3160,7 +3226,6 @@ export interface operations {
                 ownership?: ("government" | "private" | "unknown") | null;
                 ownership_type?: ("NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN") | null;
                 operator_type?: ("NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN") | null;
-                public_access_class?: ("PUBLIC_FREE" | "PUBLIC_PAID_OR_CONDITIONAL" | "SERVICE_USERS_ONLY" | "APPOINTMENT_ONLY" | "MEMBERS_STUDENTS_ONLY" | "STAFF_ONLY" | "RESTRICTED" | "UNKNOWN") | null;
                 facility_kind?: ("facility" | "site" | "building" | "facility_unit" | "infrastructure_asset" | "project") | null;
                 function?: string | null;
                 q?: string | null;
@@ -3296,7 +3361,6 @@ export interface operations {
                 ownership?: ("government" | "private" | "unknown") | null;
                 ownership_type?: ("NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN") | null;
                 operator_type?: ("NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN") | null;
-                public_access_class?: ("PUBLIC_FREE" | "PUBLIC_PAID_OR_CONDITIONAL" | "SERVICE_USERS_ONLY" | "APPOINTMENT_ONLY" | "MEMBERS_STUDENTS_ONLY" | "STAFF_ONLY" | "RESTRICTED" | "UNKNOWN") | null;
                 facility_kind?: ("facility" | "site" | "building" | "facility_unit" | "infrastructure_asset" | "project") | null;
                 function?: string | null;
                 q?: string | null;
@@ -3430,7 +3494,6 @@ export interface operations {
                 ownership?: ("government" | "private" | "unknown") | null;
                 ownership_type?: ("NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN") | null;
                 operator_type?: ("NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN") | null;
-                public_access_class?: ("PUBLIC_FREE" | "PUBLIC_PAID_OR_CONDITIONAL" | "SERVICE_USERS_ONLY" | "APPOINTMENT_ONLY" | "MEMBERS_STUDENTS_ONLY" | "STAFF_ONLY" | "RESTRICTED" | "UNKNOWN") | null;
                 facility_kind?: ("facility" | "site" | "building" | "facility_unit" | "infrastructure_asset" | "project") | null;
                 function?: string | null;
                 q?: string | null;
@@ -4109,6 +4172,117 @@ export interface operations {
             };
         };
     };
+    suggest_v1_search_suggest_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchSuggestResponse"];
+                };
+            };
+            /** @description Invalid filter or request parameter. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_bbox",
+                     *       "message": "bbox must be min_lon,min_lat,max_lon,max_lat.",
+                     *       "details": null,
+                     *       "request_id": "synthetic-request-id"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No publication-approved resource with that identifier. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "facility_not_found",
+                     *       "message": "No published facility exists with that ID.",
+                     *       "details": null,
+                     *       "request_id": "synthetic-request-id"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description One or more query parameters are invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "validation_error",
+                     *       "message": "One or more query parameters are invalid.",
+                     *       "details": [],
+                     *       "request_id": "synthetic-request-id"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too many requests. Retry after the current window. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "rate_limit_exceeded",
+                     *       "message": "Too many requests. Retry after the current window.",
+                     *       "details": {
+                     *         "limit": 120,
+                     *         "window_seconds": 60
+                     *       },
+                     *       "request_id": "synthetic-request-id"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description An unexpected error occurred. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "internal_error",
+                     *       "message": "An unexpected error occurred.",
+                     *       "details": null,
+                     *       "request_id": "synthetic-request-id"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     list_schools_v1_schools_get: {
         parameters: {
             query?: {
@@ -4256,118 +4430,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SchoolDetailResponse"] | components["schemas"]["FacilityDetail"] | components["schemas"]["FacilityCompact"] | components["schemas"]["FacilityCompactExtended"];
-                };
-            };
-            /** @description Invalid filter or request parameter. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "code": "invalid_bbox",
-                     *       "message": "bbox must be min_lon,min_lat,max_lon,max_lat.",
-                     *       "details": null,
-                     *       "request_id": "synthetic-request-id"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description No publication-approved resource with that identifier. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "code": "facility_not_found",
-                     *       "message": "No published facility exists with that ID.",
-                     *       "details": null,
-                     *       "request_id": "synthetic-request-id"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description One or more query parameters are invalid. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "code": "validation_error",
-                     *       "message": "One or more query parameters are invalid.",
-                     *       "details": [],
-                     *       "request_id": "synthetic-request-id"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description Too many requests. Retry after the current window. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "code": "rate_limit_exceeded",
-                     *       "message": "Too many requests. Retry after the current window.",
-                     *       "details": {
-                     *         "limit": 120,
-                     *         "window_seconds": 60
-                     *       },
-                     *       "request_id": "synthetic-request-id"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description An unexpected error occurred. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "code": "internal_error",
-                     *       "message": "An unexpected error occurred.",
-                     *       "details": null,
-                     *       "request_id": "synthetic-request-id"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    get_school_resources_v1_schools__facility_id__resources_get: {
-        parameters: {
-            query?: {
-                school_year?: string | null;
-            };
-            header?: never;
-            path: {
-                facility_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResourceObservationOut"][];
                 };
             };
             /** @description Invalid filter or request parameter. */
@@ -7052,7 +7114,6 @@ export interface operations {
                 ownership?: ("government" | "private" | "unknown") | null;
                 ownership_type?: ("NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN") | null;
                 operator_type?: ("NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN") | null;
-                public_access_class?: ("PUBLIC_FREE" | "PUBLIC_PAID_OR_CONDITIONAL" | "SERVICE_USERS_ONLY" | "APPOINTMENT_ONLY" | "MEMBERS_STUDENTS_ONLY" | "STAFF_ONLY" | "RESTRICTED" | "UNKNOWN") | null;
                 facility_kind?: ("facility" | "site" | "building" | "facility_unit" | "infrastructure_asset" | "project") | null;
                 function?: string | null;
                 q?: string | null;
@@ -7400,7 +7461,6 @@ export interface operations {
                 ownership?: ("government" | "private" | "unknown") | null;
                 ownership_type?: ("NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN") | null;
                 operator_type?: ("NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN") | null;
-                public_access_class?: ("PUBLIC_FREE" | "PUBLIC_PAID_OR_CONDITIONAL" | "SERVICE_USERS_ONLY" | "APPOINTMENT_ONLY" | "MEMBERS_STUDENTS_ONLY" | "STAFF_ONLY" | "RESTRICTED" | "UNKNOWN") | null;
                 facility_kind?: ("facility" | "site" | "building" | "facility_unit" | "infrastructure_asset" | "project") | null;
                 function?: string | null;
                 q?: string | null;
@@ -7648,6 +7708,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FieldCoverageResponse"];
+                };
+            };
+            /** @description Invalid filter or request parameter. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "invalid_bbox",
+                     *       "message": "bbox must be min_lon,min_lat,max_lon,max_lat.",
+                     *       "details": null,
+                     *       "request_id": "synthetic-request-id"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description No publication-approved resource with that identifier. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "facility_not_found",
+                     *       "message": "No published facility exists with that ID.",
+                     *       "details": null,
+                     *       "request_id": "synthetic-request-id"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description One or more query parameters are invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "validation_error",
+                     *       "message": "One or more query parameters are invalid.",
+                     *       "details": [],
+                     *       "request_id": "synthetic-request-id"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too many requests. Retry after the current window. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "rate_limit_exceeded",
+                     *       "message": "Too many requests. Retry after the current window.",
+                     *       "details": {
+                     *         "limit": 120,
+                     *         "window_seconds": 60
+                     *       },
+                     *       "request_id": "synthetic-request-id"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description An unexpected error occurred. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": "internal_error",
+                     *       "message": "An unexpected error occurred.",
+                     *       "details": null,
+                     *       "request_id": "synthetic-request-id"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    submit_correction_intake_corrections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectionIntakeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrectionIntakeOut"];
                 };
             };
             /** @description Invalid filter or request parameter. */

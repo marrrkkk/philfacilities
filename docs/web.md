@@ -1,7 +1,7 @@
 # Web app
 
 > **Implementation** — `apps/web/`
-> **Stack** — Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui primitives, MapLibre GL JS
+> **Stack** — Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui primitives, MapLibre GL JS (facility profiles), Three.js atlas
 > **Data source** — the public API only, through `packages/api-client`
 > **See also** — [Public API](api.md) · [Design system](design-system.md) · [Data dictionary](data-dictionary.md)
 
@@ -20,13 +20,16 @@ redirects to `/facilities` at the edge.
 |---|---|
 | `/` | Landing page with search, measured coverage, entry points, and provenance explanation |
 | `/directory` | Searchable, filterable facility list with cursor pagination and a map link |
-| `/map` | Map-first discovery with filters, result-list fallback, and precision-aware markers |
+| `/map` | Three-mode facility map: 3D (default), accessible 2D plan, and satellite imagery, with atlas region/province drill-down, filters, and facility markers |
+| `/explore` | Redirects to `/map`, preserving the drill state and mode |
 | `/facilities/[id]` | Canonical profile: classification, location, typed details, source evidence, assertions, history, warnings |
 | `/data` | Dataset catalogue with release, rights, publication, and quality state |
 | `/data/[dataset]` | Dataset metadata and release history |
 | `/data/dictionary` | Field definitions, null semantics, precision, provenance, match statuses |
+| `/methodology` | Public, illustrated explanation of the nine-stage pipeline, validation, identity, rights, geography, delivery, replay, and how to audit a record |
 | `/sources` | Agency/source register and freshness state |
-| `/api` | API overview and endpoint guidance |
+| `/api` | API reference: base URL, quick start, searchable endpoint catalogue, and contract rules |
+| `/mcp` | MCP guide: read-only AI access, client setup, curated tools, reading rules, and configuration |
 | `/about` | Mission, governance, contribution, and correction routes |
 | `/status` | Service and ingestion status measured from the API |
 | `/error`, `/not-found`, `/loading` | Shared error, 404, and loading states |
@@ -35,28 +38,36 @@ Route files live in `apps/web/src/app/`; reusable components in `apps/web/src/co
 
 ## 2. Rendering and data flow
 
-- Server components fetch from the API in `apps/web/src/lib/api.ts`.
-- `API_BASE_URL` is used server-side; `NEXT_PUBLIC_API_URL` is used by browser components and inlined at build time.
+- Server components fetch from the API in `apps/web/src/lib/api.ts` using `API_BASE_URL`.
+- Browser components call the API through the Next.js same-origin proxy at `/facilities/api`, which `next.config.ts` rewrites to `API_BASE_URL`. A LAN client therefore needs only the web port: the API stays on its loopback origin and needs no CORS entry for every LAN address. Set `NEXT_PUBLIC_API_URL` only when the browser should call a separate public API origin; it is inlined at build time and allowed by the CSP.
 - Live facility data uses `cache: "no-store"`. Reference data (administrative units, source register) may use short `revalidate` windows (30–300 seconds). Never cache facility data indefinitely.
 - Live data pages use `export const dynamic = "force-dynamic"` so counts, status, and provenance are not frozen at build time.
 - A 404 from a detail endpoint maps to `notFound()`. Other failures surface an error state; they do not render invented fallback data.
-- The browser map calls `/v1/facilities/map` directly; server components use the internal API origin.
+- The browser map calls `/facilities/api/v1/facilities/map`; server components use the internal API origin.
 - All API types come from `@philfacilities/api-client/schema`. Do not redeclare response shapes by hand.
 - Category, subtype, inclusion, ownership, operator, kind, access, and contact labels come from `GET /v1/taxonomy`, mapped in `apps/web/src/lib/taxonomy.ts`. Do not add a second hardcoded vocabulary.
 
 ```text
-browser → Next.js server component → lib/api.ts → FastAPI /v1
-browser → MapLibre → /v1/facilities/map → FastAPI /v1
+browser → Next.js server component → lib/api.ts → API_BASE_URL → FastAPI /v1
+browser → /facilities/api/* → Next.js rewrite → API_BASE_URL → FastAPI /v1
+browser → 3D/2D/satellite map → /facilities/api/v1/facilities/map → FastAPI /v1
+browser → facility-profile map → MapLibre → OpenStreetMap tiles
 ```
 
 ## 3. Directory
 
-`apps/web/src/app/directory/page.tsx` reads every filter from the URL, so results are linkable and reloadable. It sends the same filter vocabulary as the API: query, type, subtype, inclusion class, ownership, ownership type, operator type, access class, facility kind, function, PSGC levels, source, coordinate presence, precision, reference period, and update time.
+`apps/web/src/app/directory/page.tsx` reads every filter from the URL, so results are linkable and reloadable. It sends the same filter vocabulary as the API: query, type, subtype, inclusion class, ownership, ownership type, operator type, facility kind, function, PSGC levels, source, coordinate presence, precision, reference period, and update time.
 
-- Results count and active filters are visible above the list; pagination uses the API cursor, not an offset.
+- The directory has two states. The landing state follows the open-data portal pattern: headline, search, a measured coverage strip, and a "Recently updated" list of compact facility rows. Once a query or filter is submitted, the coverage strip is replaced by a "Browse facilities" heading, a "Showing … of … facilities" count, and the full result list. Coverage figures come from `/v1/statistics` and `/v1/sources`; they are never invented and disappear as soon as a search starts.
+- Filters are always visible in one wash panel: search plus a primary row (category, location, sort) and a "More filters" disclosure holding every other API filter. The disclosure opens automatically when an advanced filter is present in the URL and shows the number of active advanced filters. Applying or resetting filters uses the same in-place request as search: the query is preserved, the URL is updated for reloads, and the button spinner and result skeletons show progress without navigation.
+- Search runs only when the user submits the form (Search button or Enter). Typing updates the controlled input and the suggestion listbox but never replaces results, the URL, or the coverage figures — the stats disappear only after a search is submitted. An in-place search aborts stale requests and replaces only the count, cards, pagination, filter chips, and map link. The URL stays shareable via `history.replaceState`.
+- Pagination and map links use the `sort` from the live API response, not the server render's stale default, so a relevance cursor is never sent with `sort=updated`. An old or hand-edited URL with a mismatched cursor is detected and retried from the first page with a visible notice instead of an error.
 - A record without coordinates still appears in text search, labelled rather than hidden.
 - Each result shows compact registry identifiers from `source_refs` (e.g. `CHED 04131`, `DepEd 427036`, `OSM way/156623883`) so same-named facilities stay distinguishable.
-- Search is debounced (~350 ms): typing aborts stale requests and replaces only the count, cards, pagination, filter chip, and map link. The URL stays shareable via `history.replaceState`. Other filter controls still submit a GET request.
+- A linked child also shows a "Part of" link to its parent. The parent and child remain separate directory results; the link never expands the parent's identifiers into the child's own registry line.
+- In-place searches never navigate: the Search button shows a spinner and “Searching…”, and the results area shows labelled skeleton rows in place of stale cards. Route-level `loading.tsx` files are reserved for server navigations (directory and data catalogue) and are not triggered by a client-side search.
+- Queries use the relevance path (`sort=relevance`), so exact names and typo-tolerant matches outrank partial ones. Detected intent (category words, unambiguous place names) is applied by the API and shown as removable chips; `ignore_intent` in the URL records removed chips. Ambiguous matches appear as dashed suggestion chips and are never applied silently.
+- A "Did you mean" banner offers a corrected query from public data only; clicking it re-runs the search. The search box also exposes an accessible typeahead listbox (`combobox`/`listbox`, arrow/Enter/Escape, `aria-live`) backed by `/v1/search/suggest`. Matched terms in result names are highlighted client-side after ranking; no `ts_headline` rescan runs across all candidates.
 - Geography options load hierarchically (region → province → municipality → barangay); a bookmarked child code resolves directly. Barangays are loaded only for the selected city/municipality.
 - Subtype options are grouped under taxonomy category; selecting a category must not silently keep an incompatible subtype.
 
@@ -64,32 +75,142 @@ When adding a filter: add it to the API query builder first with an API test; th
 
 ## 4. Map
 
-`apps/web/src/components/map/map-explorer.tsx` is a client component; the map page passes initial URL filter values.
+`apps/web/src/app/map/page.tsx` renders the client component
+`components/atlas/facility-atlas.tsx`. The 3D/2D drawing lives in
+`components/atlas/atlas-map.tsx`, `atlas-scene.tsx`, and `atlas-three.ts`;
+satellite imagery is rendered by `components/atlas/satellite-map.tsx`.
 
-- Basemap config lives in `apps/web/src/lib/map-style.ts`. MapLibre's worker is copied by `scripts/copy-maplibre-worker.mjs`; `configureMapLibreWorker()` must run before creating a map.
-- Viewport queries to `/v1/facilities/map` are debounced and abort stale requests. Points are returned up to 500; above that the server returns count clusters, so wide views always draw markers. Selecting a cluster zooms in; selecting a marker opens the facility card.
-- Bounds queries to `/v1/facilities/within` are debounced and capped (`MAX_MAP_FEATURES`); responses report truncation.
-- Every filter is kept in the URL and sent to the bounds query. Changing a parent geography clears dependent selections. The directory's map link drops only `has_coordinates=false`.
-- Markers reflect recorded precision — do not render a `barangay_centroid` or `unknown` point as a building-level pin.
-- The result list is a full text alternative, not an afterthought: in points mode it lists every facility; in cluster mode it lists every count circle. The directory must remain usable if tiles fail; provider attribution stays visible.
+- `/map` has three modes, selected with `components/map/map-mode-switch.tsx`:
+  **3D** (default), **2D** (accessible SVG plan), and **Satellite** (real
+  imagery under the atlas boundaries). The URL records the mode as
+  `view=3d|2d|satellite`; 3D is omitted from generated links because it is the
+  default. `/explore` redirects to `/map` and preserves `r`, `p`, `m`, `b`, and
+  `view`, so older atlas links keep working.
+- Satellite mode is not MapLibre. `satellite-map.tsx` draws Esri World Imagery
+  raster tiles to a canvas, then overlays the current atlas boundaries,
+  hover/selection states, and facility markers. Drag pans, wheel or pinch
+  zooms, arrow keys pan, and `+`/`-` zoom. Clicking a boundary drills down and
+  clicking a marker selects the facility. A tile-failure notice keeps the
+  boundaries, area selector, and facility list usable. Attribution stays
+  visible in the canvas and in the details panel.
+- Tiles load centre-first and reuse a cached ancestor as a blurry preview, so
+  the first imagery paints before full-resolution tiles arrive. The renderer
+  keeps a bounded LRU cache, retries transient failures, and the page
+  preconnects to the imagery origin. The selected area's bounds frame the
+  first request, so the initial fit does not trigger a second tile or marker
+  request.
+- The area selector, breadcrumbs, child-area list, category totals, and recent
+  facilities are shared by all three modes. Directory links open satellite mode
+  (`view=satellite`) and carry their filters; `/map` shows those filters as
+  removable chips and forwards them to the map, list, and category queries.
+  Clearing the chips removes only the facility filters, not the area selection.
+- Viewport queries to `/v1/facilities/map` abort stale requests. Points are
+  returned up to 500; above that the server returns count clusters, so wide
+  views always draw markers. The 3D/2D request starts as soon as the national
+  bounds are known instead of waiting for the atlas index; deep links still
+  wait for the index because the selected area's bounds come from it. Satellite
+  mode requests markers for the current
+  viewport and zoom (debounced) so count circles divide as the user zooms in;
+  clicking a cluster zooms two levels and re-clusters, while clicking a marker
+  opens the facility card. While a viewport response is pending the panel
+  shows `—` instead of a blocking overlay or spinner, and the imagery and
+  boundaries stay interactive.
+- Markers reflect recorded precision — do not render a `barangay_centroid` or
+  `unknown` point as a building-level pin.
+- The details panel and child-area list are the full text alternative: every
+  mapped area and recent facility remains reachable without reading the canvas.
+  The map must remain usable if satellite tiles fail.
+
+### 3D and 2D atlas
+
+- `atlas-map.tsx` owns the accessible SVG plan view (Mercator projection,
+  staggered shape fade-in, hover/focus labels, facility markers and count
+  clusters); when 3D is selected it mounts the Three.js scene in
+  `atlas-three.ts` / `atlas-scene.tsx`. Left-drag and one-finger drag pan
+  across the map plane; right-drag orbits/tilts; scroll or pinch zooms. The
+  scene uses `WebGPURenderer`, with three.js selecting a WebGL 2 backend
+  automatically when no WebGPU adapter is available; the active backend is
+  exposed as `data-atlas-backend` for diagnostics. The renderer caps device
+  pixel ratio, pauses when the map is off-screen, and only redraws when the
+  camera, data, or selection changes. The decorative marker pulse runs briefly
+  after the marker set changes and then settles to a static ring, so an idle
+  map stops rendering instead of forcing a continuous 60 fps loop. Camera
+  framing is time-based (650 ms) rather than a fixed fraction per frame, so a
+  slow device settles the transition in the same wall-clock time instead of
+  rendering for many seconds. The 3D scene stays mounted while the 2D plan is
+  shown, hidden from layout and paused by its intersection observer; switching
+  back is instant and keeps the camera, and only satellite (which replaces the
+  atlas with imagery) tears the scene down. Tessellated boundary geometry is
+  cached by collection, so revisiting an area does not rebuild every polygon.
+  Reduced-motion users get a static ring and no rise animation. If neither
+  backend initializes, the component falls back to the SVG plan view.
+- Drill transitions are seamless: the previous collection stays on screen
+  until the next boundary file arrives, the child-area list updates immediately
+  from the index, and no full-screen "Rendering…" overlay or facility spinner
+  is shown. Area selection is disabled only while the swap is pending, so a
+  click cannot be interpreted against the previous level's ids.
+- The URL carries the drill state (`r`, `p`, `m`, `b`), so every view is
+  linkable and browser back works. `lib/atlas.ts` converts the boundary files'
+  9-digit ids to the API's 10-digit PSGC codes by left-padding one zero and
+  leaves 10-digit ids unchanged; preserve leading zeros when changing that
+  mapping.
+- Boundary files live in `public/atlas/geo/` (`country.json`, `index.json`,
+  `r/`, `p/`, `m/`). Their attribution is PSA / NAMRIA (CC BY-IGO), via OCHA
+  COD-AB and philippines-json-maps (MIT); keep it in the panel when changing
+  the source. `d3-geo` treats rings as spherical polygons, so the loader rewinds
+  the RFC 7946 rings (exterior clockwise, holes counter-clockwise) before
+  projecting.
+- Shapes stay keyboard-operable, and marker layers stay out of shape pointer
+  targeting. Facility markers start on and can be toggled. Region and province
+  views draw their parent boundary as light context so the selected area keeps
+  its geographic setting. A municipality view draws its barangays from
+  `m/{municipality}.json`; selecting one sets `b`, frames that barangay, and
+  filters facilities with the API's `barangay_code`.
+- The panel reads `/v1/statistics` at national level and category totals plus
+  recent compact facilities below it. Missing data stays missing; never fill a
+  category or area from an assumption. If a hand-written `b` is not in the
+  loaded municipality, the client clears it without discarding the parent link.
+- `e2e/atlas.spec.ts` covers the five-level drill-down, barangay selection and
+  reset, marker selection, all three modes, satellite tile failure, and the
+  390 px mobile layout.
+
+### Basemaps
+
+Facility-profile location maps still use MapLibre with `BASEMAP_STYLE` from
+`apps/web/src/lib/map-style.ts`. MapLibre's worker is copied by
+`scripts/copy-maplibre-worker.mjs`; `configureMapLibreWorker()` must run before
+creating a map.
 
 ```bash
 NEXT_PUBLIC_MAP_TILE_URL=https://tiles.example.com/{z}/{x}/{y}.png
 NEXT_PUBLIC_MAP_TILE_ATTRIBUTION=© Example Maps
 NEXT_PUBLIC_MAP_TILE_MAXZOOM=20
+NEXT_PUBLIC_SATELLITE_TILE_URL=https://imagery.example.com/{z}/{y}/{x}
+NEXT_PUBLIC_SATELLITE_TILE_ATTRIBUTION=Imagery © Example
 ```
 
-The local default is attributed OpenStreetMap raster tiles; use a licensed provider before launch — [ADR 0006](decisions/0006-basemap-provider.md).
+The local defaults are attributed OpenStreetMap raster tiles for profile maps
+and Esri World Imagery for satellite mode; use licensed providers before launch
+— [ADR 0006](decisions/0006-basemap-provider.md). The CSP allows the configured
+tile origins.
 
 ## 5. Facility profile
 
-The profile joins four API calls: facility detail, typed school/health detail, change history, and attribute assertions. Each optional call degrades independently. It presents, in order: identity/classification badges; address and geography; synthetic/quality warnings; registry classification; roles and services; location and precision with a map only when coordinates and known precision exist; typed school or health information; licences and accreditations with validity; source evidence; assertions and history; correction route.
+The profile joins four API calls: facility detail, typed school/health detail, change history, and attribute assertions. Each optional call degrades independently. It presents, in order: identity/classification badges; address and geography; synthetic/quality warnings; registry classification; roles and services; location and precision with a map only when coordinates and known precision exist; campus hierarchy (parent and children, when present); typed school or health information; licences and accreditations with validity; source evidence; assertions and history; correction route. The campus hierarchy section links each relative to its own profile and labels it as a linked facility, not a merged record. When the parent carries public CHED, DepEd, DOH, or DOE references, the child shows them as inherited registry identifiers with a note that they belong to the parent and are not assertions about the child. Directory cards and the recently updated list show a "Part of" link to the parent before the profile is opened. In the school profile, a child with no own CHED or DepEd value shows the parent's identifier as inherited, labeled with a link to the parent; when neither the child nor the parent has a DepEd school ID, the row says so rather than implying an inherited value.
 
-Rules: never imply operational status from registry presence, licensure, or accreditation; never infer government ownership from a government publisher; show precision and method next to the map; keep `updated_at` distinct from source dates; never expose reviewer names/notes, personal contacts, or restricted source evidence.
+Rules: never imply operational status from registry presence, licensure, or accreditation; never infer government ownership from a government publisher; show precision and method next to the map; keep `updated_at` distinct from source dates; never expose reviewer names/notes, personal contacts, or restricted source evidence. A parent and its children stay individually visible in the directory and map; do not collapse a child into its parent or hide either side of the hierarchy.
 
-## 6. Data and source pages
+When `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED=true`, the profile also mounts an opt-in "suggest a correction" client form (in `components/`, rendered from `app/facilities/[id]/page.tsx`) that posts to `POST /intake/corrections` — the only write surface, separate from the read-only `/v1` API. The form accepts only the allowlisted classification attributes and an optional official evidence link, never names, coordinates, or personal data; it shows Turnstile when `NEXT_PUBLIC_CORRECTION_TURNSTILE_SITEKEY` is set. A submission creates an internal `pending` suggestion; it does not edit the record, and the profile still never shows reviewer names or notes. The form is hidden by default. See [Public API](api.md) §12 and [ADR 0010](decisions/0010-correction-intake-and-safe-application.md).
 
-`/data` lists every dataset with agency, latest release, reference period, parsed rows, redistribution status, publication status, and synthetic labelling. `/data/[dataset]` shows metadata, rights basis, attribution, personal-data status, release history, SHA-256, and gaps. Describe actual state: if no release exists, say so; do not render a download link for a dataset that has not passed the publication gate.
+## 6. Data, source, and methodology pages
+
+`/data` lists every dataset with agency, latest release, reference period, parsed rows, redistribution status, publication status, and synthetic labelling. `/data/[dataset]` uses a two-panel catalogue layout: an overview card (full-width title, concise registry-owned description, then publisher, category, resource count, recorded total size, last updated, tags, and a license row only when a licence identifier is recorded) followed by a paginated Resources table (name, format, size, description, actions) built from `GET /v1/source-releases`. Rights basis, attribution, personal-data status, provenance, SHA-256, and gaps stay on the page below those panels. Describe actual state: if no release exists, say so; omit sizes, licences, and download affordances that the API does not supply rather than inventing them.
+
+`/methodology` explains the pipeline in public language. Its copy lives in `lib/methodology.ts`; the page reads `/v1/statistics` and `/v1/sources` for the figures at the top and says so when the API is offline. The code map links each rule to its module. Keep the stage guardrails, keyboard-scrollable tables, limits and record-checking walkthrough when you revise it. [Ingestion](ingestion.md), [Data policy](data-policy.md) and [Methodology](methodology.md) own the detail; the page follows them.
+
+`/api` is the human-readable entry to the public contract. It links to the interactive docs and OpenAPI document, shows the base URL and a copyable curl request, and provides a searchable endpoint catalogue in `components/api-reference.tsx`. The catalogue is a navigation aid: endpoint paths, descriptions, and examples live in `lib/api-endpoints.ts`, while OpenAPI remains the contract. The page keeps the `#examples` and `#openapi` anchors used by the footer and landing page.
+
+`/mcp` is the human-readable entry to the read-only MCP adapter described in [MCP](mcp.md). It shows stdio and Streamable HTTP client configuration, the curated tool list with the API path each tool calls, result-reading rules, and configuration defaults. The tool list on the page is documentation only; `apps/mcp/philfacilities_mcp/tools/` owns the tool surface and the contract test keeps its paths aligned with OpenAPI.
 
 ## 7. Styling and components
 
@@ -108,7 +229,7 @@ See [Design system](design-system.md) for measured values and the change procedu
 - Do not add a second CSP header in `next.config.ts`; multiple policies combine and can block nonce-bearing scripts.
 - The policy allows only configured API, tile, and HMR origins; re-check after changing either provider.
 - Security headers (`nosniff`, `DENY` framing, referrer and permissions policies) are in `next.config.ts`.
-- The app accepts no user-generated content and writes nothing to the API; there are no authentication or mutation flows.
+- The app is read-only by default: it accepts no user-generated content and writes nothing to the API. The sole exception is the opt-in correction form on the facility profile, enabled with `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED`, which posts an anonymous report to `POST /intake/corrections` outside `/v1`. It collects no personal data, posts only allowlisted attributes, and a submission creates an internal `pending` suggestion that never changes public data without review. There are no authentication flows. Reviewer names, notes, and evidence are never rendered.
 
 ## 9. Accessibility and responsiveness
 
@@ -127,18 +248,22 @@ pnpm --filter @philfacilities/web capture:responsive
 pnpm --filter @philfacilities/web check:responsive
 ```
 
-`apps/web/e2e/app.spec.ts` covers search, filters, profiles, map/list behaviour, mobile navigation, accessibility (axe), CSP nonce, keyboard focus, responsive capture, and precision labels. E2E defaults to the real local database; CI overrides fixture names/IDs for its synthetic demo.
+`apps/web/e2e/app.spec.ts` covers search, filters, profiles, map mode switching, satellite tile failure, directory filters on the map, mobile navigation, accessibility (axe), CSP nonce, the same-origin API proxy, the root redirect, keyboard focus, responsive capture, and precision labels. `e2e/atlas.spec.ts` covers the `/map` drill-down, seamless drill transitions without a rendering overlay, marker selection, 3D/2D/satellite modes, cluster division on zoom, reset, and mobile layout. E2E defaults to the real local database; CI overrides fixture names/IDs for its synthetic demo.
 
 ## 11. Environment
 
 | Variable | Consumer | Notes |
 |---|---|---|
-| `API_BASE_URL` | Server components | Internal API origin |
-| `NEXT_PUBLIC_API_URL` | Browser/map, CSP | Inlined at build time; set before building |
+| `API_BASE_URL` | Server components, same-origin proxy | Internal API origin |
+| `NEXT_PUBLIC_API_URL` | Browser/map, CSP | Optional direct public API origin; leave unset to use the same-origin proxy |
 | `NEXT_PUBLIC_SITE_URL` | Metadata/links | Canonical public origin |
-| `NEXT_PUBLIC_MAP_TILE_URL` | Map, CSP | Tile template |
-| `NEXT_PUBLIC_MAP_TILE_ATTRIBUTION` | Map | Required with a custom provider |
-| `NEXT_PUBLIC_MAP_TILE_MAXZOOM` | Map | Optional max zoom |
+| `NEXT_PUBLIC_MAP_TILE_URL` | Profile map, CSP | Tile template |
+| `NEXT_PUBLIC_MAP_TILE_ATTRIBUTION` | Profile map | Required with a custom provider |
+| `NEXT_PUBLIC_MAP_TILE_MAXZOOM` | Profile map | Optional max zoom |
+| `NEXT_PUBLIC_SATELLITE_TILE_URL` | Satellite mode, CSP | Optional imagery tile template; defaults to Esri World Imagery |
+| `NEXT_PUBLIC_SATELLITE_TILE_ATTRIBUTION` | Satellite mode | Required credit when a custom imagery provider is set |
+| `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED` | Profile intake form | Build flag; hides the correction form unless `true` (default off) |
+| `NEXT_PUBLIC_CORRECTION_TURNSTILE_SITEKEY` | Profile intake form | Optional; shows Turnstile when set, paired with the API's server-side secret |
 
 ## 12. Common changes
 
@@ -147,7 +272,10 @@ pnpm --filter @philfacilities/web check:responsive
 | Add a filter | API query → directory page → map page → E2E |
 | Add a facility field | API schema → OpenAPI/client → profile/card → dictionary |
 | Change map behaviour | `components/map/`, `lib/map-style.ts`, CSP origins |
+| Change atlas behaviour | `components/atlas/`, `lib/atlas.ts`, `public/atlas/geo/`, `e2e/atlas.spec.ts` |
 | Change navigation | `components/site-header.tsx` + responsive tests |
 | Change visual tokens | `app/globals.css`, then [Design system](design-system.md) |
 | Add a page | `app/<route>/page.tsx`, breadcrumbs, metadata, nav |
+| Revise the methodology | `lib/methodology.ts` → `components/methodology/` → `app/methodology/page.tsx` → [Methodology](methodology.md) |
 | Fix an API error state | `lib/api.ts`, the route's `try/catch`, shared `Alert` |
+| Change the correction intake form | API §12 contract → profile component in `components/` → build flags in §11 → E2E |

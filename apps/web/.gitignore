@@ -1,0 +1,3 @@
+# The root .gitignore ends with `.env*`, which re-ignores the web example.
+# Keep the documented web-only variables in source control.
+!.env.example

@@ -10,9 +10,11 @@ from datetime import UTC, datetime
 
 from philfacilities_api.models import GeographicRelease, IngestionRun
 from philfacilities_api.rights import PUBLICATION_INTERNAL_ONLY, PUBLICATION_PUBLISHED
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from .. import native
+from ..bulk_copy import stage_rows
 from ..config import IngestSettings, get_settings
 from ..contracts import ReleaseSpec
 from ..storage import RawStore, build_store
@@ -98,24 +100,53 @@ def _run_geography_ingestion_locked(
     )
     session.add(geo)
     session.flush()
-    from philfacilities_api.models import AdministrativeUnit, GeographyCrosswalk
-
-    for unit in units:
-        session.add(
-            AdministrativeUnit(
-                release_id=geo.id,
-                psgc_code=unit.psgc_code,
-                name=unit.name,
-                geographic_level=unit.geographic_level,
-                parent_psgc_code=unit.parent_psgc_code,
-                correspondence_code=unit.correspondence_code,
-                old_name=unit.old_name,
-                city_class=unit.city_class,
-                income_classification=unit.income_classification,
-                urban_rural=unit.urban_rural,
-                island_region=unit.island_region,
-                valid_from=spec.reference_period_start,
-                valid_to=None,
+    unit_columns = (
+        "id",
+        "release_id",
+        "psgc_code",
+        "name",
+        "geographic_level",
+        "parent_psgc_code",
+        "correspondence_code",
+        "urban_rural",
+        "island_region",
+        "valid_from",
+        "valid_to",
+    )
+    units_staged = stage_rows(
+        session,
+        temp_table="tmp_geo_units",
+        columns=unit_columns,
+        rows=(
+            {
+                "id": native.uuid7(),
+                "release_id": geo.id,
+                "psgc_code": unit.psgc_code,
+                "name": unit.name,
+                "geographic_level": unit.geographic_level,
+                "parent_psgc_code": unit.parent_psgc_code,
+                "correspondence_code": unit.correspondence_code,
+                "urban_rural": unit.urban_rural,
+                "island_region": unit.island_region,
+                "valid_from": spec.reference_period_start,
+                "valid_to": None,
+            }
+            for unit in units
+        ),
+    )
+    if units_staged:
+        session.execute(
+            text(
+                """
+            INSERT INTO geo.administrative_units (
+                id, release_id, psgc_code, name, geographic_level, parent_psgc_code,
+                correspondence_code, urban_rural, island_region, valid_from, valid_to
+            )
+            SELECT id::uuid, release_id::uuid, psgc_code, name, geographic_level,
+                   parent_psgc_code, correspondence_code, urban_rural, island_region,
+                   valid_from::date, valid_to::date
+            FROM tmp_geo_units
+            """
             )
         )
     crosswalk_count = 0
@@ -128,15 +159,46 @@ def _run_geography_ingestion_locked(
 
             previous_units, _ = parse_psgc_workbook(_read_raw(previous.raw_object_uri, store))
         if previous_units:
-            for change in build_crosswalk(previous_units, units):
-                session.add(
-                    GeographyCrosswalk(
-                        from_release_id=previous.id,
-                        to_release_id=geo.id,
+            changes = build_crosswalk(previous_units, units)
+            crosswalk_count = stage_rows(
+                session,
+                temp_table="tmp_geo_crosswalk",
+                columns=(
+                    "id",
+                    "from_release_id",
+                    "to_release_id",
+                    "from_psgc_code",
+                    "to_psgc_code",
+                    "change_type",
+                    "evidence",
+                ),
+                rows=(
+                    {
+                        "id": native.uuid7(),
+                        "from_release_id": previous.id,
+                        "to_release_id": geo.id,
                         **change,
+                    }
+                    for change in changes
+                ),
+                json_columns=frozenset({"evidence"}),
+            )
+            if crosswalk_count:
+                session.execute(
+                    text(
+                        """
+                        INSERT INTO geo.geography_crosswalk (
+                            id, from_release_id, to_release_id, from_psgc_code,
+                            to_psgc_code, change_type, evidence
+                        )
+                        SELECT id::uuid, from_release_id::uuid, to_release_id::uuid,
+                               from_psgc_code, to_psgc_code, change_type, evidence::jsonb
+                        FROM tmp_geo_crosswalk
+                        ON CONFLICT (from_release_id, to_release_id, from_psgc_code)
+                        DO NOTHING
+                        """
                     )
                 )
-                crosswalk_count += 1
     stats = IngestStats(
         units=len(units),
         by_level={

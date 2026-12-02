@@ -13,3 +13,8 @@ export function queryString(values: Record<string, QueryValue>): string {
   const result = params.toString();
   return result ? `?${result}` : "";
 }
+
+/** Read one search-param value, collapsing Next.js's repeated keys to the first. */
+export function firstSearchParam(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
+}

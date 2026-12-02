@@ -27,11 +27,11 @@ from ..contracts import (
     ParsedRelease,
     ParsedRow,
     ReleaseSpec,
-    RoleData,
     ValidationIssue,
     ValidationResult,
 )
-from .common import clean_text
+from .common import clean_text, source_key_slug
+from .common import visible_html_lines as _visible_lines
 
 SOURCE_URL = "https://pasay.gov.ph/programa/health-care/"
 SECTION_HEADING = "Mga Health Center ng Lungsod Pasay"
@@ -50,21 +50,7 @@ CONTACT_MARKERS = ("tel.", "tel:", "telephone", "e-mail", "email", "@")
 
 
 def _slug(value: str) -> str:
-    text = re.sub(r"[^A-Za-z0-9]+", "-", value).strip("-").lower()
-    return text or "unnamed"
-
-
-def _visible_lines(document: str) -> list[str]:
-    text = re.sub(
-        r"<(script|style)\b[^>]*>.*?</\1\s*>",
-        " ",
-        document,
-        flags=re.IGNORECASE | re.DOTALL,
-    )
-    text = re.sub(r"<[^>]+>", "\n", text)
-    text = html_module.unescape(text).replace("\u200b", " ")
-    lines = [re.sub(r"\s+", " ", line).strip() for line in text.splitlines()]
-    return [line for line in lines if line and len(line) > 1]
+    return source_key_slug(value)
 
 
 def _is_contact_line(line: str) -> bool:
@@ -361,7 +347,6 @@ class PasayHealthCenterAdapter:
                     ownership="government",
                     ownership_type="LOCAL_GOVERNMENT",
                     operator_type="LOCAL_GOVERNMENT",
-                    public_access_class="UNKNOWN",
                     access_conditions=(
                         "Pasay City health-facility directory record. The source supplies "
                         "a printed address and, for some cards, a service label; it does "
@@ -382,20 +367,6 @@ class PasayHealthCenterAdapter:
                             ),
                             evidence=evidence,
                         )
-                    ],
-                    roles=[
-                        RoleData(
-                            role_type="OWNER",
-                            entity_name="Pasay City Government",
-                            entity_type="LOCAL_GOVERNMENT",
-                            evidence={"basis": "Pasay City health-care programme page"},
-                        ),
-                        RoleData(
-                            role_type="OPERATOR",
-                            entity_name="Pasay City Government",
-                            entity_type="LOCAL_GOVERNMENT",
-                            evidence={"basis": "Pasay City health-care programme page"},
-                        ),
                     ],
                 )
             )

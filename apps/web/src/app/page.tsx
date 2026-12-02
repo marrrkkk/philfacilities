@@ -90,7 +90,7 @@ const entryPoints = [
     href: "/map",
     icon: MapIcon,
     label: "Map",
-    description: "Mapped facilities with precision-aware markers and a full text list.",
+    description: "Facilities with coordinates, shown with their recorded precision and a text list.",
   },
 ];
 
@@ -123,15 +123,14 @@ export default async function HomePage() {
       <section className="border-b border-[#d1d8e6] bg-[#f4f7fc]">
         <div className="container-page grid gap-10 py-14 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
           <div>
-            <p className="eyebrow rule-label text-[#0038a8]">Open facility data</p>
+            <p className="eyebrow rule-label text-[#0038a8]">Philippine facility registry</p>
             <h1 className="mt-5 max-w-3xl font-display text-4xl font-extrabold leading-[0.95] tracking-tight sm:text-5xl lg:text-6xl">
-              Find a Philippine public facility.
-              <span className="text-[#0038a8]"> See the source behind every record.</span>
+              Search published facility records.
             </h1>
             <p className="mt-6 max-w-2xl font-sans text-lg leading-relaxed text-[#3f434a]">
-              PhilFacilities links published records to the agency release they came from. Search
-              schools, health facilities, government offices, libraries, and more. Each record keeps
-              its source ID, reference period, and location precision.
+              Search schools, health facilities, government offices, libraries, and other published
+              facilities. Each record links to its agency release, source ID, reference period, and
+              location precision.
             </p>
             <div className="mt-8 max-w-2xl">
               <SearchForm categories={taxonomy?.categories ?? []} />
@@ -149,7 +148,7 @@ export default async function HomePage() {
           <aside className="border border-[#c3ccdd] bg-white p-6 lg:self-start">
             <div className="flex items-center justify-between gap-3 border-b border-[#d1d8e6] pb-4">
               <div>
-                <p className="eyebrow text-[#5a5a58]">Measured coverage</p>
+                <p className="eyebrow text-[#5a5a58]">Published records</p>
                 <p className="mt-1 font-display text-2xl font-bold">
                   {stats ? formatNumber(stats.published_facilities) : "Unavailable"} published records
                 </p>
@@ -203,10 +202,10 @@ export default async function HomePage() {
         </Alert>
       ) : (
         <Alert tone="success" className="mt-8">
-          <AlertTitle>Only rights-cleared records are published</AlertTitle>
+          <AlertTitle>Published records passed a rights review</AlertTitle>
           <AlertDescription>
-            The directory and API show facilities whose source permits publication. Coverage varies
-            by source.
+            The directory and API show only facilities whose source permits publication. Coverage
+            varies by source.
           </AlertDescription>
         </Alert>
       )}
@@ -240,7 +239,7 @@ export default async function HomePage() {
         <div className="container-page py-12">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="eyebrow rule-label text-[#0038a8]">Measured coverage by category</p>
+              <p className="eyebrow rule-label text-[#0038a8]">Coverage by category</p>
               <h2
                 id="coverage-heading"
                 className="mt-3 font-display text-3xl font-extrabold leading-tight"
@@ -266,12 +265,12 @@ export default async function HomePage() {
       <section className="border-y border-[#d1d8e6] bg-white">
         <div className="container-page grid gap-10 py-14 lg:grid-cols-[0.9fr_1.1fr]">
           <div>
-            <p className="eyebrow rule-label text-[#0038a8]">Data semantics</p>
+            <p className="eyebrow rule-label text-[#0038a8]">Record fields</p>
             <h2 className="mt-4 font-display text-3xl font-extrabold leading-tight sm:text-4xl">
-              What every API record keeps.
+              Fields kept on each record.
             </h2>
             <p className="mt-4 font-sans text-base leading-relaxed text-[#5a5a58]">
-              Published records carry their source identifiers, reference period, and location
+              Published records include their source identifiers, reference period, and location
               precision. Missing values stay null.
             </p>
             <ul className="mt-6 space-y-3 font-sans text-sm">
@@ -340,13 +339,13 @@ export default async function HomePage() {
       <section className="bg-[#0a0a0a] text-white">
         <div className="container-page grid gap-8 py-14 lg:grid-cols-[1fr_auto] lg:items-center">
           <div className="min-w-0">
-            <p className="eyebrow rule-label text-[#fcd116]">For developers and researchers</p>
+            <p className="eyebrow rule-label text-[#fcd116]">API access</p>
             <h2 className="mt-4 max-w-2xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">
-              Query the same records the directory uses.
+              Query the published records.
             </h2>
             <p className="mt-3 max-w-2xl font-sans text-sm leading-relaxed text-white/70">
-              The OpenAPI contract is the boundary for clients. It includes cursor pagination,
-              source evidence, quality warnings, and dated releases.
+              The OpenAPI document defines the endpoints and response shapes. It includes cursor
+              pagination, source evidence, quality warnings, and dated releases.
             </p>
             <pre
               className="mt-5 overflow-x-auto border border-white/20 bg-white/5 p-4 font-mono text-xs leading-relaxed text-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"

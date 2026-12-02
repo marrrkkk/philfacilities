@@ -1,32 +1,34 @@
-import Link from "next/link";
-import { SlidersHorizontal } from "lucide-react";
-
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import {
+  DirectoryFilterActions,
+  DirectoryFilterForm,
+  DirectoryFilterSummary,
+} from "@/components/directory-filter-form";
+import { DirectoryIntro, type DirectoryStats } from "@/components/directory-intro";
 import { DirectoryResults } from "@/components/directory-results";
 import {
-  DirectorySearchInput,
+  DirectorySearchBar,
   DirectorySearchProvider,
 } from "@/components/directory-search";
-import { buttonVariants } from "@/components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Input, Label, Select } from "@/components/ui/input";
 import {
+  ApiError,
   getGeography,
+  getStatistics,
   getTaxonomy,
   listFacilities,
   listGeographies,
   listSources,
   type AdministrativeUnitOut,
   type DatasetOut,
+  type StatisticsOut,
 } from "@/lib/api";
 import { INCLUSION_CLASS_LABELS, titleCase } from "@/lib/format";
+import { firstSearchParam } from "@/lib/query";
 import { categoryLabels, subtypeOptions } from "@/lib/taxonomy";
-import { cn } from "@/lib/utils";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-function first(value: string | string[] | undefined): string {
-  return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
-}
 
 const PRECISIONS = [
   ["", "Any precision"],
@@ -69,18 +71,6 @@ const FACILITY_KINDS = [
   ["project", "Project"],
 ];
 
-const ACCESS_CLASSES = [
-  ["", "Any access state"],
-  ["PUBLIC_FREE", "Public, free"],
-  ["PUBLIC_PAID_OR_CONDITIONAL", "Public, paid or conditional"],
-  ["SERVICE_USERS_ONLY", "Service users only"],
-  ["APPOINTMENT_ONLY", "Appointment only"],
-  ["MEMBERS_STUDENTS_ONLY", "Members or students only"],
-  ["STAFF_ONLY", "Staff only"],
-  ["RESTRICTED", "Restricted"],
-  ["UNKNOWN", "Unknown"],
-];
-
 const CATEGORY_LABELS: Record<string, string> = {
   school: "School",
   health_facility: "Health facility",
@@ -98,36 +88,59 @@ const CATEGORY_LABELS: Record<string, string> = {
   other_qualifying_facility: "Other qualifying facility",
 };
 
+// Only the four controls that most often change a search stay in the primary
+// row. Everything else lives in the advanced disclosure but is always in the
+// DOM, linkable through the URL, and submitted with the same GET form.
+const PRIMARY_FILTER_KEYS = ["type", "region_code"];
+const ADVANCED_FILTER_KEYS = [
+  "subtype",
+  "inclusion_class",
+  "ownership",
+  "ownership_type",
+  "facility_kind",
+  "source",
+  "province_code",
+  "municipality_code",
+  "barangay_code",
+  "has_coordinates",
+  "location_precision",
+  "reference_period_start",
+  "reference_period_end",
+  "updated_since",
+];
+
 export default async function DirectoryPage({ searchParams }: { searchParams: SearchParams }) {
   const raw = await searchParams;
-  const q = first(raw.q).trim();
-  const type = first(raw.type);
-  const subtype = first(raw.subtype);
-  const inclusion = first(raw.inclusion_class);
-  const ownership = first(raw.ownership);
-  const ownershipType = first(raw.ownership_type);
-  const facilityKind = first(raw.facility_kind);
-  const publicAccess = first(raw.public_access_class);
-  const region = first(raw.region_code);
-  const province = first(raw.province_code);
-  const municipality = first(raw.municipality_code);
-  const barangay = first(raw.barangay_code);
-  const source = first(raw.source);
-  const hasCoordinates = first(raw.has_coordinates);
-  const precision = first(raw.location_precision);
-  const referencePeriodStart = first(raw.reference_period_start);
-  const referencePeriodEnd = first(raw.reference_period_end);
-  const updatedSince = first(raw.updated_since);
-  const cursor = first(raw.cursor) || undefined;
+  const q = firstSearchParam(raw.q).trim();
+  const type = firstSearchParam(raw.type);
+  const subtype = firstSearchParam(raw.subtype);
+  const inclusion = firstSearchParam(raw.inclusion_class);
+  const ownership = firstSearchParam(raw.ownership);
+  const ownershipType = firstSearchParam(raw.ownership_type);
+  const facilityKind = firstSearchParam(raw.facility_kind);
+  const region = firstSearchParam(raw.region_code);
+  const province = firstSearchParam(raw.province_code);
+  const municipality = firstSearchParam(raw.municipality_code);
+  const barangay = firstSearchParam(raw.barangay_code);
+  const source = firstSearchParam(raw.source);
+  const hasCoordinates = firstSearchParam(raw.has_coordinates);
+  const precision = firstSearchParam(raw.location_precision);
+  const referencePeriodStart = firstSearchParam(raw.reference_period_start);
+  const referencePeriodEnd = firstSearchParam(raw.reference_period_end);
+  const updatedSince = firstSearchParam(raw.updated_since);
+  const cursor = firstSearchParam(raw.cursor) || undefined;
+  const sort = firstSearchParam(raw.sort) || (q ? "relevance" : "updated");
+  const ignoreIntent = firstSearchParam(raw.ignore_intent) || undefined;
 
   const filterParams = {
+    sort,
+    ignore_intent: ignoreIntent,
     type: type || undefined,
     subtype: subtype || undefined,
     inclusion_class: inclusion || undefined,
     ownership: ownership || undefined,
     ownership_type: ownershipType || undefined,
     facility_kind: facilityKind || undefined,
-    public_access_class: publicAccess || undefined,
     region_code: region || undefined,
     province_code: province || undefined,
     municipality_code: municipality || undefined,
@@ -151,20 +164,41 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
   let units: AdministrativeUnitOut[] = [];
   let sources: DatasetOut[] = [];
   let taxonomy: Awaited<ReturnType<typeof getTaxonomy>> | null = null;
+  let statistics: StatisticsOut | null = null;
   let error: string | null = null;
+  let cursorNotice = false;
+
+  // Old or hand-edited URLs can pair a relevance cursor with the default sort.
+  // Fall back to the first page instead of showing a broken directory.
+  const loadFacilities = async () => {
+    try {
+      return { result: await listFacilities(query), staleCursor: false };
+    } catch (caught) {
+      if (cursor && caught instanceof ApiError && caught.code === "invalid_cursor") {
+        return {
+          result: await listFacilities({ ...query, cursor: undefined }),
+          staleCursor: true,
+        };
+      }
+      throw caught;
+    }
+  };
 
   try {
-    const [facilityResult, regionUnits, provinceUnits, sourceRows, taxonomyResult] =
+    const [facilityLoad, regionUnits, provinceUnits, sourceRows, taxonomyResult, statsResult] =
       await Promise.all([
-        listFacilities(query),
+        loadFacilities(),
         listGeographies({ level: "region", limit: 500 }).catch(() => []),
         listGeographies({ level: "province", limit: 500 }).catch(() => []),
         listSources().catch(() => []),
         getTaxonomy().catch(() => null),
+        getStatistics().catch(() => null),
       ]);
-    result = facilityResult;
+    result = facilityLoad.result;
+    cursorNotice = facilityLoad.staleCursor;
     sources = sourceRows;
     taxonomy = taxonomyResult;
+    statistics = statsResult;
     const provinceOptions = provinceUnits.filter(
       (item) => !region || item.parent_psgc_code === region,
     );
@@ -250,9 +284,16 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
     ? categoryTerms.map((term) => [term.code, term.label])
     : Object.entries(CATEGORY_LABELS);
   const allSubtypes = subtypeOptions(taxonomy);
-  const subtypeChoices: [string, string][] = (
-    type ? allSubtypes.filter((item) => item.categoryCode === type) : allSubtypes
-  ).map((item) => [item.code, item.label]);
+  // A subtype code can belong to more than one category (for example FISH_PORT).
+  // The select posts a single subtype code, so show each code once; keep the
+  // category-aware `allSubtypes` list for filtering and labels.
+  const subtypeChoices: [string, string][] = Array.from(
+    new Map(
+      (type ? allSubtypes.filter((item) => item.categoryCode === type) : allSubtypes).map(
+        (item) => [item.code, item.label] as [string, string],
+      ),
+    ).entries(),
+  );
 
   const activeFilters = [
     type ? { label: categoryLabelMap[type] ?? CATEGORY_LABELS[type] ?? titleCase(type) } : null,
@@ -271,7 +312,6 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
     ownership ? { label: `Ownership: ${titleCase(ownership)}` } : null,
     ownershipType ? { label: `Ownership type: ${titleCase(ownershipType)}` } : null,
     facilityKind ? { label: `Facility kind: ${titleCase(facilityKind)}` } : null,
-    publicAccess ? { label: `Access: ${titleCase(publicAccess)}` } : null,
     region ? { label: `Region: ${unitName(region)}` } : null,
     province ? { label: `Province: ${unitName(province)}` } : null,
     municipality ? { label: `City / municipality: ${unitName(municipality)}` } : null,
@@ -294,6 +334,19 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
   ].filter(Boolean) as { label: string }[];
 
   const activeFilterLabels = activeFilters.map((filter) => filter.label);
+  const advancedCount = ADVANCED_FILTER_KEYS.filter((key) => Boolean(firstSearchParam(raw[key]))).length;
+  const browsing = Boolean(
+    q || cursor || [...PRIMARY_FILTER_KEYS, ...ADVANCED_FILTER_KEYS].some(
+      (key) => Boolean(firstSearchParam(raw[key])),
+    ),
+  );
+  const stats: DirectoryStats = {
+    published: statistics?.published_facilities ?? result?.total ?? null,
+    geocoded: statistics?.with_coordinates ?? null,
+    datasets: sources.length > 0 ? sources.length : null,
+    agencies: agencies.length > 0 ? agencies.length : null,
+    asOf: statistics?.as_of ?? null,
+  };
 
   return (
     <div className="container-page py-10">
@@ -305,24 +358,22 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
         initialError={error}
         filterParams={filterParams}
       >
-        <div className="grid gap-8 lg:grid-cols-[18rem_1fr]">
-        <aside>
-          <div className="border border-[#d1d8e6] bg-white p-5 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]">
-            <div className="flex items-center gap-2 border-b border-[#d1d8e6] pb-3">
-              <SlidersHorizontal aria-hidden="true" className="size-4 text-[#0038a8]" />
-              <h2 className="font-display text-xl font-bold">Filters</h2>
-            </div>
-            <form method="get" action="/directory" className="mt-4 space-y-4">
+        <DirectoryIntro stats={stats} filtered={browsing} />
+
+        <section
+          aria-label="Search and filter facilities"
+          className="mt-6 border border-[#d1d8e6] bg-[#f4f7fc] p-4 sm:p-5"
+        >
+          <DirectorySearchBar />
+          {/* An empty action keeps the deployed basePath for the no-JS fallback;
+              with JS the form submits through the search context instead. */}
+          <DirectoryFilterForm className="mt-4">
+            {q ? <input type="hidden" name="q" value={q} /> : null}
+            {ignoreIntent ? <input type="hidden" name="ignore_intent" value={ignoreIntent} /> : null}
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <Label htmlFor="filter-q">Search</Label>
-                <DirectorySearchInput
-                  id="filter-q"
-                  name="q"
-                  placeholder="Name, address, locality, source ID"
-                />
-              </div>
-              <div>
-                <Label htmlFor="filter-type">Facility category</Label>
+                <Label htmlFor="filter-type">Category</Label>
                 <Select id="filter-type" name="type" defaultValue={type}>
                   <option value="">All categories</option>
                   {categoryOptions.map(([value, label]) => (
@@ -333,78 +384,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
                 </Select>
               </div>
               <div>
-                <Label htmlFor="filter-subtype">Facility subtype</Label>
-                <Select id="filter-subtype" name="subtype" defaultValue={subtype}>
-                  <option value="">All subtypes</option>
-                  {subtypeChoices.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="filter-inclusion">Inclusion class</Label>
-                <Select id="filter-inclusion" name="inclusion_class" defaultValue={inclusion}>
-                  {INCLUSION_CLASSES.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="filter-ownership">Ownership</Label>
-                <Select id="filter-ownership" name="ownership" defaultValue={ownership}>
-                  <option value="">Any ownership</option>
-                  <option value="government">Government</option>
-                  <option value="private">Private</option>
-                  <option value="unknown">Unknown</option>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="filter-ownership-type">Ownership type</Label>
-                <Select id="filter-ownership-type" name="ownership_type" defaultValue={ownershipType}>
-                  {OWNERSHIP_TYPES.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="filter-kind">Facility kind</Label>
-                <Select id="filter-kind" name="facility_kind" defaultValue={facilityKind}>
-                  {FACILITY_KINDS.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="filter-access">Public access</Label>
-                <Select id="filter-access" name="public_access_class" defaultValue={publicAccess}>
-                  {ACCESS_CLASSES.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="filter-source">Source agency</Label>
-                <Select id="filter-source" name="source" defaultValue={source}>
-                  <option value="">Any agency</option>
-                  {agencies.map(([code, name]) => (
-                    <option key={code} value={code}>
-                      {name}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="filter-region">Region</Label>
+                <Label htmlFor="filter-region">Location</Label>
                 <Select id="filter-region" name="region_code" defaultValue={region}>
                   <option value="">All regions</option>
                   {regions.map((item) => (
@@ -415,110 +395,191 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
                 </Select>
               </div>
               <div>
-                <Label htmlFor="filter-province">Province</Label>
-                <Select id="filter-province" name="province_code" defaultValue={province}>
-                  <option value="">All provinces</option>
-                  {provinceOptions.map((item) => (
-                    <option key={item.psgc_code} value={item.psgc_code}>
-                      {item.name}
-                    </option>
-                  ))}
+                <Label htmlFor="directory-sort">Sort by</Label>
+                <Select id="directory-sort" name="sort" defaultValue={sort}>
+                  <option value="updated">Recently updated</option>
+                  <option value="relevance">Best match</option>
                 </Select>
               </div>
-              <div>
-                <Label htmlFor="filter-municipality">City / municipality</Label>
-                <Select
-                  id="filter-municipality"
-                  name="municipality_code"
-                  defaultValue={municipality}
-                >
-                  <option value="">All cities and municipalities</option>
-                  {municipalityOptions.map((item) => (
-                    <option key={item.psgc_code} value={item.psgc_code}>
-                      {item.name}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="filter-barangay">Barangay</Label>
-                <Select id="filter-barangay" name="barangay_code" defaultValue={barangay}>
-                  <option value="">All barangays</option>
-                  {barangayOptions.map((item) => (
-                    <option key={item.psgc_code} value={item.psgc_code}>
-                      {item.name}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="filter-coordinates">Coordinates</Label>
-                <Select id="filter-coordinates" name="has_coordinates" defaultValue={hasCoordinates}>
-                  <option value="">Any location state</option>
-                  <option value="true">Has coordinates</option>
-                  <option value="false">No coordinates</option>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="filter-precision">Location precision</Label>
-                <Select id="filter-precision" name="location_precision" defaultValue={precision}>
-                  {PRECISIONS.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="filter-reference-start">Reference period start</Label>
-                <Input
-                  id="filter-reference-start"
-                  name="reference_period_start"
-                  type="date"
-                  defaultValue={referencePeriodStart.slice(0, 10)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="filter-reference-end">Reference period end</Label>
-                <Input
-                  id="filter-reference-end"
-                  name="reference_period_end"
-                  type="date"
-                  defaultValue={referencePeriodEnd.slice(0, 10)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="filter-updated">Updated since</Label>
-                <Input
-                  id="filter-updated"
-                  name="updated_since"
-                  type="date"
-                  defaultValue={updatedSince.slice(0, 10)}
-                />
-              </div>
-              <div className="flex gap-2 pt-1">
-                <button
-                  type="submit"
-                  className={cn(buttonVariants({ variant: "blue" }), "flex-1")}
-                >
-                  Apply filters
-                </button>
-                <Link href="/directory" className={cn(buttonVariants({ variant: "outline" }))}>
-                  Reset
-                </Link>
-              </div>
-            </form>
-            <p className="mt-4 border-t border-[#d1d8e6] pt-3 font-sans text-xs leading-relaxed text-[#5a5a58]">
-              Filters apply to published records only. An empty result does not imply that no such
-              facility exists; it means no matching source record is published here.
-            </p>
-          </div>
-        </aside>
+              <DirectoryFilterActions />
+            </div>
 
-        <div>
-          <DirectoryResults activeFilters={activeFilterLabels} filterParams={filterParams} />
-        </div>
-        </div>
+            <details
+              className="mt-4 border-t border-[#d1d8e6] pt-3"
+              open={advancedCount > 0}
+            >
+              <summary className="flex cursor-pointer items-center gap-2 font-ui text-sm font-bold text-[#0038a8]">
+                <DirectoryFilterSummary keys={ADVANCED_FILTER_KEYS} />
+              </summary>
+
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <Label htmlFor="filter-subtype">Subtype</Label>
+                  <Select id="filter-subtype" name="subtype" defaultValue={subtype}>
+                    <option value="">All subtypes</option>
+                    {subtypeChoices.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="filter-inclusion">Inclusion class</Label>
+                  <Select id="filter-inclusion" name="inclusion_class" defaultValue={inclusion}>
+                    {INCLUSION_CLASSES.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="filter-ownership">Ownership</Label>
+                  <Select id="filter-ownership" name="ownership" defaultValue={ownership}>
+                    <option value="">Any ownership</option>
+                    <option value="government">Government</option>
+                    <option value="private">Private</option>
+                    <option value="unknown">Unknown</option>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="filter-ownership-type">Ownership type</Label>
+                  <Select id="filter-ownership-type" name="ownership_type" defaultValue={ownershipType}>
+                    {OWNERSHIP_TYPES.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="filter-kind">Facility kind</Label>
+                  <Select id="filter-kind" name="facility_kind" defaultValue={facilityKind}>
+                    {FACILITY_KINDS.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="filter-source">Source agency</Label>
+                  <Select id="filter-source" name="source" defaultValue={source}>
+                    <option value="">Any agency</option>
+                    {agencies.map(([code, name]) => (
+                      <option key={code} value={code}>
+                        {name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="filter-coordinates">Coordinates</Label>
+                  <Select id="filter-coordinates" name="has_coordinates" defaultValue={hasCoordinates}>
+                    <option value="">Any location state</option>
+                    <option value="true">Has coordinates</option>
+                    <option value="false">No coordinates</option>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="filter-precision">Location precision</Label>
+                  <Select id="filter-precision" name="location_precision" defaultValue={precision}>
+                    {PRECISIONS.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="filter-province">Province</Label>
+                  <Select id="filter-province" name="province_code" defaultValue={province}>
+                    <option value="">All provinces</option>
+                    {provinceOptions.map((item) => (
+                      <option key={item.psgc_code} value={item.psgc_code}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="filter-municipality">City / municipality</Label>
+                  <Select
+                    id="filter-municipality"
+                    name="municipality_code"
+                    defaultValue={municipality}
+                  >
+                    <option value="">All cities and municipalities</option>
+                    {municipalityOptions.map((item) => (
+                      <option key={item.psgc_code} value={item.psgc_code}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="filter-barangay">Barangay</Label>
+                  <Select id="filter-barangay" name="barangay_code" defaultValue={barangay}>
+                    <option value="">All barangays</option>
+                    {barangayOptions.map((item) => (
+                      <option key={item.psgc_code} value={item.psgc_code}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="filter-reference-start">Reference period start</Label>
+                  <Input
+                    id="filter-reference-start"
+                    name="reference_period_start"
+                    type="date"
+                    defaultValue={referencePeriodStart.slice(0, 10)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="filter-reference-end">Reference period end</Label>
+                  <Input
+                    id="filter-reference-end"
+                    name="reference_period_end"
+                    type="date"
+                    defaultValue={referencePeriodEnd.slice(0, 10)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="filter-updated">Updated since</Label>
+                  <Input
+                    id="filter-updated"
+                    name="updated_since"
+                    type="date"
+                    defaultValue={updatedSince.slice(0, 10)}
+                  />
+                </div>
+              </div>
+              <p className="mt-4 font-sans text-xs leading-relaxed text-[#5a5a58]">
+                Filters apply to published records only. An empty result does not imply that no such
+                facility exists; it means no matching source record is published here.
+              </p>
+            </details>
+          </DirectoryFilterForm>
+        </section>
+
+        {cursorNotice ? (
+          <Alert tone="warning" className="mt-6">
+            <AlertTitle>That page link was out of date</AlertTitle>
+            <AlertDescription>
+              Its cursor did not match the current sort, so the first page is shown instead.
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        <DirectoryResults
+          activeFilters={activeFilterLabels}
+          filterParams={filterParams}
+          recentItems={result?.items ?? []}
+          filtered={browsing}
+        />
       </DirectorySearchProvider>
     </div>
   );

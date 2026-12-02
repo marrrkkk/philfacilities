@@ -47,6 +47,15 @@ UNITS = [
 ]
 
 
+def test_sql_projection_covers_every_resolver_key():
+    expected = set(fill._CODE_FIELDS)
+    for _level, flat_keys, _tag_keys in fill._NAME_FIELDS:
+        expected.update(flat_keys)
+    # Tag keys are read from the nested `tags` object, which is preserved whole.
+    assert set(fill._PROJECTED_KEYS) >= expected
+    assert "tags" in fill._PROJECTED_KEYS
+
+
 def test_exact_current_code_preserves_leading_zeros():
     index = fill.GeographyIndex(UNITS)
     outcome = index.resolve_payload({"brgy_psgc": "PH1380608011"})

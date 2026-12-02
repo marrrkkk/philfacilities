@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import uuid
 from datetime import date
 
@@ -64,12 +65,18 @@ def _fixture_spec(
     reference_start: date | None,
     reference_end: date | None,
     source_url: str | None = None,
+    description: str | None = None,
 ) -> ReleaseSpec:
     return ReleaseSpec(
         agency_code=agency_code,
         agency_name=SYNTHETIC_AGENCY_NAMES.get(agency_code, agency_code),
         dataset_slug=dataset_slug,
         dataset_name=dataset_name,
+        description=description
+        or (
+            f"Synthetic demonstration fixture for {dataset_name.lower()}. "
+            "Records are invented and labelled is_synthetic."
+        ),
         release_label=release_label,
         filename=filename,
         content=content,
@@ -226,18 +233,42 @@ def _reset_demo(session: Session) -> None:
     session.flush()
 
 
-def _review_candidate(
-    action,
-    candidate_id: uuid.UUID,
-    reviewer: str,
-    note: str | None,
-) -> None:
+def run_stats_command(operation, *, apply: bool, **kwargs) -> None:
+    """Run a stats-producing operation with the shared CLI session lifecycle."""
+
     engine, session = _session()
     try:
-        candidate = action(session, candidate_id, reviewer=reviewer, note=note)
+        stats = operation(session, dry_run=not apply, **kwargs)
+        if apply:
+            session.commit()
+        else:
+            session.rollback()
+        typer.echo(json.dumps(stats, indent=2, default=str))
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+        engine.dispose()
+
+
+def _review_record(
+    action,
+    record_id: uuid.UUID,
+    reviewer: str,
+    note: str | None,
+    error_cls: type[Exception],
+    status_attr: str,
+    **kwargs,
+) -> None:
+    """Run a review action with the shared session/commit/rollback lifecycle."""
+
+    engine, session = _session()
+    try:
+        record = action(session, record_id, reviewer=reviewer, note=note, **kwargs)
         session.commit()
-        typer.echo(f"{candidate.id} status={candidate.match_status} reviewer={candidate.reviewer}")
-    except MatchingError as exc:
+        typer.echo(f"{record.id} status={getattr(record, status_attr)} reviewer={record.reviewer}")
+    except error_cls as exc:
         session.rollback()
         typer.echo(f"Review failed: {exc}", err=True)
         raise typer.Exit(code=1) from exc
@@ -247,6 +278,15 @@ def _review_candidate(
     finally:
         session.close()
         engine.dispose()
+
+
+def _review_candidate(
+    action,
+    candidate_id: uuid.UUID,
+    reviewer: str,
+    note: str | None,
+) -> None:
+    _review_record(action, candidate_id, reviewer, note, MatchingError, "match_status")
 
 
 def _repair_agency_metadata(session: Session) -> None:

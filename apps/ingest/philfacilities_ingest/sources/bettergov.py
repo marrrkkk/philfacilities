@@ -305,9 +305,6 @@ def parse_psgc_api_payload(
                 geographic_level=level,
                 parent_psgc_code=None,
                 correspondence_code=clean_text(row.get("correspondence_code")),
-                old_name=clean_text(row.get("old_name")),
-                city_class=clean_text(row.get("city_class")),
-                income_classification=clean_text(row.get("income_classification")),
                 urban_rural=clean_text(row.get("urban_rural")),
                 island_region=clean_text(row.get("island_region")),
                 raw_payload={key: value for key, value in row.items() if key != "populations"},
@@ -326,7 +323,7 @@ def parse_psgc_api_payload(
             parent = code[:2] + "00000000"
         elif unit.geographic_level == "municipality":
             # Highly urbanised and independent cities are not under a province.
-            if (unit.city_class or "").upper() in {"HUC", "ICC"}:
+            if str(unit.raw_payload.get("city_class") or "").upper() in {"HUC", "ICC"}:
                 parent = code[:2] + "00000000"
             else:
                 parent = code[:5] + "00000"

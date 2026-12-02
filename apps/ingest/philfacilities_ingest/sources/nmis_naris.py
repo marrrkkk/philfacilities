@@ -33,8 +33,6 @@ from ..contracts import (
     ParsedRelease,
     ParsedRow,
     ReleaseSpec,
-    RoleData,
-    ServiceData,
     ValidationIssue,
     ValidationResult,
 )
@@ -368,34 +366,6 @@ class NmisNarisDirectoryAdapter:
                         evidence=evidence,
                     )
                 )
-            roles = [
-                RoleData(
-                    role_type="OPERATOR",
-                    entity_name=company,
-                    entity_type=ownership_type,
-                    evidence={"basis": "LTO holder named in the NARIS accredited list"},
-                ),
-                RoleData(
-                    role_type="LICENSOR",
-                    entity_name="National Meat Inspection Service",
-                    entity_type="NATIONAL_GOVERNMENT",
-                    evidence={"basis": "NARIS is the NMIS LTO accreditation registry"},
-                ),
-            ]
-            if local_government:
-                roles.append(
-                    RoleData(
-                        role_type="OWNER",
-                        entity_name=company,
-                        entity_type="LOCAL_GOVERNMENT",
-                        evidence={
-                            "basis": (
-                                "Source establishment name contains a municipal token; "
-                                "the page does not formally state ownership."
-                            )
-                        },
-                    )
-                )
             candidates.append(
                 FacilityCandidate(
                     source_record_key=row.source_record_key,
@@ -409,7 +379,6 @@ class NmisNarisDirectoryAdapter:
                     ownership="government" if local_government else "private",
                     ownership_type=ownership_type,
                     operator_type=ownership_type,
-                    public_access_class="UNKNOWN",
                     access_conditions=(
                         "Licensed meat establishment. NARIS does not state public access, "
                         "walk-in service, ownership or current operating status. The LTO "
@@ -427,18 +396,6 @@ class NmisNarisDirectoryAdapter:
                         ),
                     ),
                     functions=functions,
-                    services=[
-                        ServiceData(
-                            service_code=subtype,
-                            service_name=type_label,
-                            source_field="establishment_type",
-                            details={
-                                "lto_number": lto,
-                                "address_variants": payload.get("address_variants", []),
-                            },
-                        )
-                    ],
-                    roles=roles,
                 )
             )
         return candidates

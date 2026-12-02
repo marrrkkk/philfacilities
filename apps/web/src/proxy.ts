@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { satellitePreviewTileUrl } from "@/lib/map-style";
+
 /**
  * Content Security Policy for the web application.
  *
@@ -9,9 +11,10 @@ import { NextResponse, type NextRequest } from "next/server";
  * nonce must be dynamically rendered; the root layout awaits `connection()`
  * for that reason.
  *
- * The API, basemap, and development HMR endpoints are the only external
- * origins allowed. Production keeps the demo's OpenStreetMap default unless
- * the deployment sets a licensed tile provider.
+ * The API, profile basemap, satellite imagery, and development HMR endpoints
+ * are the only external origins allowed. Production keeps the demo's
+ * OpenStreetMap and Esri defaults unless the deployment sets licensed tile
+ * providers.
  */
 function originOf(value: string | undefined, fallback: string): string {
   const candidate = value?.trim() || fallback;
@@ -32,15 +35,33 @@ const TILE_ORIGIN = originOf(
   "https://tile.openstreetmap.org",
 );
 
+const SATELLITE_ORIGIN = originOf(
+  process.env.NEXT_PUBLIC_SATELLITE_TILE_URL,
+  "https://server.arcgisonline.com",
+);
+
+// The widget only renders when intake is enabled and a site key is configured.
+// Keep the extra origins behind that same gate so every other deployment keeps
+// its current strict policy (including frame-src 'none').
+const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
+const TURNSTILE_ENABLED =
+  process.env.NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED === "true" &&
+  Boolean(process.env.NEXT_PUBLIC_CORRECTION_TURNSTILE_SITEKEY?.trim());
+
 function buildPolicy(nonce: string, request: NextRequest): string {
   const isDev = process.env.NODE_ENV === "development";
+  const isHttps =
+    request.nextUrl.protocol === "https:" ||
+    request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() === "https";
   const httpOrigin = request.nextUrl.origin;
   const wsOrigin = httpOrigin.replace(/^http/, "ws");
 
   const scriptSources = ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'"];
   if (isDev) scriptSources.push("'unsafe-eval'");
+  if (TURNSTILE_ENABLED) scriptSources.push(TURNSTILE_ORIGIN);
 
-  const connectSources = ["'self'", API_ORIGIN, TILE_ORIGIN];
+  const connectSources = ["'self'", API_ORIGIN, TILE_ORIGIN, SATELLITE_ORIGIN];
+  if (TURNSTILE_ENABLED) connectSources.push(TURNSTILE_ORIGIN);
   if (isDev) connectSources.push(wsOrigin);
 
   const directives = [
@@ -49,21 +70,47 @@ function buildPolicy(nonce: string, request: NextRequest): string {
     `style-src 'self' 'nonce-${nonce}'`,
     // MapLibre positions its canvas and controls with inline style mutations.
     "style-src-attr 'unsafe-inline'",
-    "img-src 'self' data: blob: " + TILE_ORIGIN,
+    `img-src 'self' data: blob: ${TILE_ORIGIN} ${SATELLITE_ORIGIN}`,
     "font-src 'self'",
     "worker-src 'self' blob:",
     `connect-src ${connectSources.join(" ")}`,
     "media-src 'none'",
     "object-src 'none'",
-    "frame-src 'none'",
+    `frame-src ${TURNSTILE_ENABLED ? `'self' ${TURNSTILE_ORIGIN}` : "'none'"}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     "manifest-src 'self'",
-    ...(isDev ? [] : ["upgrade-insecure-requests"]),
+    // Only upgrade subresources when the document itself is HTTPS. Local
+    // LAN access over HTTP has no TLS listener, so an unconditional upgrade
+    // would block every script and stylesheet.
+    ...(isHttps ? ["upgrade-insecure-requests"] : []),
   ];
 
   return directives.join("; ");
+}
+
+function addSatelliteHints(response: NextResponse, request: NextRequest) {
+  if (!request.nextUrl.pathname.endsWith("/map")) return;
+  if (request.nextUrl.searchParams.get("view") !== "satellite") return;
+  // Start the connection and the first country tile with the response headers,
+  // before the browser parses the atlas bundle and mounts the canvas.
+  response.headers.append(
+    "Link",
+    `<${SATELLITE_ORIGIN}>; rel=preconnect`,
+  );
+  response.headers.append(
+    "Link",
+    `<${SATELLITE_ORIGIN}>; rel=dns-prefetch`,
+  );
+  response.headers.append(
+    "Link",
+    `<${satellitePreviewTileUrl(6)}>; rel=preload; as=image; media="(min-width: 768px)"`,
+  );
+  response.headers.append(
+    "Link",
+    `<${satellitePreviewTileUrl(5)}>; rel=preload; as=image; media="(max-width: 767px)"`,
+  );
 }
 
 export function proxy(request: NextRequest) {
@@ -76,11 +123,16 @@ export function proxy(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", policy);
+  addSatelliteHints(response, request);
   return response;
 }
 
 export const config = {
   matcher: [
+    // Next prefixes every matcher with basePath. The negative matcher below
+    // therefore covers /facilities/<route> but not /facilities itself, so the
+    // landing page needs its own root matcher.
+    "/",
     {
       // With basePath="/facilities" the prefix is part of the incoming path.
       source:

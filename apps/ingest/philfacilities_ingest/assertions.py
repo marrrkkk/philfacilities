@@ -20,16 +20,29 @@ from philfacilities_api.models import (
     AttributeAssertion,
     FacilityFunction,
     FacilityLocation,
-    FacilityRole,
-    FacilityService,
     HealthProfile,
     SchoolProfile,
     UtilityProfile,
 )
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from . import native
+from .bulk_copy import stage_rows
+
 BACKFILL_VERSION = "assertion-backfill-v1"
+ASSERTION_TEMP_TABLE = "tmp_backfill_assertions"
+ASSERTION_COLUMNS = (
+    "id",
+    "facility_id",
+    "source_record_id",
+    "attribute_name",
+    "source_field",
+    "raw_value",
+    "normalized_value",
+    "transformation_version",
+    "review_status",
+)
 
 LOCATION_ATTRIBUTES = (
     "location.latitude",
@@ -71,7 +84,6 @@ UTILITY_ATTRIBUTES = (
     "utility.connection_type",
     "utility.grid",
     "utility.owner_type",
-    "utility.contract_type",
     "utility.installed_mw",
     "utility.dependable_mw",
     "utility.number_of_units",
@@ -151,20 +163,47 @@ def _add(
         stats.skipped_existing += 1
         return
     existing.add(key)
-    session.add(
-        AttributeAssertion(
-            facility_id=facility_id,
-            source_record_id=source_record_id,
-            attribute_name=attribute,
-            source_field=source_field or attribute,
-            raw_value=None if raw_value is None else str(raw_value),
-            normalized_value=normalized,
-            transformation_version=BACKFILL_VERSION,
-            review_status=review_status,
-        )
+    session.info.setdefault("backfill_claims", []).append(
+        {
+            "id": native.uuid7(),
+            "facility_id": facility_id,
+            "source_record_id": source_record_id,
+            "attribute_name": attribute,
+            "source_field": source_field or attribute,
+            "raw_value": None if raw_value is None else str(raw_value),
+            "normalized_value": normalized,
+            "transformation_version": BACKFILL_VERSION,
+            "review_status": review_status,
+        }
     )
     stats.created += 1
     stats.by_attribute[attribute] += 1
+
+
+def _flush_claims(session: Session) -> None:
+    pending = session.info.pop("backfill_claims", [])
+    if not pending:
+        return
+    stage_rows(
+        session,
+        temp_table=ASSERTION_TEMP_TABLE,
+        columns=ASSERTION_COLUMNS,
+        rows=pending,
+    )
+    session.execute(
+        text(
+            f"""
+            INSERT INTO core.attribute_assertions (
+                id, facility_id, source_record_id, attribute_name, source_field,
+                raw_value, normalized_value, transformation_version, review_status
+            )
+            SELECT id::uuid, facility_id::uuid, source_record_id::uuid,
+                   attribute_name, source_field, raw_value, normalized_value,
+                   transformation_version, review_status
+            FROM {ASSERTION_TEMP_TABLE}
+            """
+        )
+    )
 
 
 def backfill_assertions(session: Session) -> AssertionBackfillStats:
@@ -219,42 +258,6 @@ def backfill_assertions(session: Session) -> AssertionBackfillStats:
             normalized_value=row.function_code,
             source_field="function_code",
         )
-
-    for row in session.scalars(
-        select(FacilityService).where(FacilityService.source_record_id.is_not(None))
-    ):
-        assert row.source_record_id is not None
-        _add(
-            session,
-            stats,
-            existing,
-            facility_id=row.facility_id,
-            source_record_id=row.source_record_id,
-            attribute="service_code",
-            raw_value=row.source_field or row.service_code,
-            normalized_value=row.service_code,
-            source_field="service_code",
-        )
-
-    for row in session.scalars(
-        select(FacilityRole).where(FacilityRole.source_record_id.is_not(None))
-    ):
-        assert row.source_record_id is not None
-        for attribute, value in (
-            ("role_type", row.role_type),
-            ("role_entity_name", row.entity_name),
-        ):
-            _add(
-                session,
-                stats,
-                existing,
-                facility_id=row.facility_id,
-                source_record_id=row.source_record_id,
-                attribute=attribute,
-                raw_value=value,
-                normalized_value=value,
-                source_field=attribute,
-            )
 
     for row in session.scalars(
         select(SchoolProfile).where(SchoolProfile.source_record_id.is_not(None))
@@ -327,7 +330,6 @@ def backfill_assertions(session: Session) -> AssertionBackfillStats:
             "connection_type",
             "grid",
             "owner_type",
-            "contract_type",
             "installed_mw",
             "dependable_mw",
             "number_of_units",
@@ -347,5 +349,6 @@ def backfill_assertions(session: Session) -> AssertionBackfillStats:
             )
 
     if stats.created:
+        _flush_claims(session)
         session.flush()
     return stats

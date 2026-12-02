@@ -104,7 +104,6 @@ def test_adapter_publishes_labelled_records_and_withholds_contacts() -> None:
     assert bhs.facility_subtype == "BARANGAY_HEALTH_STATION"
     assert ruh.inclusion_class == "GOVERNMENT_FACILITY"
     assert ruh.ownership_type == "LOCAL_GOVERNMENT"
-    assert ruh.public_access_class == "UNKNOWN"
     assert ruh.location.precision == "unknown"
     assert ruh.location.latitude is None
     assert ruh.location.address_text.endswith(", Cainta, Rizal")

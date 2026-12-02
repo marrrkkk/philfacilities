@@ -8,9 +8,6 @@ from ..publication import (
     latest_public_release_cte as latest_public_release_cte,
 )
 from ..publication import (
-    latest_published_release_id as _latest_published_release_id,  # noqa: F401
-)
-from ..publication import (
     latest_published_release_id as latest_published_release_id,
 )
 from ..publication import (
@@ -74,6 +71,9 @@ from .loaders import (
     latest_geographic_release as latest_geographic_release,
 )
 from .loaders import (
+    latest_geographic_release_id as latest_geographic_release_id,
+)
+from .loaders import (
     load_attribute_assertions as load_attribute_assertions,
 )
 from .loaders import (
@@ -86,12 +86,6 @@ from .loaders import (
     load_geography as load_geography,
 )
 from .loaders import (
-    load_roles as load_roles,
-)
-from .loaders import (
-    load_services as load_services,
-)
-from .loaders import (
     load_source_evidence as load_source_evidence,
 )
 from .quality import (
@@ -101,14 +95,41 @@ from .quality import (
     quality_for as quality_for,
 )
 from .search import (
-    decimal_to_float as decimal_to_float,
+    SearchPlan as SearchPlan,
 )
 from .search import (
-    dumps_with_default as dumps_with_default,
+    decimal_to_float as decimal_to_float,
 )
 from .search import (
     facility_search_condition as facility_search_condition,
 )
 from .search import (
+    facility_search_scores as facility_search_scores,
+)
+from .search import (
     utcnow as utcnow,
+)
+from .search_query import (
+    IntentFilter as IntentFilter,
+)
+from .search_query import (
+    ParsedQuery as ParsedQuery,
+)
+from .search_query import (
+    PlaceMatch as PlaceMatch,
+)
+from .search_query import (
+    parse_query as parse_query,
+)
+from .search_query import (
+    place_level_label as place_level_label,
+)
+from .search_terms import (
+    did_you_mean as did_you_mean,
+)
+from .search_terms import (
+    lookup_places as lookup_places,
+)
+from .search_terms import (
+    refresh_search_terms_mv as refresh_search_terms_mv,
 )

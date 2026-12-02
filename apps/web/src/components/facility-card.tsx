@@ -2,8 +2,31 @@ import Link from "next/link";
 import { ArrowUpRight, MapPin } from "lucide-react";
 
 import type { FacilitySummary } from "@/lib/api";
+
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Highlight matched terms after ranking; the API never rescans all candidates. */
+function Highlighted({ text, terms }: { text: string; terms: string[] }) {
+  const escaped = terms.filter((term) => term.length >= 3).map(escapeRegExp);
+  if (!escaped.length) return <>{text}</>;
+  const pattern = new RegExp(`(${escaped.join("|")})`, "gi");
+  return (
+    <>
+      {text.split(pattern).map((part, index) =>
+        escaped.some((term) => new RegExp(`^${term}$`, "i").test(part)) ? (
+          <mark key={index} className="bg-[#fcd116] px-0.5">
+            {part}
+          </mark>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
 import {
-  ACCESS_LABELS,
   formatDateTime,
   formatSourceRef,
   INCLUSION_CLASS_LABELS,
@@ -16,10 +39,12 @@ export function FacilityCard({
   facility,
   categoryLabel: suppliedCategoryLabel,
   subtypeLabel,
+  highlight = [],
 }: {
   facility: FacilitySummary;
   categoryLabel?: string;
   subtypeLabel?: string;
+  highlight?: string[];
 }) {
   const place =
     facility.geography.barangay_name ??
@@ -32,7 +57,6 @@ export function FacilityCard({
   const categoryLabel = suppliedCategoryLabel ?? titleCase(facility.facility_type);
   const inclusionLabel =
     INCLUSION_CLASS_LABELS[facility.inclusion_class] ?? titleCase(facility.inclusion_class);
-  const accessLabel = ACCESS_LABELS[facility.public_access_class];
   const registryRefs = (facility.source_refs ?? [])
     .map((ref) => ({ ref, label: formatSourceRef(ref) }))
     .filter((entry, index, all) => all.findIndex((item) => item.label === entry.label) === index);
@@ -52,7 +76,6 @@ export function FacilityCard({
               {inclusionLabel}
             </Badge>
             <Badge tone="muted">{titleCase(facility.ownership_type)}</Badge>
-            {accessLabel ? <Badge tone="outline">{accessLabel}</Badge> : null}
             {facility.is_synthetic ? <Badge tone="sun">Synthetic demo</Badge> : null}
           </div>
           {(facility.functions ?? []).length > 0 ? (
@@ -65,9 +88,20 @@ export function FacilityCard({
               href={`/facilities/${facility.slug ?? facility.id}`}
               className="no-underline hover:underline hover:decoration-2 hover:underline-offset-4"
             >
-              {facility.display_name}
+              <Highlighted text={facility.display_name} terms={highlight} />
             </Link>
           </h3>
+          {facility.parent ? (
+            <p className="mt-1 font-sans text-sm text-[#5a5a58]">
+              Part of{" "}
+              <Link
+                href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
+                className="font-medium text-[#0038a8] underline-offset-4 hover:underline"
+              >
+                {facility.parent.display_name}
+              </Link>
+            </p>
+          ) : null}
           <div className="mt-3 grid gap-2 font-sans text-sm text-[#5a5a58]">
             <p className="flex items-start gap-2">
               <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#0038a8]" />

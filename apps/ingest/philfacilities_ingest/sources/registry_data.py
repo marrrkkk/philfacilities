@@ -240,6 +240,22 @@ NATIONAL_MUSEUM_RIGHTS_BASIS = (
 NATIONAL_MUSEUM_ATTRIBUTION = (
     "National Museum of the Philippines — Regional, Area and Site Museums directory"
 )
+WIKIPEDIA_CAMPUS_URL = "https://en.wikipedia.org/wiki/"
+WIKIPEDIA_CAMPUS_TERMS_URL = "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use"
+WIKIPEDIA_CAMPUS_RIGHTS_BASIS = (
+    "Wikipedia text is available under the Creative Commons Attribution-ShareAlike 4.0 "
+    "License (CC BY-SA 4.0). PhilFacilities reads a reviewed seed list of Philippine "
+    "campus articles and publishes only factual page metadata — article title, page ID, "
+    "article URL, article-level coordinates and revision identity — with attribution to "
+    "Wikipedia contributors. Prose extracts remain in the private preserved artifact and "
+    "are not published. Wikipedia is community-edited, not an official registry; a page "
+    "does not establish ownership, current operation or public access, and its "
+    "coordinates are article-level map points rather than surveyed building locations. "
+    "This is a documented publication decision, not a legal opinion."
+)
+WIKIPEDIA_CAMPUS_ATTRIBUTION = (
+    "Wikipedia contributors — curated Philippine campus articles (CC BY-SA 4.0)"
+)
 PHLPOST_URL = "https://phlpost.gov.ph/post-office-locator/"
 PHLPOST_RIGHTS_BASIS = (
     "PHLPost is a government-owned and controlled corporation. Its public locator page "
@@ -580,6 +596,7 @@ class RealSource:
     coverage_note: str | None = None
     is_geography: bool = False
     note: str | None = None
+    description: str | None = None
     minimum_acceptance_rate: float = DEFAULT_MINIMUM_ACCEPTANCE_RATE
     minimum_acceptance_rows: int = DEFAULT_MINIMUM_ACCEPTANCE_ROWS
 
@@ -1216,6 +1233,34 @@ REAL_SOURCES: dict[str, RealSource] = {
         note=(
             "Directory cards link to official detail pages. Postal addresses are published "
             "where the detail page supplies them; the source supplies no coordinates."
+        ),
+    ),
+    "wikipedia-campus": RealSource(
+        key="wikipedia-campus",
+        agency_code="wikipedia",
+        agency_name="Wikipedia",
+        dataset_slug="wikipedia-philippine-campuses",
+        dataset_name="Wikipedia Philippine campus articles (curated)",
+        source_url=WIKIPEDIA_CAMPUS_URL,
+        access_method="public_api",
+        update_pattern="irregular",
+        rights=RIGHTS_APPROVED_ATTRIBUTION,
+        rights_basis=WIKIPEDIA_CAMPUS_RIGHTS_BASIS,
+        attribution_text=WIKIPEDIA_CAMPUS_ATTRIBUTION,
+        requested_publication_status=PUBLICATION_APPROVED,
+        terms_url=WIKIPEDIA_CAMPUS_TERMS_URL,
+        license_identifier="CC-BY-SA-4.0",
+        authority_level="community",
+        coverage_scope="DIRECTORY_SUBSET",
+        coverage_note=(
+            "Curated parent and degree-granting-unit articles for selected Philippine "
+            "universities. It is not a census of campuses, colleges or buildings."
+        ),
+        note=(
+            "The seed list is reviewed in code. Only article-level facts are published; "
+            "prose extracts stay in the preserved artifact. The parent is linked to an "
+            "existing CHED institution through an exact crosswalk, and crosswalked "
+            "children enrich existing facilities instead of creating duplicates."
         ),
     ),
     "phlpost": RealSource(
@@ -1969,6 +2014,227 @@ REAL_SOURCES: dict[str, RealSource] = {
 }
 
 
+# Public, concise descriptions for every registered source. Each line is a
+# summary of the registry's own coverage note, acquisition note, and rights
+# decision — not a claim of completeness or current operating status.
+SOURCE_DESCRIPTIONS: dict[str, str] = {
+    "psa-psgc": (
+        "Official PSA Philippine Standard Geographic Code workbook. The official file "
+        "blocks automated clients, so it has no public release in this catalogue."
+    ),
+    "bettergov-psgc": (
+        "Supplementary Q2 2024 PSGC mirror from BetterGov.PH's classification API. Codes "
+        "are preserved as strings; this is not the latest official PSA workbook."
+    ),
+    "bettergov-population": (
+        "Saved PSA 2024 Census population snapshots from BetterGov.PH's Data Explorer, "
+        "released one region at a time. Counts are persons or households, not facility "
+        "attributes."
+    ),
+    "philhealth": (
+        "PhilHealth accredited healthcare facility catalogues, acquired one provider-"
+        "category PDF at a time."
+    ),
+    "philhealth-offices": (
+        "PhilHealth's Directory of Offices: regional and branch offices, LHIOs, satellite "
+        "offices and service counters, with postal addresses but no coordinates or hours."
+    ),
+    "osm-health": (
+        "Crowd-sourced OpenStreetMap health features from the HOT Philippines extract. "
+        "Points are map geocodes and operating status is unknown."
+    ),
+    "osm-education": (
+        "Crowd-sourced OpenStreetMap education features from the HOT Philippines extract. "
+        "This is not an official DepEd list and operating status is unknown."
+    ),
+    "osm-points-of-interest": (
+        "Named public-service features from the HOT OpenStreetMap points-of-interest "
+        "extract, including civic, emergency, library and transport tags. Coverage is "
+        "crowd-sourced and completeness is unknown."
+    ),
+    "osm-pbf-facilities": (
+        "Filtered facility features from a Geofabrik Philippines OpenStreetMap snapshot. "
+        "A partial, crowd-sourced alternate where official registers are blocked."
+    ),
+    "osm-airports": (
+        "Named aerodromes, helipads and airport terminals from the HOT OpenStreetMap "
+        "extract. This is not an official aerodrome register."
+    ),
+    "osm-sea-ports": (
+        "Named ferry terminals and port or harbour features from the HOT OpenStreetMap "
+        "extract. This is not a port census."
+    ),
+    "osm-railways": (
+        "Named railway stations and halts from the HOT OpenStreetMap extract. This is not "
+        "an official rail inventory."
+    ),
+    "deped-ebeis": (
+        "DepEd EBEIS school masterlist result set for the National Capital Region. Only "
+        "institution-level fields are published; school-head names stay private."
+    ),
+    "deped-masterlist-2020": (
+        "DepEd Masterlist of Schools, SY 2020-2021: 60,924 rows used to fill missing "
+        "school classification fields. The preserved copy replaces the official URL, "
+        "which blocks automated clients."
+    ),
+    "deped-masterlist-2020-detail": (
+        "CC BY 4.0 CSV transcription of the SY 2020-2021 DepEd Masterlist with division, "
+        "district and offering detail clipped from the PDF; matched by exact school ID."
+    ),
+    "deped-machine-ready": (
+        "DepEd Machine-Ready Files. The official download flow is not automated and the "
+        "terms review was not completed."
+    ),
+    "deped-bukas-enrollment": (
+        "School-level SY 2024-2025 enrollment by grade, strand and sex for 60,129 DepEd "
+        "schools. Enrollment counts stay in the preserved raw release; registry presence "
+        "is not proof of current operation."
+    ),
+    "deped-shs-arcgis": (
+        "Points for 7,886 DepEd senior high schools from the CHED GIS layer. They enrich "
+        "existing EBEIS records by exact school ID, with no PSGC or building-level point."
+    ),
+    "deped-mapaaralan": (
+        "2019 OSMPH snapshot of DepEd MaPaaralan school points. It supplies missing points "
+        "to existing records by exact school ID and is not a current school inventory."
+    ),
+    "doh-nhfr": (
+        "DOH National Health Facility Registry export matched by exact DOH code. A "
+        "preserved public copy replaces the official site, which blocks automated "
+        "clients; registry presence is not proof of current operation."
+    ),
+    "ched-heida": (
+        "CHED HEIDA directory of recognized higher-education institutions by regional "
+        "office. Institutional fields only, with no coordinates, PSGC codes or "
+        "completeness claim."
+    ),
+    "tesda-tvi": (
+        "TESDA registered training institutions directory. No verified bulk export or "
+        "reuse terms are recorded."
+    ),
+    "nlp": (
+        "NLP directory of affiliated public libraries as of December 2025. Postal "
+        "addresses only, with no coordinates or PSGC codes; it is not a census of all "
+        "libraries."
+    ),
+    "national-museum": (
+        "Directory of National Museum regional, area and site museums outside Metro "
+        "Manila. It is not a list of all museums in the Philippines."
+    ),
+    "wikipedia-campus": (
+        "Curated Wikipedia articles for selected Philippine university campuses and "
+        "their degree-granting units. Article-level coordinates and exact parent "
+        "crosswalks are published; Wikipedia is community-edited and is not an official "
+        "registry or a surveyed building inventory."
+    ),
+    "phlpost": (
+        "PHLPost locator table of post offices and service counters. Completeness against "
+        "the agency's full office network has not been established."
+    ),
+    "bir": (
+        "BIR Revenue Administrative Order 006-2025 list of revenue regions and revenue "
+        "district offices. An office and jurisdiction list with no addresses or "
+        "coordinates."
+    ),
+    "dswd-crcf": (
+        "DSWD-operated Centers and Residential Care Facilities directory. The page "
+        "claims 77 centres but exposes 76 unique cards, with names, field offices and "
+        "postal addresses only."
+    ),
+    "quezon-city": (
+        "Quezon City health-centre and barangay directories: 68 barangay health centres "
+        "and 40 barangay halls with published addresses. Coverage is one city, not a "
+        "national inventory."
+    ),
+    "quezon-city-places": (
+        "Quezon City Places to Visit subset covering Kamuning Market and four parks or "
+        "open spaces. It is not a complete LGU or national visitor directory."
+    ),
+    "mandaluyong": (
+        "All 27 barangays in the Mandaluyong City directory with district, published code "
+        "and office address. No coordinates or operating-status claims are made."
+    ),
+    "cainta-health": (
+        "Cainta, Rizal health directory: 28 RHU and BHS records from the published pages. "
+        "Unlabelled entries stay private and no coordinates are inferred."
+    ),
+    "pasay-health": (
+        "Pasay City health programme list of 13 city health centres and one lying-in "
+        "clinic with printed postal addresses. No coordinates, hours or operating status "
+        "are published."
+    ),
+    "nmis-naris": (
+        "NMIS NARIS list of accredited meat establishments with LTO numbers and addresses. "
+        "Duplicate rows are grouped and no validity dates are published."
+    ),
+    "ppa": (
+        "PPA statistics list of ports under its Port Management Offices, other government "
+        "ports and private ports. It is not a census of every port, terminal or berth."
+    ),
+    "dti-negosyo": (
+        "DTI Negosyo Center finder records: 1,427 active centres across 17 regions with "
+        "addresses and region labels. No coordinates or completeness claim is made."
+    ),
+    "sss-branches": (
+        "SSS branch locator records across five region groups with branch names and "
+        "postal addresses. No coordinates, hours or current operating status are given."
+    ),
+    "pagasa-aws": (
+        "PAGASA automated weather and synoptic station identities from the live table. "
+        "Readings stay in the private artifact and are not presented as current weather."
+    ),
+    "nbi-offices": (
+        "NBI regional and district office directory with map-geocoded pins from the "
+        "official page. It is not every clearance centre or service point."
+    ),
+    "nha-doh-hf": (
+        "NHA GeoServer health-facility layer with 31,016 features. A partial alternate to "
+        "the blocked DOH NHFR, with no release date, completeness note or operating-status "
+        "field."
+    ),
+    "nha-housing-projects": (
+        "NHA GeoServer housing project locations (946 features). These are project sites, "
+        "not operating facilities, with no completion or occupancy status."
+    ),
+    "nha-landholdings": (
+        "NHA GeoServer landholdings (169 features). Property records, not facilities, "
+        "with recorded area and location text."
+    ),
+    "doe-power-luzon": (
+        "Existing grid-connected power plants in the Luzon grid as of 30 September 2026, "
+        "with capacities and operator evidence. No coordinates are supplied."
+    ),
+    "doe-power-visayas": (
+        "Existing grid-connected power plants in the Visayas grid as of 30 September "
+        "2026, with source capacities and operator evidence. No coordinates are supplied."
+    ),
+    "doe-power-mindanao": (
+        "Existing grid-connected power plants in the Mindanao grid as of 30 September "
+        "2026, with source capacities and operator evidence. No coordinates are supplied."
+    ),
+    "doe-power-offgrid": (
+        "Existing off-grid power plants in Luzon, Visayas and Mindanao as of 30 April "
+        "2026. It is not a complete electrification register and has no coordinates."
+    ),
+    "lrta-stations": (
+        "Line 1 and Line 2 station names derived from LRTA's official interval-distance "
+        "table in Metro Manila. No coordinates, addresses or operating status."
+    ),
+    "mrt3-stations": (
+        "The 13 MRT-3 station names published on the official EDSA station page. An older "
+        "page with no coordinates, addresses or operating status."
+    ),
+    "bucor-oppf": (
+        "BuCor OPPF page listing seven operating prison and penal facilities with "
+        "official detail links. It is not a national corrections register."
+    ),
+    "prc-offices": (
+        "PRC regional office locator with short addresses and map-geocoded pins. It is "
+        "not a complete inventory of satellite or service counters."
+    ),
+}
+
+
 def source_spec(source: RealSource, **overrides: Any) -> ReleaseSpec:
     """Build a release specification with the registry's rights metadata."""
 
@@ -1977,6 +2243,7 @@ def source_spec(source: RealSource, **overrides: Any) -> ReleaseSpec:
         "agency_name": source.agency_name,
         "dataset_slug": source.dataset_slug,
         "dataset_name": source.dataset_name,
+        "description": source.description or SOURCE_DESCRIPTIONS.get(source.key),
         "release_label": "",
         "filename": "",
         "content": b"",

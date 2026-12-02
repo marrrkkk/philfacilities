@@ -25,8 +25,6 @@ from ..contracts import (
     ParsedRelease,
     ParsedRow,
     ReleaseSpec,
-    RoleData,
-    ServiceData,
     ValidationIssue,
     ValidationResult,
 )
@@ -295,7 +293,6 @@ class DswdCrcfDirectoryAdapter:
                     ownership="government",
                     ownership_type="NATIONAL_GOVERNMENT",
                     operator_type="NATIONAL_GOVERNMENT",
-                    public_access_class="UNKNOWN",
                     access_conditions=(
                         "DSWD-operated centre/residential care facility. The directory "
                         "does not state walk-in access, admission rules or current "
@@ -312,34 +309,6 @@ class DswdCrcfDirectoryAdapter:
                             source_value="Center and Residential Care Facility (CRCF)",
                             evidence=evidence,
                         )
-                    ],
-                    services=[
-                        ServiceData(
-                            service_code="SOCIAL_WELFARE_SERVICES",
-                            service_name="Center-based and residential social welfare services",
-                            source_field="DSWD CRCF directory",
-                            details={"region": region, "field_office": field_office},
-                        )
-                    ],
-                    roles=[
-                        RoleData(
-                            role_type="OWNER",
-                            entity_name="Department of Social Welfare and Development",
-                            entity_type="NATIONAL_GOVERNMENT",
-                            evidence={"basis": "DSWD CRCF directory"},
-                        ),
-                        RoleData(
-                            role_type="OPERATOR",
-                            entity_name="Department of Social Welfare and Development",
-                            entity_type="NATIONAL_GOVERNMENT",
-                            evidence={"basis": "DSWD CRCF directory"},
-                        ),
-                        RoleData(
-                            role_type="MANAGER",
-                            entity_name=field_office or "DSWD Field Office",
-                            entity_type="NATIONAL_GOVERNMENT",
-                            evidence={"basis": "Field Office named in the directory card"},
-                        ),
                     ],
                 )
             )

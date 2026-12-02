@@ -20,7 +20,7 @@ INCLUDE_SECTIONS = frozenset({"sources", "assertions", "domain"})
 SECTION_FIELDS = {
     "sources": ("sources",),
     "assertions": ("assertions",),
-    "domain": ("school", "health", "utility", "accreditations", "licenses", "resources"),
+    "domain": ("school", "health", "utility", "accreditations", "licenses"),
 }
 EXTENDED_FIELDS = frozenset(field for fields in SECTION_FIELDS.values() for field in fields)
 

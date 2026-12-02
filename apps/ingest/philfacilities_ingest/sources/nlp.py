@@ -24,7 +24,6 @@ from typing import Any
 import pdfplumber
 
 from ..contracts import (
-    ContactData,
     FacilityCandidate,
     FunctionData,
     LocationData,
@@ -218,10 +217,6 @@ class NlpPublicLibraryPdfAdapter:
             address = clean_text(payload.get("ADDRESS"))
             address_parts = [part for part in (address, location, region) if part]
             affiliation = _affiliation_date(payload.get("DATE AFFILIATED") or "")
-            contacts = []
-            telephone = clean_text(payload.get("TELEPHONE NUMBER"))
-            if telephone and telephone != "-":
-                contacts.append(ContactData("phone", telephone, source_field="TELEPHONE NUMBER"))
             evidence = {
                 "source_columns": list(SOURCE_COLUMNS),
                 "philippine_public_library_id": library_id,
@@ -245,13 +240,11 @@ class NlpPublicLibraryPdfAdapter:
                     ownership="government",
                     ownership_type="GOVERNMENT_UNSPECIFIED",
                     operator_type="GOVERNMENT_UNSPECIFIED",
-                    public_access_class="PUBLIC_FREE",
                     record_status=STATUS_MAP.get(status, "unknown"),
                     location=LocationData(
                         address_text=", ".join(address_parts) or None,
                         precision="unknown",
                     ),
-                    contacts=contacts,
                     functions=[
                         FunctionData(
                             function_code="PUBLIC_LIBRARY",

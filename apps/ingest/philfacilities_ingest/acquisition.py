@@ -12,6 +12,7 @@ forged browser identity.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import re
@@ -20,6 +21,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from philfacilities_api.models import Dataset, SourceCheck
@@ -217,6 +219,134 @@ class HttpAcquirer:
             raise AcquisitionError(
                 f"{url} did not return valid JSON: {exc}", result=result
             ) from exc
+
+
+@dataclass(frozen=True)
+class FetchRequest:
+    """One conditional or ordinary request submitted to the async pool."""
+
+    url: str
+    headers: dict[str, str] | None = None
+    max_bytes: int | None = None
+
+
+class AsyncHttpAcquirer:
+    """Polite async HTTP pool for multi-file connectors.
+
+    Each hostname gets its own semaphore so parallel downloads never exceed a
+    publisher's per-host budget, while different hosts can be fetched at once.
+    Responses are streamed and hashed incrementally, so a large PDF is never
+    buffered twice. A `304 Not Modified` response short-circuits with empty
+    content and the caller can skip preservation entirely.
+
+    The client is identified with the same honest user agent as the sync path;
+    no browser impersonation, WAF bypass, or CAPTCHA handling is attempted.
+    """
+
+    def __init__(
+        self,
+        settings: IngestSettings | None = None,
+        *,
+        transport: httpx.AsyncBaseTransport | None = None,
+        timeout_seconds: float = 90.0,
+        retries: int = 3,
+        per_host: int = 2,
+        max_connections: int = 12,
+    ) -> None:
+        self.settings = settings or IngestSettings()
+        self.timeout_seconds = timeout_seconds
+        self.retries = retries
+        self.per_host = max(1, per_host)
+        self._client = httpx.AsyncClient(
+            follow_redirects=True,
+            timeout=timeout_seconds,
+            transport=transport,
+            limits=httpx.Limits(
+                max_connections=max_connections,
+                max_keepalive_connections=max_connections,
+            ),
+            headers={
+                "User-Agent": user_agent(self.settings),
+                "Accept": "*/*",
+                "Accept-Language": "en-PH,en;q=0.8",
+            },
+        )
+        self._semaphores: dict[str, asyncio.Semaphore] = {}
+
+    async def aclose(self) -> None:
+        await self._client.aclose()
+
+    async def __aenter__(self) -> AsyncHttpAcquirer:
+        return self
+
+    async def __aexit__(self, *_exc: object) -> None:
+        await self.aclose()
+
+    def _semaphore(self, url: str) -> asyncio.Semaphore:
+        host = urlsplit(url).hostname or ""
+        semaphore = self._semaphores.get(host)
+        if semaphore is None:
+            semaphore = asyncio.Semaphore(self.per_host)
+            self._semaphores[host] = semaphore
+        return semaphore
+
+    async def fetch(
+        self,
+        url: str,
+        *,
+        headers: dict[str, str] | None = None,
+        max_bytes: int | None = None,
+    ) -> FetchResult:
+        started = time.monotonic()
+        async with self._semaphore(url):
+            last_error: Exception | None = None
+            for attempt in range(1, self.retries + 1):
+                try:
+                    response = await self._client.request("GET", url, headers=headers)
+                except httpx.HTTPError as exc:
+                    last_error = exc
+                    if attempt < self.retries:
+                        await asyncio.sleep(min(2**attempt, 8))
+                        continue
+                    raise AcquisitionError(f"GET {url} failed: {exc}") from exc
+
+                digest = hashlib.sha256()
+                chunks: list[bytes] = []
+                total = 0
+                async for chunk in response.aiter_bytes():
+                    total += len(chunk)
+                    if max_bytes is not None and total > max_bytes:
+                        raise AcquisitionError(
+                            f"GET {url} returned more than {max_bytes} bytes. No data was accepted."
+                        )
+                    digest.update(chunk)
+                    chunks.append(chunk)
+                result = FetchResult(
+                    url=url,
+                    final_url=str(response.url),
+                    status_code=response.status_code,
+                    content=b"".join(chunks),
+                    headers={key.lower(): value for key, value in response.headers.items()},
+                    sha256=digest.hexdigest() if chunks else "",
+                    elapsed_ms=int((time.monotonic() - started) * 1000),
+                    not_modified=response.status_code == 304,
+                    retry_after_seconds=_retry_after(response.headers.get("retry-after")),
+                )
+                if response.status_code in RETRYABLE_STATUS and attempt < self.retries:
+                    await asyncio.sleep(min(result.retry_after_seconds or (2**attempt), 30))
+                    continue
+                return result
+        raise AcquisitionError(f"GET {url} failed after {self.retries} attempts: {last_error}")
+
+    async def fetch_many(self, requests: list[FetchRequest]) -> list[FetchResult]:
+        """Fetch independent URLs concurrently under per-host limits."""
+
+        return await asyncio.gather(
+            *(
+                self.fetch(item.url, headers=item.headers, max_bytes=item.max_bytes)
+                for item in requests
+            )
+        )
 
 
 def _retry_after(value: str | None) -> float | None:

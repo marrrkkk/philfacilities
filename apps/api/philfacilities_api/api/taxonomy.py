@@ -5,12 +5,8 @@ from fastapi import APIRouter, Request
 from ..middleware import conditional_json
 from ..schemas import TaxonomyCategoryOut, TaxonomyResponse, TaxonomyTermOut
 from ..taxonomy import (
-    ACCESS_CLASS_LABELS,
-    ACCESS_CLASSES,
     CATEGORY_LABELS,
     CATEGORY_SUBTYPES,
-    CONTACT_TYPE_LABELS,
-    CONTACT_TYPES,
     FACILITY_CATEGORIES,
     FACILITY_KIND_LABELS,
     FACILITY_KINDS,
@@ -58,8 +54,6 @@ def get_taxonomy(request: Request):
         inclusion_classes=_terms(INCLUSION_CLASSES, INCLUSION_CLASS_LABELS),
         ownership_types=_terms(OWNERSHIP_TYPES, OWNERSHIP_TYPE_LABELS),
         operator_types=_terms(OPERATOR_TYPES, OWNERSHIP_TYPE_LABELS),
-        access_classes=_terms(ACCESS_CLASSES, ACCESS_CLASS_LABELS),
         record_statuses=_terms(RECORD_STATUSES, RECORD_STATUS_LABELS),
-        contact_types=_terms(CONTACT_TYPES, CONTACT_TYPE_LABELS),
     )
     return conditional_json(request, payload.model_dump(mode="json"), max_age=86400)

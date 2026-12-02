@@ -95,7 +95,6 @@ def test_normalize_keeps_blank_utility_values_null() -> None:
     )[0]
 
     assert candidate.utility is not None
-    assert candidate.utility.contract_type is None
     assert candidate.utility.dependable_mw is None
     assert candidate.utility.number_of_units is None
     assert candidate.utility.date_commissioned is None

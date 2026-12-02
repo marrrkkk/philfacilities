@@ -62,7 +62,6 @@ from .reporting import (
 from .skip_reasons import SKIP_REASON_SET, SkipDecision, next_retry, skip_for_source
 from .source_inventory import write_source_inventory
 from .source_report import (
-    REGION_SHORT,
     REGIONS,
     attach_published_release_evidence,
     build_acquisition_queue,
@@ -134,13 +133,6 @@ def _region_name(psgc: str | None) -> str | None:
     if code is None:
         return None
     return dict(REGIONS).get(code, code)
-
-
-def _region_short(psgc: str | None) -> str | None:
-    code = _region_code(psgc)
-    if code is None:
-        return None
-    return REGION_SHORT.get(code, code)
 
 
 def _latest_checks(session: Session) -> dict[Any, SourceCheck]:

@@ -26,10 +26,6 @@ const SOURCE_ATTRIBUTION =
   process.env.PHILFACILITIES_E2E_SOURCE_ATTRIBUTION ??
   "© OpenStreetMap contributors, via HOT and BetterGov.PH";
 const SOURCE_RECORD_KEY = process.env.PHILFACILITIES_E2E_SOURCE_RECORD_KEY ?? "way/313366485";
-const MAP_QUERY =
-  process.env.PHILFACILITIES_E2E_MAP_QUERY ?? "Bantug na Munti Primary School";
-const MAP_RESULT_NAME =
-  process.env.PHILFACILITIES_E2E_MAP_RESULT_NAME ?? "Bantug na Munti Primary School";
 const CONTACT_SLUG = process.env.PHILFACILITIES_E2E_CONTACT_SLUG ?? "";
 const CONTACT_NAME = process.env.PHILFACILITIES_E2E_CONTACT_NAME ?? "";
 const CONTACT_VALUE = process.env.PHILFACILITIES_E2E_CONTACT_VALUE ?? "";
@@ -41,11 +37,21 @@ const API_ORIGIN = new URL(
 const BASE_PATH = "/facilities";
 const route = (path: string) => `${BASE_PATH}${path}`;
 
+// A valid 1x1 PNG keeps satellite-mode tests deterministic without reaching
+// the public imagery service.
+const TILE_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+  "base64",
+);
+
 function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-async function expectDirectoryHeading(page: Page, name: string | RegExp = /matching records/i) {
+async function expectDirectoryHeading(
+  page: Page,
+  name: string | RegExp = /Recently updated|Showing [\d,–]+ of [\d,]+ facilities/i,
+) {
   // Local E2E runs against the full ingested database, where the unfiltered
   // directory can take 20s to render. CI uses the synthetic demo.
   await expect(page.getByRole("heading", { name })).toBeVisible({ timeout: 30_000 });
@@ -53,7 +59,7 @@ async function expectDirectoryHeading(page: Page, name: string | RegExp = /match
 
 async function expectSearchQuery(page: Page, expected: string) {
   await expect
-    .poll(() => new URL(page.url()).searchParams.get("q"), { timeout: 10_000 })
+    .poll(() => new URL(page.url()).searchParams.get("q"), { timeout: 30_000 })
     .toBe(expected);
 }
 
@@ -111,23 +117,23 @@ test.describe("directory", () => {
     // Wait for the streamed results region before typing; hydration of that
     // boundary can replace the input and discard keystrokes typed too early.
     await expectDirectoryHeading(page);
-    await page.locator("#filter-q").focus();
+    await page.locator("#site-search").focus();
     await page.keyboard.type(SCHOOL_SEARCH);
     await page.keyboard.press("Enter");
 
     await expectSearchQuery(page, SCHOOL_SEARCH);
-    await expectDirectoryHeading(page, "1 matching records");
+    await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
   });
 
   test("search narrows results and preserves the query in the URL", async ({ page }) => {
     await gotoHydrated(page, "/directory");
     await expectDirectoryHeading(page);
 
-    await page.locator("#filter-q").fill(SCHOOL_SEARCH);
-    await page.getByRole("button", { name: "Apply filters" }).click();
+    await page.locator("#site-search").fill(SCHOOL_SEARCH);
+    await page.getByRole("button", { name: "Search" }).click();
 
     await expectSearchQuery(page, SCHOOL_SEARCH);
-    await expectDirectoryHeading(page, "1 matching records");
+    await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
     await expect(
       page.getByRole("link", { name: SCHOOL_NAME, exact: true }),
     ).toBeVisible();
@@ -137,24 +143,129 @@ test.describe("directory", () => {
     await expect(page.locator("article").first()).toContainText(SOURCE_RECORD_KEY);
   });
 
-  test("typing debounces and updates results without reloading the page", async ({ page }) => {
+  test("search runs on submit without reloading the page", async ({ page }) => {
     await gotoHydrated(page, "/directory");
     await expectDirectoryHeading(page);
     await page.evaluate(() => {
       (window as Window & { __directoryNoReload?: boolean }).__directoryNoReload = true;
     });
 
-    await page.locator("#filter-q").fill(SCHOOL_SEARCH);
+    await page.locator("#site-search").fill(SCHOOL_SEARCH);
+    // Typing alone must not run a search, change the URL, or hide the stats.
+    expect(new URL(page.url()).searchParams.has("q")).toBe(false);
+    await expect(page.getByText("Published facilities", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Search" }).click();
+    await expect(page.getByText("Published facilities", { exact: true })).toHaveCount(0);
 
     await expectSearchQuery(page, SCHOOL_SEARCH);
-    await expectDirectoryHeading(page, "1 matching records");
+    await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
     await expect(page.getByRole("link", { name: SCHOOL_NAME, exact: true })).toBeVisible();
-    // A full page load would clear the marker; the debounced search must keep it.
+    // A full page load would clear the marker; the in-place search must keep it.
     expect(
       await page.evaluate(
         () => (window as Window & { __directoryNoReload?: boolean }).__directoryNoReload,
       ),
     ).toBe(true);
+  });
+
+  test("search shows a spinner and skeletons without reloading the page", async ({ page }) => {
+    await gotoHydrated(page, "/directory");
+    await expectDirectoryHeading(page);
+    // Delay only the browser-side search request so the in-flight state is observable.
+    await page.route("**/v1/facilities?**", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await page.evaluate(() => {
+      (window as Window & { __directoryNoReload?: boolean }).__directoryNoReload = true;
+    });
+
+    await page.locator("#site-search").fill("Mulanay");
+    await page.getByRole("button", { name: "Search" }).click();
+
+    await expect(page.getByRole("button", { name: "Searching…" })).toBeVisible();
+    await expect(page.getByRole("status", { name: "Loading results" })).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => (window as Window & { __directoryNoReload?: boolean }).__directoryNoReload,
+      ),
+    ).toBe(true);
+
+    await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
+    await expect(page.getByRole("status", { name: "Loading results" })).toHaveCount(0);
+    await expect(page.getByRole("status", { name: "Loading page" })).toHaveCount(0);
+  });
+
+  test("pagination keeps the sort that produced the cursor", async ({ page }) => {
+    await gotoHydrated(page, "/directory");
+    await page.locator("#site-search").fill("Mulanay");
+    await page.getByRole("button", { name: "Search" }).click();
+    await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
+
+    const link = page.getByRole("link", { name: /Load next page/i });
+    await expect(link).toBeVisible();
+    const href = await link.getAttribute("href");
+    const params = new URL(href ?? "/", "http://localhost").searchParams;
+    expect(params.get("sort")).toBe("relevance");
+    expect(params.get("cursor")).toBeTruthy();
+
+    await link.click();
+    await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
+    await expect(page.getByText("The directory could not be loaded")).toHaveCount(0);
+  });
+
+  test("applying filters keeps the search, shows loading, and survives a refresh", async ({
+    page,
+  }) => {
+    await gotoHydrated(page, "/directory");
+    await page.locator("#site-search").fill("Mulanay");
+    await page.getByRole("button", { name: "Search" }).click();
+    await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
+
+    const filters = page.getByRole("region", { name: "Search and filter facilities" });
+    await filters.locator("#filter-type").selectOption("school");
+    await page.route("**/v1/facilities?**", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      await route.continue();
+    });
+    await filters.getByRole("button", { name: "Apply filters" }).click();
+
+    await expect(page.getByRole("status", { name: "Loading results" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Searching…" })).toBeVisible();
+    await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get("type"))
+      .toBe("school");
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get("q"))
+      .toBe("Mulanay");
+
+    await page.reload();
+    await expect(page.locator("#site-search")).toHaveValue("Mulanay");
+    await expect(page.locator("#filter-type")).toHaveValue("school");
+    await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
+    await expect(page.getByText("Published facilities", { exact: true })).toHaveCount(0);
+  });
+
+  test("a stale cursor falls back to the first page instead of failing", async ({
+    page,
+    request,
+  }) => {
+    const response = await request.get(
+      `${API_ORIGIN}/v1/facilities?sort=relevance&q=Mulanay&limit=20`,
+    );
+    expect(response.ok()).toBeTruthy();
+    const body = (await response.json()) as { next_cursor?: string | null };
+    expect(body.next_cursor).toBeTruthy();
+
+    await page.goto(
+      route(
+        `/directory?sort=updated&q=Mulanay&cursor=${encodeURIComponent(body.next_cursor ?? "")}`,
+      ),
+    );
+    await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
+    await expect(page.getByText("That page link was out of date")).toBeVisible();
+    await expect(page.getByText("The directory could not be loaded")).toHaveCount(0);
   });
 
   test("missing coordinates stay labelled as unknown", async ({ page }) => {
@@ -169,14 +280,109 @@ test.describe("directory", () => {
       `/directory?type=school&province_code=${PROVINCE_CODE}&source=${SOURCE_AGENCY}`,
     );
     const search = page.getByRole("search");
-    await search.getByRole("searchbox").fill(SCHOOL_SEARCH);
+    await search.locator("#site-search").fill(SCHOOL_SEARCH);
     await search.getByRole("button", { name: "Search" }).click();
 
     await expectSearchQuery(page, SCHOOL_SEARCH);
     await expect(page).toHaveURL(/type=school/);
     await expect(page).toHaveURL(new RegExp(`province_code=${PROVINCE_CODE}`));
     await expect(page).toHaveURL(new RegExp(`source=${SOURCE_AGENCY}`));
-    await expectDirectoryHeading(page, "1 matching records");
+    await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
+  });
+
+  test("typo search still finds the intended facility", async ({ page }) => {
+    test.skip(
+      !SCHOOL_SEARCH.startsWith("Synthetic"),
+      "typo assertions use the deterministic synthetic demo dataset",
+    );
+    await gotoHydrated(page, "/directory");
+    await expectDirectoryHeading(page);
+    await page.locator("#site-search").fill("Syntheic Demo School 01");
+    await page.getByRole("button", { name: "Search" }).click();
+
+    await expectSearchQuery(page, "Syntheic Demo School 01");
+    await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
+    await expect(
+      page.getByRole("link", { name: "Synthetic Demo School 01", exact: true }),
+    ).toBeVisible();
+  });
+
+  test("typeahead suggestions are reachable and selectable", async ({ page }) => {
+    test.skip(
+      !SCHOOL_SEARCH.startsWith("Synthetic"),
+      "typeahead assertions use the deterministic synthetic demo dataset",
+    );
+    await gotoHydrated(page, "/directory");
+    await expectDirectoryHeading(page);
+    await page.locator("#site-search").fill("syn dem");
+
+    const listbox = page.getByRole("listbox");
+    await expect(listbox).toBeVisible();
+    await listbox.getByRole("option").first().getByRole("button").click();
+    await expectSearchQuery(page, "Synthetic Demo School 01");
+  });
+
+  test("typeahead supports arrow keys, Enter and Escape", async ({ page }) => {
+    test.skip(
+      !SCHOOL_SEARCH.startsWith("Synthetic"),
+      "typeahead assertions use the deterministic synthetic demo dataset",
+    );
+    await gotoHydrated(page, "/directory");
+    await expectDirectoryHeading(page);
+    const input = page.locator("#site-search");
+    await input.fill("syn dem");
+
+    const listbox = page.getByRole("listbox");
+    await expect(listbox).toBeVisible();
+    await input.press("ArrowDown");
+    await expect(input).toHaveAttribute("aria-activedescendant", "site-search-option-0");
+    await input.press("ArrowDown");
+    await expect(input).toHaveAttribute("aria-activedescendant", "site-search-option-1");
+
+    await input.press("Escape");
+    await expect(listbox).toBeHidden();
+    await expect(input).toBeFocused();
+
+    // Refilling the same value emits no input event, so clear it first.
+    await input.fill("");
+    await input.fill("syn dem");
+    await expect(listbox).toBeVisible();
+    await input.press("ArrowDown");
+    await input.press("Enter");
+    await expectSearchQuery(page, "Synthetic Demo School 01");
+    await expect(input).toBeFocused();
+  });
+
+  test("did-you-mean banner offers a correction", async ({ page }) => {
+    test.skip(
+      !SCHOOL_SEARCH.startsWith("Synthetic"),
+      "suggestion assertions use the deterministic synthetic demo dataset",
+    );
+    await gotoHydrated(page, "/directory");
+    await expectDirectoryHeading(page);
+    await page.locator("#site-search").fill("Synthetc Dem Scool 99");
+    await page.getByRole("button", { name: "Search" }).click();
+
+    await expect(page.getByRole("button", { name: /synthetic/i }).first()).toBeVisible();
+    await page.getByRole("button", { name: /synthetic/i }).first().click();
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get("q"), { timeout: 30_000 })
+      .not.toBe("Synthetc Dem Scool 99");
+  });
+
+  test("detected intent appears as a removable chip", async ({ page }) => {
+    test.skip(
+      !SCHOOL_SEARCH.startsWith("Synthetic"),
+      "intent assertions use the deterministic synthetic demo dataset",
+    );
+    await gotoHydrated(page, "/directory?q=hospital%20in%20Synthetic%20City%20A1-1&sort=relevance");
+    await expectDirectoryHeading(page);
+    const chip = page.getByRole("button", { name: /Remove filter/ });
+    await expect(chip.first()).toBeVisible();
+    await chip.first().click();
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get("ignore_intent"), { timeout: 10_000 })
+      .toContain("type");
   });
 
   test("loads filter vocabularies from the API taxonomy", async ({ page, request }) => {
@@ -226,6 +432,51 @@ test.describe("directory", () => {
         .getByText(`Subtype: ${subtype?.label ?? ""}`, { exact: true }),
     ).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`subtype=${subtype?.code}`));
+  });
+
+  test("landing state shows measured coverage and recently updated records", async ({ page }) => {
+    await gotoHydrated(page, "/directory");
+    await expect(
+      page.getByRole("heading", { name: /Public facility data you can search/i, level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Recently updated", level: 2 }),
+    ).toBeVisible();
+    await expect(page.getByText("Published facilities", { exact: true })).toBeVisible();
+    await expect(page.getByText("Source datasets", { exact: true })).toBeVisible();
+    await expect(page.locator("article").first()).toBeVisible();
+  });
+
+  test("submitted search hides coverage figures but keeps the filters in view", async ({
+    page,
+  }) => {
+    await gotoHydrated(page, "/directory");
+    await expect(page.getByText("Published facilities", { exact: true })).toBeVisible();
+
+    await page.locator("#site-search").fill(SCHOOL_SEARCH);
+    await page.getByRole("button", { name: "Search" }).click();
+
+    await expectDirectoryHeading(page, /Showing/);
+    await expect(page.getByRole("heading", { name: "Browse facilities", level: 1 })).toBeVisible();
+    await expect(page.getByText("Published facilities", { exact: true })).toHaveCount(0);
+    const filters = page.getByRole("region", { name: "Search and filter facilities" });
+    await expect(filters).toBeVisible();
+    await expect(filters.locator("summary")).toContainText("More filters");
+  });
+
+  test("advanced filters stay available behind a compact disclosure", async ({ page }) => {
+    await gotoHydrated(page, "/directory");
+    const filters = page.getByRole("region", { name: "Search and filter facilities" });
+
+    await expect(filters.locator("summary")).toContainText("More filters");
+    await expect(filters.locator("#filter-subtype")).toBeHidden();
+    await filters.locator("summary").click();
+    await expect(filters.locator("#filter-subtype")).toBeVisible();
+
+    await filters.locator("#filter-ownership").selectOption("government");
+    await filters.getByRole("button", { name: "Apply filters" }).click();
+    await expect(page).toHaveURL(/ownership=government/);
+    await expect(filters.locator("summary")).toContainText("1 active");
   });
 });
 
@@ -289,9 +540,7 @@ test.describe("facility profile", () => {
 });
 
 test.describe("map", () => {
-  test("loads the MapLibre worker and always provides an equivalent text result list", async ({
-    page,
-  }, testInfo) => {
+  test("opens in 3D and switches to the 2D plan and satellite imagery", async ({ page }) => {
     const cspViolations: string[] = [];
     page.on("console", (message) => {
       if (
@@ -301,93 +550,50 @@ test.describe("map", () => {
         cspViolations.push(message.text());
       }
     });
-    const workerResponse = page.waitForResponse(
+    await page.route("**/server.arcgisonline.com/**", (route) =>
+      route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
+    );
+    const tileResponse = page.waitForResponse(
       (response) =>
-        response.url().includes("/vendor/maplibre-gl/") && response.status() === 200,
+        response.url().includes("server.arcgisonline.com") && response.status() === 200,
     );
 
-    await page.goto(route(`/map?q=${encodeURIComponent(MAP_QUERY)}`));
-    await workerResponse;
-    await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
-    await expect(
-      page.locator(".maplibregl-ctrl-attrib").getByRole("link", { name: "OpenStreetMap" }),
-    ).toBeVisible();
+    await page.goto(route("/map"));
+    const modes = page.getByRole("group", { name: "Map mode" }).first();
+    await expect(modes.getByRole("button", { name: "3D map" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.locator("canvas").first()).toBeVisible({ timeout: 20_000 });
 
-    if (testInfo.project.name === "mobile-chromium") {
-      await page.getByRole("button", { name: /^List \(/ }).click();
-    }
+    await modes.getByRole("button", { name: "2D map" }).click();
+    await expect(page).toHaveURL(/view=2d/);
+    await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(18);
 
-    const results = page.getByRole("complementary", { name: "Map results list" });
-    await expect(results).toBeVisible();
-    await expect(results.getByRole("heading", { name: "Map results" })).toBeVisible();
-    await expect(
-      results.getByRole("button", { name: new RegExp(escapeRegExp(MAP_RESULT_NAME)) }).first(),
-    ).toBeVisible({
-      timeout: 20_000,
-    });
-    await expect(results.getByText(/The same records are listed here/)).toBeVisible();
+    await modes.getByRole("button", { name: "Satellite map" }).click();
+    await expect(page).toHaveURL(/view=satellite/);
+    await expect(page.locator("[data-satellite-map] canvas")).toBeVisible();
+    await tileResponse;
+    await expect(page.getByText(/Imagery © Esri/).first()).toBeVisible();
     expect(cspViolations).toEqual([]);
   });
 
-  test("keeps the text result list when basemap tiles fail", async ({ page }, testInfo) => {
-    await page.route("**/tile.openstreetmap.org/**", (route) => route.abort());
+  test("keeps the atlas area selector when satellite imagery fails", async ({ page }) => {
+    await page.route("**/server.arcgisonline.com/**", (route) => route.abort());
 
-    await page.goto(route(`/map?q=${encodeURIComponent(MAP_QUERY)}`));
-    await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
-    await expect(
-      page.getByRole("alert").filter({ hasText: /basemap could not load/i }).first(),
-    ).toBeVisible({
+    await page.goto(route("/map?view=satellite"));
+    await expect(page.locator("[data-satellite-map] canvas")).toBeVisible();
+    await expect(page.getByText(/Satellite imagery could not load/)).toBeVisible({
       timeout: 20_000,
     });
-
-    if (testInfo.project.name === "mobile-chromium") {
-      await page.getByRole("button", { name: /^List \(/ }).click();
-    }
-
-    const results = page.getByRole("complementary", { name: "Map results list" });
-    await expect(results).toBeVisible();
-    await expect(
-      results.getByRole("button", { name: new RegExp(escapeRegExp(MAP_RESULT_NAME)) }).first(),
-    ).toBeVisible({
-      timeout: 20_000,
-    });
+    await expect(page.locator("aside h1")).toHaveText("Republic of the Philippines");
+    await expect(page.getByRole("heading", { name: /Regions/ }).first()).toBeVisible();
   });
 
-  test("keeps taxonomy, geography, source, and time filters in the URL", async ({ page }) => {
-    await gotoHydrated(page, `/map?type=school&source=${SOURCE_AGENCY}`);
-    await expect(page.locator("#map-type")).toHaveValue("school");
-    await expect(page.locator("#map-source")).toHaveValue(SOURCE_AGENCY);
-
-    await page
-      .locator("summary")
-      .filter({ hasText: "Location, source, and time filters" })
-      .click();
-    // The map fetches its viewport from /v1/facilities/map; /within is the
-    // full-summary bounds endpoint and is not used by the map component.
-    const requestWithProvince = page.waitForRequest((request) => {
-      if (!request.url().includes("/v1/facilities/map")) return false;
-      return (
-        new URL(request.url()).searchParams.get("province_code") === FILTER_PROVINCE_CODE
-      );
-    });
-    await page.locator("#map-province").selectOption(FILTER_PROVINCE_CODE);
-    await requestWithProvince;
-    await expect
-      .poll(() => new URL(page.url()).searchParams.get("province_code"))
-      .toBe(FILTER_PROVINCE_CODE);
-
-    await page.locator("#map-updated-since").fill("2020-01-01");
-    await expect
-      .poll(() => new URL(page.url()).searchParams.get("updated_since"))
-      .toBe("2020-01-01");
-
-    await page.getByRole("button", { name: "Reset filters" }).click();
-    await expect(page).toHaveURL(/\/map$/);
-  });
-
-  test("carries directory filters into the map instead of undefined values", async ({
-    page,
-  }, testInfo) => {
+  test("carries directory filters into the map as removable chips", async ({ page }) => {
+    await page.route("**/server.arcgisonline.com/**", (route) =>
+      route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
+    );
     await page.goto(
       route(
         `/directory?type=school&location_precision=${LOCATION_PRECISION}&province_code=${FILTER_PROVINCE_CODE}&updated_since=2026-11-01&q=${encodeURIComponent(FILTER_SCHOOL_SEARCH)}`,
@@ -403,25 +609,38 @@ test.describe("map", () => {
     expect(params.get("province_code")).toBe(FILTER_PROVINCE_CODE);
     expect(params.get("updated_since")).toBe("2026-11-01");
     expect(params.get("q")).toBe(FILTER_SCHOOL_SEARCH);
+    expect(params.get("view")).toBe("satellite");
     expect([...params.values()]).not.toContain("undefined");
 
     await mapLink.click();
+    await expect(page).toHaveURL(/view=satellite/);
     await expect(page).toHaveURL(/type=school/);
     await expect(page).toHaveURL(new RegExp(`location_precision=${LOCATION_PRECISION}`));
     await expect(page).toHaveURL(new RegExp(`province_code=${FILTER_PROVINCE_CODE}`));
     await expect(page).toHaveURL(/updated_since=2026-11-01/);
 
-    if (testInfo.project.name === "mobile-chromium") {
-      await page.getByRole("button", { name: /^List \(/ }).click();
-    }
-
-    const results = page.getByRole("complementary", { name: "Map results list" });
+    await expect(page.getByText("Directory filters")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Clear", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Recent facilities" })).toBeVisible();
     await expect(
-      results.getByRole("button", { name: new RegExp(escapeRegExp(FILTER_SCHOOL_NAME)) }).first(),
-    ).toBeVisible({
-      timeout: 20_000,
-    });
-    await expect(results.getByRole("button", { name: /Health/ })).toHaveCount(0);
+      page.getByRole("link", { name: new RegExp(escapeRegExp(FILTER_SCHOOL_NAME)) }).first(),
+    ).toBeVisible({ timeout: 20_000 });
+  });
+
+  test("redirects the retired atlas route and preserves its drill state", async ({ page }) => {
+    await page.route("**/server.arcgisonline.com/**", (route) =>
+      route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
+    );
+
+    await page.goto(route("/explore?r=100000000&view=satellite"));
+    await expect(page).toHaveURL(/\/map\?.*r=100000000/);
+    await expect(
+      page
+        .getByRole("group", { name: "Map mode" })
+        .first()
+        .getByRole("button", { name: "Satellite map" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-satellite-map] canvas")).toBeVisible();
   });
 });
 
@@ -454,6 +673,39 @@ test.describe("data dictionary", () => {
     await expect(
       page.locator("#main-content").getByRole("link", { name: "Dataset catalogue" }),
     ).toBeVisible();
+  });
+});
+
+test.describe("methodology", () => {
+  test("reaches the page from the header on desktop and mobile", async ({ page }) => {
+    await page.goto(route("/"));
+    const desktopNav = page.getByRole("navigation", { name: "Main navigation" });
+    if (await desktopNav.isVisible()) {
+      await desktopNav.getByRole("link", { name: "Methodology" }).click();
+    } else {
+      await page.getByRole("button", { name: "Menu" }).click();
+      await page
+        .getByRole("navigation", { name: "Mobile navigation" })
+        .getByRole("link", { name: "Methodology" })
+        .click();
+    }
+    await expect(page).toHaveURL(/\/facilities\/methodology/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  });
+
+  test("jumps to a section and keeps the wide table focusable", async ({ page }) => {
+    await page.goto(route("/methodology"));
+    await page
+      .getByRole("navigation", { name: "On this page" })
+      .getByRole("link", { name: /Code map/ })
+      .click();
+    await expect(page).toHaveURL(/#techniques$/);
+
+    const table = page.getByRole("region", {
+      name: "Technique index with implementation modules",
+    });
+    await table.focus();
+    await expect(table).toBeFocused();
   });
 });
 
@@ -539,8 +791,8 @@ test.describe("keyboard access", () => {
 
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/directory$/);
-    await expect(page.getByRole("heading", { name: /matching records/i })).toBeVisible({
-      timeout: 15_000,
+    await expect(page.getByRole("heading", { name: /Recently updated/i })).toBeVisible({
+      timeout: 30_000,
     });
   });
 });
@@ -658,6 +910,10 @@ test.describe("security headers", () => {
     expect(policy).toContain("worker-src 'self' blob:");
     const apiOrigin = new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8010").origin;
     expect(policy).toContain(`connect-src 'self' ${apiOrigin}`);
+    const satelliteOrigin = new URL(
+      process.env.NEXT_PUBLIC_SATELLITE_TILE_URL ?? "https://server.arcgisonline.com",
+    ).origin;
+    expect(policy).toContain(satelliteOrigin);
 
     const nonce = /script-src 'self' 'nonce-([^']+)'/.exec(policy ?? "")?.[1];
     expect(nonce).toBeTruthy();
@@ -704,6 +960,7 @@ test.describe("security headers", () => {
       "/data",
       "/data/dictionary",
       "/api",
+      "/mcp",
       "/sources",
       "/status",
       "/about",
@@ -713,6 +970,21 @@ test.describe("security headers", () => {
     }
 
     expect(violations).toEqual([]);
+  });
+});
+
+test.describe("same-origin API proxy", () => {
+  test("serves API responses through the web origin", async ({ request }) => {
+    const response = await request.get("/facilities/api/v1/statistics");
+    expect(response.ok()).toBeTruthy();
+    const body = (await response.json()) as { facilities_total: number };
+    expect(body.facilities_total).toBeGreaterThan(0);
+  });
+
+  test("redirects the bare origin to the app base path", async ({ request }) => {
+    const response = await request.get("/", { maxRedirects: 0 });
+    expect(response.status()).toBe(307);
+    expect(response.headers().location).toBe("/facilities");
   });
 });
 
@@ -728,6 +1000,7 @@ test.describe("responsive layout", () => {
       "/data",
       "/data/dictionary",
       "/api",
+      "/mcp",
       "/status",
     ].map(route)) {
       await page.goto(path, { waitUntil: "load" });
@@ -750,10 +1023,13 @@ test.describe("accessibility", () => {
   for (const path of [
     "/",
     "/directory",
+    "/map",
     `/facilities/${SCHOOL_SLUG}`,
     "/data",
     "/data/dictionary",
+    "/methodology",
     "/api",
+    "/mcp",
     "/status",
   ].map(route)) {
     test(`axe finds no serious or critical violations on ${path}`, async ({ page }) => {

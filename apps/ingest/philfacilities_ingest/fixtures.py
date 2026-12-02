@@ -167,9 +167,6 @@ def psgc_workbook(rename_first_barangay: str | None = None) -> bytes:
         "geographic_level",
         "parent_psgc_code",
         "correspondence_code",
-        "old_name",
-        "city_class",
-        "income_classification",
         "urban_rural",
         "island_region",
     ]
@@ -184,10 +181,8 @@ def psgc_workbook(rename_first_barangay: str | None = None) -> bytes:
         rows: list[list[object]] = [header]
         for unit in units:
             name = unit.name
-            old_name = ""
             if rename_first_barangay and unit.code == BARANGAYS[0].code:
                 name = rename_first_barangay
-                old_name = unit.name
             rows.append(
                 [
                     unit.code,
@@ -195,9 +190,6 @@ def psgc_workbook(rename_first_barangay: str | None = None) -> bytes:
                     unit.level,
                     unit.parent or "",
                     "",
-                    old_name,
-                    "Demo class" if unit.level == "municipality" else "",
-                    "Demo income class" if unit.level in {"province", "municipality"} else "",
                     unit.urban_rural or "",
                     unit.island_region or "",
                 ]

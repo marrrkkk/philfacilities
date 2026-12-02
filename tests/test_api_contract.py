@@ -13,6 +13,7 @@ REQUIRED_PATHS = {
     "/healthz",
     "/v1",
     "/v1/facilities",
+    "/v1/search/suggest",
     "/v1/facilities/within",
     "/v1/facilities/map",
     "/v1/facilities/nearby",
@@ -24,7 +25,6 @@ REQUIRED_PATHS = {
     "/v1/accreditations",
     "/v1/schools",
     "/v1/schools/{facility_id}",
-    "/v1/schools/{facility_id}/resources",
     "/v1/fields",
     "/v1/health-facilities",
     "/v1/health-facilities/{facility_id}",
@@ -55,6 +55,9 @@ REQUIRED_PATHS = {
     "/v1/source-checks",
 }
 
+# The only write surface lives outside /v1 and is opt-in at runtime.
+INTAKE_PATHS = {"/intake/corrections"}
+
 
 def test_openapi_contains_the_public_read_contract(openapi_client):
     response = openapi_client.get("/openapi.json")
@@ -65,7 +68,7 @@ def test_openapi_contains_the_public_read_contract(openapi_client):
     assert "Apache-2.0" in document["info"]["license"]["name"]
     assert document["info"]["description"].find("is_synthetic") > 0
     paths = set(document["paths"])
-    assert paths == REQUIRED_PATHS
+    assert paths == REQUIRED_PATHS | INTAKE_PATHS
     assert "/v1/schools/{facility_id}/enrollment" not in paths
     assert "EnrollmentObservationOut" not in document["components"]["schemas"]
 
@@ -73,7 +76,6 @@ def test_openapi_contains_the_public_read_contract(openapi_client):
     assert {
         "FacilitySummary",
         "FacilityDetail",
-        "ContactOut",
         "TaxonomyResponse",
         "FacilityListResponse",
         "SourceEvidence",
@@ -90,11 +92,13 @@ def test_openapi_contains_the_public_read_contract(openapi_client):
 
     facility_detail = document["components"]["schemas"]["FacilityDetail"]["properties"]
     assert facility_detail["utility"]["anyOf"][0]["$ref"].endswith("UtilityProfileOut")
+    assert facility_detail["parent"]["anyOf"][0]["$ref"].endswith("FacilityRelativeOut")
 
     facility_summary = document["components"]["schemas"]["FacilitySummary"]["properties"]
     assert facility_summary["is_synthetic"]["type"] == "boolean"
     assert facility_summary["source_count"]["type"] == "integer"
     assert facility_summary["source_refs"]["items"]["$ref"].endswith("SourceRefOut")
+    assert facility_summary["parent"]["anyOf"][0]["$ref"].endswith("FacilityParentOut")
     assert facility_summary["location"]["$ref"].endswith("LocationOut")
 
 
@@ -112,15 +116,18 @@ def test_interactive_docs_render_the_openapi_contract(openapi_client):
     assert "/docs" not in openapi_client.get("/openapi.json").json()["paths"]
 
 
-def test_openapi_is_read_only(openapi_client):
+def test_openapi_is_read_only_except_the_intake_route(openapi_client):
     document = openapi_client.get("/openapi.json").json()
+    http_methods = {"get", "post", "put", "patch", "delete"}
     methods = {
-        method
-        for path in document["paths"].values()
-        for method in path
-        if method in {"get", "post", "put", "patch", "delete"}
+        method for path in document["paths"].values() for method in path if method in http_methods
     }
-    assert methods == {"get"}
+    # /v1 remains a read-only public contract; MCP clients depend on this.
+    for path in REQUIRED_PATHS:
+        path_methods = {m for m in document["paths"][path] if m in http_methods}
+        assert path_methods == {"get"}, f"{path} exposes unexpected methods: {path_methods}"
+    assert set(document["paths"]["/intake/corrections"]) & http_methods == {"post"}
+    assert methods == {"get", "post"}
 
 
 def test_committed_openapi_document_matches_the_application():
@@ -349,8 +356,16 @@ def test_domain_details_document_unified_shapes(openapi_client):
         parameters = {parameter["name"] for parameter in operation.get("parameters", [])}
         assert {"view", "shape", "include"} <= parameters
     assert "FacilityCompactExtended" in document["components"]["schemas"]
-    resources = document["paths"]["/v1/schools/{facility_id}/resources"]["get"]
-    assert "currently empty" in resources["description"].lower()
+    assert not {"ContactOut", "FacilityServiceOut", "FacilityRoleOut"} & set(
+        document["components"]["schemas"]
+    )
+    assert (
+        "contact_types" not in document["components"]["schemas"]["TaxonomyResponse"]["properties"]
+    )
+    assert "/v1/schools/{facility_id}/resources" not in document["paths"]
+    assert "ResourceObservationOut" not in document["components"]["schemas"]
+    school_wrapper = document["components"]["schemas"]["SchoolDetailResponse"]
+    assert set(school_wrapper["properties"]) == {"facility"}
 
 
 def test_filtered_downloads_document_list_filters(openapi_client):

@@ -28,7 +28,6 @@ QUERY_ARGS = {
         "inclusion_class",
         "ownership_type",
         "operator_type",
-        "public_access_class",
         "region_code",
         "province_code",
         "municipality_code",

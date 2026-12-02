@@ -19,8 +19,10 @@ from philfacilities_api.models import (
     FacilityChangeEvent,
     FacilitySlugAlias,
 )
-from sqlalchemy import delete, insert, select, update
+from sqlalchemy import delete, insert, select, text, update
 from sqlalchemy.orm import Session
+
+from . import native
 
 MAX_SLUG_LENGTH = 180
 DEFAULT_SOURCE_SUFFIXES = {
@@ -100,6 +102,101 @@ def _suffix_is_part_of_name(old_slug: str, display_name: str) -> bool:
     return re.fullmatch(rf"{re.escape(name_slug)}-\d+", old_slug) is not None
 
 
+SLUG_UPDATE_TEMP = "tmp_slug_updates"
+SLUG_ALIAS_TEMP = "tmp_slug_aliases"
+SLUG_EVENT_TEMP = "tmp_slug_events"
+
+
+def _copy_slug_rows(
+    session: Session, table: str, definitions: str, column_names: tuple[str, ...], rows: list[tuple]
+) -> None:
+    connection = session.connection()
+    connection.execute(text(f"DROP TABLE IF EXISTS pg_temp.{table}"))
+    connection.execute(text(f"CREATE TEMP TABLE {table} ({definitions}) ON COMMIT DROP"))
+    cursor = connection.connection.dbapi_connection.cursor()
+    try:
+        with cursor.copy(
+            f"COPY {table} ({', '.join(column_names)}) FROM STDIN WITH (FORMAT binary)"
+        ) as writer:
+            writer.write(native.pg_copy_header())
+            for row in rows:
+                fields = []
+                for value in row:
+                    if value is None:
+                        fields.append(None)
+                    elif hasattr(value, "bytes"):
+                        fields.append(native.encode_uuid(value.bytes))
+                    else:
+                        fields.append(native.encode_text(str(value)))
+                writer.write(native.pg_copy_row(fields))
+            writer.write(native.pg_truncator())
+    finally:
+        cursor.close()
+
+
+def flush_slug_writes(session: Session) -> None:
+    """Apply queued slug renames, aliases, and events in set-based statements."""
+
+    updates = session.info.setdefault("slug_updates", [])
+    aliases = session.info.setdefault("slug_aliases", [])
+    events = session.info.setdefault("slug_events", [])
+    if not (updates or aliases or events):
+        return
+    # Copy references before clearing: the set-based statements read the rows
+    # while the same lists are emptied for the next batch.
+    updates, aliases, events = list(updates), list(aliases), list(events)
+    session.info["slug_updates"].clear()
+    session.info["slug_aliases"].clear()
+    session.info["slug_events"].clear()
+    connection = session.connection()
+    if updates:
+        _copy_slug_rows(
+            session,
+            SLUG_UPDATE_TEMP,
+            "facility_id uuid, slug text",
+            ("facility_id", "slug"),
+            updates,
+        )
+        connection.execute(
+            text(
+                f"UPDATE core.facilities facility SET slug = staged.slug "
+                f"FROM {SLUG_UPDATE_TEMP} staged WHERE facility.id = staged.facility_id"
+            )
+        )
+    if aliases:
+        _copy_slug_rows(
+            session,
+            SLUG_ALIAS_TEMP,
+            "id uuid, facility_id uuid, slug text",
+            ("id", "facility_id", "slug"),
+            aliases,
+        )
+        connection.execute(
+            text(
+                f"INSERT INTO core.facility_slug_aliases (id, facility_id, slug) "
+                f"SELECT id, facility_id, slug FROM {SLUG_ALIAS_TEMP} "
+                "ON CONFLICT (slug) DO NOTHING"
+            )
+        )
+    if events:
+        _copy_slug_rows(
+            session,
+            SLUG_EVENT_TEMP,
+            "id uuid, facility_id uuid, old_value text, new_value text, changed_by text",
+            ("id", "facility_id", "old_value", "new_value", "changed_by"),
+            events,
+        )
+        connection.execute(
+            text(
+                f"INSERT INTO history.facility_change_events "
+                "(id, facility_id, change_type, attribute_name, old_value, new_value, changed_by) "
+                f"SELECT id, facility_id, 'facility_slug_normalized', 'slug', "
+                "to_jsonb(old_value), to_jsonb(new_value), "
+                f"changed_by FROM {SLUG_EVENT_TEMP}"
+            )
+        )
+
+
 def normalize_facility_slugs(
     session: Session,
     *,
@@ -158,8 +255,15 @@ def normalize_facility_slugs(
     if facility_type is not None:
         query = query.where(Facility.facility_type == facility_type)
 
-    pending_aliases: list[dict[str, Any]] = []
-    pending_events: list[dict[str, Any]] = []
+    # Collision decisions stay in Python (they depend on the evolving used set),
+    # but the resulting writes are staged as plain tuples and applied set-wise.
+    queued_updates: list[tuple[uuid.UUID, str]] = session.info.setdefault("slug_updates", [])
+    queued_aliases: list[tuple[uuid.UUID, uuid.UUID, str]] = session.info.setdefault(
+        "slug_aliases", []
+    )
+    queued_events: list[tuple[uuid.UUID, uuid.UUID, str, str, str]] = session.info.setdefault(
+        "slug_events", []
+    )
     renamed = 0
     uncommitted = 0
 
@@ -187,36 +291,24 @@ def normalize_facility_slugs(
             if renamed >= limit:
                 stats["skipped_limit"] += 1
                 continue
-            session.execute(
-                update(Facility).where(Facility.id == facility_id).values(slug=candidate)
-            )
-            pending_aliases.append(
-                {
-                    "id": uuid.uuid4(),
-                    "slug": old_slug,
-                    "facility_id": facility_id,
-                }
-            )
-            pending_events.append(
-                {
-                    "id": uuid.uuid4(),
-                    "facility_id": facility_id,
-                    "change_type": "facility_slug_normalized",
-                    "attribute_name": "slug",
-                    "old_value": old_slug,
-                    "new_value": candidate,
-                    "changed_by": "system:slug-normalization",
-                }
+            queued_updates.append((facility_id, candidate))
+            queued_aliases.append((uuid.uuid4(), facility_id, old_slug))
+            queued_events.append(
+                (
+                    uuid.uuid4(),
+                    facility_id,
+                    old_slug,
+                    candidate,
+                    "system:slug-normalization",
+                )
             )
             renamed += 1
             stats["renamed"] = renamed
-            if len(pending_aliases) >= batch_size:
-                session.execute(insert(FacilitySlugAlias), pending_aliases)
-                session.execute(insert(FacilityChangeEvent), pending_events)
-                stats["aliases_created"] += len(pending_aliases)
-                uncommitted += len(pending_aliases)
-                pending_aliases.clear()
-                pending_events.clear()
+            batch_count = len(queued_aliases)
+            if batch_count >= batch_size:
+                flush_slug_writes(session)
+                stats["aliases_created"] += batch_count
+                uncommitted += batch_count
                 if commit_every is not None and commit_every > 0 and uncommitted >= commit_every:
                     session.commit()
                     session.expunge_all()
@@ -234,10 +326,14 @@ def normalize_facility_slugs(
                 }
             )
 
-    if not dry_run and pending_aliases:
-        session.execute(insert(FacilitySlugAlias), pending_aliases)
-        session.execute(insert(FacilityChangeEvent), pending_events)
-        stats["aliases_created"] += len(pending_aliases)
+    if not dry_run and queued_aliases:
+        final_count = len(queued_aliases)
+        flush_slug_writes(session)
+        stats["aliases_created"] += final_count
+    if not dry_run:
+        # Set-based UPDATEs bypass the identity map; callers holding Facility
+        # objects must see the new slugs on next access.
+        session.expire_all()
     return stats
 
 

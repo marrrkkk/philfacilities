@@ -18,6 +18,15 @@ from urllib.parse import urlparse
 
 import pytest
 
+
+def get_json(client, path: str, **params):
+    """GET an API path and return its decoded JSON body, failing on errors."""
+
+    response = client.get(path, params=params)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
 ROOT = Path(__file__).resolve().parent
 DEFAULT_TEST_DATABASE_URL = (
     "postgresql+psycopg://philfacilities:philfacilities@localhost:54330/philfacilities_test"

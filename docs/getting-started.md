@@ -102,7 +102,7 @@ In a separate terminal:
 pnpm --filter @philfacilities/web dev
 ```
 
-Open `http://127.0.0.1:3000`. The web app reads `API_BASE_URL` server-side and `NEXT_PUBLIC_API_URL` in the browser; both default to `http://127.0.0.1:8010`. `NEXT_PUBLIC_*` values are inlined at build time, so set them before `pnpm build` in a deployed environment.
+Open `http://127.0.0.1:3000` (or the LAN address Next.js prints). The web app is mounted at `/facilities`, so the root redirects there. `API_BASE_URL` is used by server components and by the same-origin `/facilities/api` proxy, which is how browsers reach the API without a second exposed port or a CORS allowlist. `NEXT_PUBLIC_API_URL` is optional; set it only when the browser should call a separate public API origin, and rebuild because it is inlined at build time.
 
 Basemap variables (the local default is attributed OpenStreetMap raster tiles; use a licensed provider before launch — see [ADR 0006](decisions/0006-basemap-provider.md)):
 
@@ -150,6 +150,7 @@ scripts/smoke_check.sh
 | Generate measured reports | `uv run python scripts/generate_data_reports.py` |
 | Capture API examples | `PHILFACILITIES_API_URL=http://127.0.0.1:8010 uv run python scripts/capture_api_examples.py` |
 | Capture responsive screenshots | `pnpm --filter @philfacilities/web capture:responsive` |
+| Read how the data is gathered | [Methodology](methodology.md) · in-app `/facilities/methodology` |
 
 Generated reports go to `var/reports/` and raw files to `var/raw/`; both are gitignored.
 

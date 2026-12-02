@@ -10,6 +10,10 @@ from __future__ import annotations
 
 import typer
 
+from .commands.corrections import corrections_accept as corrections_accept
+from .commands.corrections import corrections_apply as corrections_apply
+from .commands.corrections import corrections_list as corrections_list
+from .commands.corrections import corrections_reject as corrections_reject
 from .commands.demo import generate_fixtures as generate_fixtures
 from .commands.demo import load_demo as load_demo
 from .commands.discovery import crawl_public_sources as crawl_public_sources
@@ -44,10 +48,12 @@ from .commands.pipeline import (
     fill_location_psgc_from_map_command as fill_location_psgc_from_map_command,
 )
 from .commands.pipeline import fill_locations_from_osm_command as fill_locations_from_osm_command
+from .commands.pipeline import finalize_data_command as finalize_data_command
 from .commands.pipeline import fuse_attributes_command as fuse_attributes_command
 from .commands.pipeline import fusion_report_command as fusion_report_command
 from .commands.pipeline import import_osm_boundaries_command as import_osm_boundaries_command
 from .commands.pipeline import ingest_file as ingest_file
+from .commands.pipeline import refresh_views_command as refresh_views_command
 from .commands.releases import (
     apply_publication_decisions_command as apply_publication_decisions_command,
 )
@@ -96,8 +102,13 @@ app = typer.Typer(
 )
 source_app = typer.Typer(add_completion=False, help="List, check, run, and validate sources.")
 demo_app = typer.Typer(add_completion=False, help="Synthetic demonstration data.")
+corrections_app = typer.Typer(
+    add_completion=False,
+    help="Review and apply submitted correction suggestions.",
+)
 app.add_typer(source_app, name="source")
 app.add_typer(demo_app, name="demo")
+app.add_typer(corrections_app, name="corrections")
 
 _REGISTRATIONS = (
     ("app", "generate-fixtures", generate_fixtures),
@@ -110,6 +121,8 @@ _REGISTRATIONS = (
     ("app", "ingest-file", ingest_file),
     ("app", "fuse-attributes", fuse_attributes_command),
     ("app", "fusion-report", fusion_report_command),
+    ("app", "finalize-data", finalize_data_command),
+    ("app", "refresh-views", refresh_views_command),
     ("app", "fill-locations-from-osm", fill_locations_from_osm_command),
     ("app", "fill-location-psgc", fill_location_psgc_command),
     ("app", "fill-location-psgc-from-map", fill_location_psgc_from_map_command),
@@ -138,6 +151,10 @@ _REGISTRATIONS = (
     ("app", "match-candidates-reject", match_candidates_reject),
     ("app", "match-candidates-merge", match_candidates_merge),
     ("app", "match-candidates-undo-merge", match_candidates_undo_merge),
+    ("corrections_app", "list", corrections_list),
+    ("corrections_app", "accept", corrections_accept),
+    ("corrections_app", "reject", corrections_reject),
+    ("corrections_app", "apply", corrections_apply),
     ("app", "apply-publication-decisions", apply_publication_decisions_command),
     ("app", "monitoring", monitoring),
     ("app", "source-review", source_review_command),
@@ -152,7 +169,12 @@ _REGISTRATIONS = (
 
 
 def _register_commands() -> None:
-    apps = {"app": app, "source_app": source_app, "demo_app": demo_app}
+    apps = {
+        "app": app,
+        "source_app": source_app,
+        "demo_app": demo_app,
+        "corrections_app": corrections_app,
+    }
     for target, name, func in _REGISTRATIONS:
         apps[target].command(name)(func)
 

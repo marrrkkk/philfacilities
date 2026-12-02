@@ -32,7 +32,6 @@ def _facility(session, name: str, slug: str, *, status: str = "active") -> Facil
         ownership="government",
         ownership_type="LOCAL_GOVERNMENT",
         operator_type="GOVERNMENT",
-        public_access_class="PUBLIC",
         record_status=status,
         publication_status="public",
         is_synthetic=True,

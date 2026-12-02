@@ -5,7 +5,7 @@
 > **Machine contract** — [`packages/api-client/openapi.json`](../packages/api-client/openapi.json) (generated from the FastAPI app); generated TypeScript client in `packages/api-client/src/schema.ts`. Interactive Scalar reference at `/docs`, rendered from that same contract; raw contract at `/openapi.json`.
 > **See also** — [Data dictionary](data-dictionary.md) for every field · [Data policy](data-policy.md) for why records may be absent · [MCP](mcp.md) for the AI-client adapter
 
-The API is a standalone product. The web app, bulk exports, MCP server, and third-party clients consume the same `/v1` contract. It is **read-only**, versioned under `/v1`, and requires **no key** for public read endpoints.
+The API is a standalone product. The web app, bulk exports, MCP server, and third-party clients consume the same `/v1` contract. **The `/v1` contract is read-only**, versioned under `/v1`, and requires **no key** for public read endpoints. The only write surface is the opt-in correction intake endpoint described in [§12](#12-correction-intake-opt-in-outside-v1); it sits outside `/v1` and never changes public data on its own.
 
 ## 1. Quickstart
 
@@ -58,7 +58,7 @@ Settings use the `PHILFACILITIES_` prefix. Defaults are safe for local developme
 | `MAX_MAP_FEATURES` | `500` | Map result cap |
 | `COVERAGE_STALE_AFTER_DAYS` | `365` | Coverage staleness threshold |
 
-See [Operations](operations.md) for the full configuration surface.
+Correction-intake settings are listed with the endpoint in [§12](#12-correction-intake-opt-in-outside-v1); see [Operations](operations.md) for the full configuration surface.
 
 ## 3. Publication boundary — what you will not see
 
@@ -86,7 +86,7 @@ GET /v1/taxonomy
 GET /v1/fields?by_category=true
 ```
 
-`/healthz` checks a database connection and returns `ok` or `degraded`. `/v1/taxonomy` returns controlled codes and display labels for facility categories and subtypes, ownership and operator types, access classes, record statuses, facility kinds, inclusion classes, and contact types. It is static for an API release and cached for 24 hours — use it instead of hardcoding a vocabulary.
+`/healthz` checks a database connection and returns `ok` or `degraded`. `/v1/taxonomy` returns controlled codes and display labels for facility categories and subtypes, ownership and operator types, record statuses, facility kinds, and inclusion classes. It is static for an API release and cached for 24 hours — use it instead of hardcoding a vocabulary.
 
 `/v1/fields` answers "is this field actually populated?" from the API instead of trial and error. Each entry has a canonical `field` path, a `scope`, a `populated` count, an eligible `total`, a server-computed `fill_ratio`, and `semantics`. Scope denominators are explicit: `school.sector` counts only public schools, `health.licensing_status` only public health facilities, `location.postal_code` only facilities with a current location. Counts use the same publication gate as the directory and are ETag-cached for one hour. `by_category=true` adds per-category denominators. Counts are served from the `stats.api_field_coverage` materialized view created by migration `0026_api_field_coverage_mv` and refreshed after each successful publication; databases without that migration fall back to the set-based on-demand computation. The view is read-only and independent of canonical tables: downgrading 0026 drops its unique index and the view, and the endpoint keeps working via the fallback. Denominators and field paths still come from the single declarative mapping in `services/field_coverage.py`. The `/v1` index links to both `/v1/fields` and `/v1/statistics#by_category`, which reports published counts for all 16 taxonomy categories.
 
@@ -105,17 +105,19 @@ GET /v1/facilities/{facility_id}/history
 GET /v1/facilities/{facility_id}/export.csv
 ```
 
-`view=full` is the default and is unchanged: 34 keys including profiles, collections, sources, and quality. `view=compact` returns a 12-key identity and location card (`id`, `name`, `slug`, `display_name`, `facility_type`, `facility_subtype`, `inclusion_class`, `ownership`, `location`, `geography`, `source_refs`, `updated_at`) built only from the summary projection. `name` is an alias of `display_name`, matching the map point field. Constant fields (`publication_status`, `is_synthetic`), typed profiles, detail-only collections, and quality are omitted from the compact view; 404 behaviour and the publication gate are identical for both views. Web and MCP clients keep using the full view.
+`view=full` is the default and is unchanged: 36 keys including profiles, collections, sources, quality, and the campus hierarchy. `parent` is the containing facility (or null) and `children[]` lists the linked campus units; both are convenience views of `PARENT_OF` edges. Generic `relationships[]` rows carry `direction` (`outgoing` or `incoming`) relative to the facility being read. Children are ordinary published facilities with their own slug and map point, not nested copies. `parent.source_refs` carries the parent's public registry references (for example its CHED HEI code or DepEd school ID); a child profile may present them as inherited context, but they remain the parent's claims and are never written into the child's own source links. `view=compact` returns a 12-key identity and location card (`id`, `name`, `slug`, `display_name`, `facility_type`, `facility_subtype`, `inclusion_class`, `ownership`, `location`, `geography`, `source_refs`, `updated_at`) built only from the summary projection. `name` is an alias of `display_name`, matching the map point field. Constant fields (`publication_status`, `is_synthetic`), typed profiles, detail-only collections, and quality are omitted from the compact view; 404 behaviour and the publication gate are identical for both views. Web and MCP clients keep using the full view.
+
+List, map, nearby, and search summaries include a compact `parent` link (`id`, `slug`, `display_name`, `relationship_type`) when the facility is a child, so directory and map clients can link to the parent without a detail request. `view=compact` keeps its twelve-key shape and omits `parent`.
 
 `/sources` returns the publication-cleared source records behind the facility. `/assertions` returns the exact source claims behind canonical fields; use `attribute=` (for example `location.precision`) to narrow. A field may have multiple claims; the endpoint does not pick a winner or erase a disagreement. `/history` returns canonical change events.
 
 `/v1/facilities?view=compact` returns the same page, gate, and cursors with twelve-key cards instead of full summaries — useful when a list is only rendered as cards. The list card replaces `source_refs[]` with a `source_count` integer so a 100-item page fits the 75 KiB DX target; compact *detail* keeps full `source_refs[]`. `view=full` (the default) is unchanged, and `total=false` can be combined with either view.
 
-`/v1/facilities/map` is the browser map's viewport endpoint. It returns only marker fields (`id`, `slug`, `name`, `facility_type`, `inclusion_class`, `precision`, `latitude`, `longitude`). While the viewport has at most 500 published facilities it returns `mode=points`; above that it returns `mode=clusters` with grid-cell count circles and labels. Wide and national views return bounded count circles rather than failing. Use `/within` only when full `FacilitySummary` rows are needed; it keeps the 25°² viewport limit.
+`/v1/facilities/map` is the browser map's viewport endpoint. It returns only marker fields (`id`, `slug`, `name`, `facility_type`, `inclusion_class`, `precision`, `latitude`, `longitude`). While the viewport has at most 500 published facilities it returns `mode=points`; above that it returns `mode=clusters` with grid-cell count circles and labels. Wide and national views return bounded count circles rather than failing. The point probe filters current locations by numeric latitude/longitude bounds against the partial `(latitude, longitude)` index, so a sparse viewport stops after one page instead of scanning the national geography index. Use `/within` only when full `FacilitySummary` rows are needed; it keeps the 25°² viewport limit.
 
 Every `FacilitySummary` carries `source_refs[]` — agency code, dataset slug, and source record key — so you can tell apart same-named facilities from different registries without fetching `/sources` for every card. Full provenance stays on `/sources`.
 
-Detail responses add typed profiles: `school` for schools, `health` for health facilities, `utility` (DOE resource, grid, capacity, unit and commissioning fields) for power plants; each is null when no public source supplies it. They also include `postal_code` and source-linked institutional `contacts[]`. Accreditation contact and address fields stay inside `accreditations[]` because they describe a time-bounded accreditation row, not necessarily the facility's current general contact.
+Detail responses add typed profiles: `school` for schools, `health` for health facilities, `utility` (DOE resource, grid, capacity, unit and commissioning fields) for power plants; each is null when no public source supplies it. They also include `postal_code`. Contact, service and role collections were removed from the public schema; their source cells stay in the preserved releases and source records. Accreditation telephone, email and address fields stay inside `accreditations[]` because they describe a time-bounded accreditation row.
 
 `/export.csv` returns a small flat row and is hidden from OpenAPI so it does not appear in generated clients. For analysis, use bulk downloads instead.
 
@@ -124,10 +126,9 @@ Detail responses add typed profiles: `school` for schools, `health` for health f
 ```http
 GET /v1/schools
 GET /v1/schools/{facility_id}?shape=wrapper|detail&view=full|compact&include=sources,assertions,domain
-GET /v1/schools/{facility_id}/resources?school_year=...
 ```
 
-Always filtered to `facility_type=school`. The detail endpoint keeps its historical `{facility, resources}` wrapper by default. `shape=detail` opts in to the unified `FacilityDetail` shape used by `/v1/facilities/{id}`; `view=compact` returns the twelve-key card, and `include=` attaches only the requested `sources`, `assertions`, or `domain` sections to a compact card (unrequested sections are absent, not null); `assertions` is capped at 200 rows — use `/v1/facilities/{facility_id}/assertions` for the complete claim set. `/resources` is currently empty in the working database until a rights-cleared resource-observation source is ingested; the endpoint stays in `/v1` for compatibility. Accepts `q`, `ownership`, `psgc`, `region_code`, `province_code`, `municipality_code`, `source`, `has_coordinates`, `location_precision`, `reference_period_start`, `reference_period_end`, `limit`, and `cursor`. For the full filter set use `/v1/facilities?type=school`.
+Always filtered to `facility_type=school`. The detail endpoint keeps its historical `{facility}` wrapper by default. `shape=detail` opts in to the unified `FacilityDetail` shape used by `/v1/facilities/{id}`; `view=compact` returns the twelve-key card, and `include=` attaches only the requested `sources`, `assertions`, or `domain` sections to a compact card (unrequested sections are absent, not null); `assertions` is capped at 200 rows — use `/v1/facilities/{facility_id}/assertions` for the complete claim set. DepEd resource-observation cells remain in the preserved releases and source records; they are not materialised as canonical rows. Accepts `q`, `ownership`, `psgc`, `region_code`, `province_code`, `municipality_code`, `source`, `has_coordinates`, `location_precision`, `reference_period_start`, `reference_period_end`, `limit`, and `cursor`. For the full filter set use `/v1/facilities?type=school`.
 
 ### Health
 
@@ -184,7 +185,7 @@ GET /v1/downloads/schools.csv
 GET /v1/downloads/health-facilities.csv
 ```
 
-The generic `facilities.csv` and `facilities.parquet` accept the same filters as `/v1/facilities` (including the `facility_type` alias for `type`), so all 16 categories have a path to a filtered bulk export without a new fixed file. The dedicated `schools.csv` and `health-facilities.csv` remain unchanged. Downloads apply the same publication gate as JSON endpoints. CSV cells are neutralized against spreadsheet-formula injection. Facility downloads include summary classification fields (`official_name`, `facility_kind`, `inclusion_class`, `ownership_type`, `operator_type`, `public_access_class`) and `postal_code`, so you do not have to reconstruct them from nested JSON. Use downloads for full-dataset work; do not page through the list API to recreate them. Exports are keyset-paginated and streamed so a national dataset does not have to be materialised in memory.
+The generic `facilities.csv` and `facilities.parquet` accept the same filters as `/v1/facilities` (including the `facility_type` alias for `type`), so all 16 categories have a path to a filtered bulk export without a new fixed file. The dedicated `schools.csv` and `health-facilities.csv` remain unchanged. Downloads apply the same publication gate as JSON endpoints. CSV cells are neutralized against spreadsheet-formula injection. Facility downloads include summary classification fields (`official_name`, `facility_kind`, `inclusion_class`, `ownership_type`, `operator_type`) and `postal_code`, so you do not have to reconstruct them from nested JSON. Use downloads for full-dataset work; do not page through the list API to recreate them. Exports are keyset-paginated and streamed so a national dataset does not have to be materialised in memory.
 
 ## 5. Facility filters
 
@@ -197,7 +198,6 @@ The generic `facilities.csv` and `facilities.parquet` accept the same filters as
 | `inclusion_class` | `GOVERNMENT_FACILITY`, `PRIVATE_PUBLIC_SERVICE_PROVIDER`, `PUBLIC_ACCESS_VENUE`, `DISCOVERY_CANDIDATE` |
 | `ownership` | Broad legacy flag: `government`, `private`, `unknown` |
 | `ownership_type`, `operator_type` | Detailed vocabularies; see [Data dictionary](data-dictionary.md) |
-| `public_access_class` | `PUBLIC_FREE`, `PUBLIC_PAID_OR_CONDITIONAL`, `SERVICE_USERS_ONLY`, `APPOINTMENT_ONLY`, `MEMBERS_STUDENTS_ONLY`, `STAFF_ONLY`, `RESTRICTED`, `UNKNOWN` |
 | `facility_kind` | `facility`, `site`, `building`, `facility_unit`, `infrastructure_asset`, `project` |
 | `function` | Function code, e.g. `EVACUATION_SITE` |
 | `q` | Name, official name, source key, address, or locality text |
@@ -217,7 +217,13 @@ The generic `facilities.csv` and `facilities.parquet` accept the same filters as
 - **Offset pagination** for bounded reference tables: geographies, accreditations, population, source checks, source releases, quality issues, match candidates.
 - `limit` defaults to 20 and is capped at `MAX_PAGE_SIZE` (100).
 
-Search is an uncorrelated `UNION` of indexed branches for name, official name, source key, address, and locality. Locality matching uses PSGC level prefixes (region 2, province 5, municipality 7, barangay 10) so a code at one level matches descendants. Trigram indexes support text branches. Normalization tolerates punctuation and spacing while preserving official spelling in the response; it does not alter identity matching.
+Search is an uncorrelated `UNION ALL` of indexed branches for name, official name, source key, address, and locality. Each branch returns a `(facility_id, score)`: exact normalized name (1.0), quoted phrase (0.85), weighted full-text rank from generated `tsvector` columns (0.5–0.8), and trigram similarity fallbacks (0.18–0.55). Scores are merged with `MAX`, so the best evidence for a facility wins. Locality matching keeps PSGC level prefixes (region 2, province 5, municipality 7, barangay 10) so a code at one level matches descendants; a fuzzy locality candidate must match every token of the place name, so `A1-1` cannot match `A2-1`. Source identifiers are never fuzzily merged with other identifiers.
+
+`GET /v1/facilities?q=…&sort=relevance` returns matches best-first with a page-level `scores[]` array aligned with `items` (detail and compact card shapes never change), version-2 cursors (`{"v":2,...}`), and three smart-search fields: `did_you_mean`, `applied_intent`, and `suggested_intent`. The default `sort=updated` path is unchanged: same substring-style matching, stable `updated_at, id` ordering, and v1 cursors. A v1 cursor is rejected on the relevance path and vice versa.
+
+Query understanding is deterministic and uses a dedicated `simple` text-search configuration (no stemming, no stop words — correct for names, places, and codes). Accent folding is portable: generated vectors apply SQL `translate()` with a shared one-character Latin map, and the query side applies Unicode NFKD; `unaccent` is added to the config only when the host can install it, and search works without it. Typo tolerance comes from `pg_trgm`; there is no Tagalog stemmer, so Filipino abbreviations (`brgy`, `bgy`) are expanded by a search-only alias map into canonical taxonomy values. High-confidence category words and place names become actual filters and are returned as `applied_intent` chips; ambiguous ones are `suggested_intent` only. Callers can remove an applied chip by sending `ignore_intent=<field>[,<field>]`. Explicit caller filters always win over detected intent. `did_you_mean` suggestions come from `stats.search_terms`, a materialized view built only from public facility names, rights-cleared source keys (migration `0029_search_terms_rights_gate`), and current geography; they are displayed, never applied automatically.
+
+`GET /v1/search/suggest?q=&limit=` returns up to `limit` typeahead entries (`facility` or `place`) from the same scored search plus a `did_you_mean` hint. It applies the same publication gate and cannot surface restricted records. The generated vectors and the vocabulary view are added by migration `0028_smart_search` and refreshed after publication like the field-coverage projection. Search never changes source values or identity matching.
 
 ## 7. Reading results responsibly
 
@@ -251,8 +257,9 @@ Status codes: `400` invalid filters, `404` unknown/non-public facility, `422` va
 ## 9. Caching, CORS, and rate limits
 
 - JSON responses support ETag/Last-Modified conditional requests where implemented.
-- CORS allows configured web origins, `GET`/`HEAD`/`OPTIONS`, and exposes `ETag`, `X-Request-ID`, `X-Response-Time-Ms`. Credentials are never combined with a wildcard.
-- Anonymous per-client rate limiting is applied; no public CDN or external cache is configured in this checkout. Rate-limited responses carry `Retry-After`, `X-RateLimit-Limit`, and `X-RateLimit-Remaining` so clients can back off intelligently; the two `X-RateLimit-*` headers are exposed to browser clients through CORS.
+- CORS allows configured web origins, `GET`/`HEAD`/`OPTIONS` for `/v1`, and exposes `ETag`, `X-Request-ID`, `X-Response-Time-Ms`. Credentials are never combined with a wildcard. When correction intake is enabled, `POST` is allowed only from those configured web origins for `/intake/corrections` ([§12](#12-correction-intake-opt-in-outside-v1)).
+- The bundled web client defaults to the same-origin `/facilities/api` proxy, so local and LAN browsers need no CORS entry. CORS applies when `NEXT_PUBLIC_API_URL` points the browser at a separate API origin.
+- Anonymous per-client rate limiting is applied; no public CDN or external cache is configured in this checkout. Rate-limited responses carry `Retry-After`, `X-RateLimit-Limit`, and `X-RateLimit-Remaining` so clients can back off intelligently; the two `X-RateLimit-*` headers are exposed to browser clients through CORS. The opt-in intake endpoint uses its own dedicated cap (`PHILFACILITIES_CORRECTION_RATE_LIMIT_PER_MINUTE`, default 10) in addition to this read limit, and it is per API process for the same reason.
 - Stable geography, source catalogue, and facility detail responses are cache-friendly. Bulk downloads should be pre-generated or cached upstream rather than rebuilt per request.
 
 ## 10. Generated client and contract workflow
@@ -265,7 +272,7 @@ just typegen                        # regenerate the TypeScript client
 uv run pytest tests/test_api_contract.py -q
 ```
 
-CI fails when the committed `openapi.json` differs from `app.openapi()`. Contract tests also assert the API is read-only, the error envelope is consistent, spatial bounds are enforced, and `/healthz` and `/v1` are public.
+CI fails when the committed `openapi.json` differs from `app.openapi()`. Contract tests also assert that the **`/v1` contract** is read-only, the error envelope is consistent, spatial bounds are enforced, and `/healthz` and `/v1` are public. The opt-in intake endpoint ([§12](#12-correction-intake-opt-in-outside-v1)) is a separate surface, documented here rather than folded into `/v1`; enabling it does not make `/v1` writable.
 
 When changing a public field or endpoint:
 
@@ -282,3 +289,70 @@ See [Contributing](contributing.md) for the full workflow and [ADR 0007](decisio
 Hosted deployment URL, production rate-limit policy, external monitoring/paging, and formal legal review are not configured in this checkout. Unfiltered facility-list latency is still too high for a production launch; query-plan optimization and caching remain pre-launch work. See [Operations](operations.md).
 
 The API covers 16 categories, but the data and typed profiles are asymmetric. Authoritative profiles exist mainly for schools and health facilities because the strongest rights-cleared datasets are DepEd masterlists/EBEIS and DOH NHFR. Government offices, libraries, and public spaces arrive largely through OSM/HOT discovery layers, which cannot support authoritative domain profiles. Other categories are represented by the generic facility endpoints, `facility_type`, `function_details`, and `roles`; the API does not fabricate typed profiles to look symmetric. Use `/v1/statistics#by_category` and `/v1/fields` for the current distribution and coverage rather than inferring completeness from the dedicated endpoints. Dated before/after measurements are in [`2026-11-21-api-dx-baseline.json`](operations/evidence/2026-11-21-api-dx-baseline.json), [`2026-11-21-api-dx-after.json`](operations/evidence/2026-11-21-api-dx-after.json), and the per-phase gates in [`2026-11-21-api-dx-phase-gates.json`](operations/evidence/2026-11-21-api-dx-phase-gates.json).
+
+## 12. Correction intake (opt-in, outside `/v1`)
+
+When enabled, the API accepts `POST /intake/corrections`. This is the **only write surface**; it is deliberately outside the read-only `/v1` contract and is documented here, not in `/v1`. `/v1` and MCP remain read-only. A submission creates an internal suggestion and **never changes public data on its own** — see [Data policy](data-policy.md) and [ADR 0010](decisions/0010-correction-intake-and-safe-application.md).
+
+### Enabling intake
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PHILFACILITIES_CORRECTION_INTAKE_ENABLED` | `false` | Enables intake. When false, the endpoint returns `404 intake_disabled` |
+| `PHILFACILITIES_CORRECTION_RATE_LIMIT_PER_MINUTE` | `10` | Dedicated anonymous per-client cap, separate from the read limit in [§9](#9-caching-cors-and-rate-limits) |
+| `PHILFACILITIES_CORRECTION_TURNSTILE_SECRET` | unset (optional) | Enables server-side Turnstile verification of `turnstile_token` |
+
+The web app has its own build flags, `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED` and `NEXT_PUBLIC_CORRECTION_TURNSTILE_SITEKEY`; see [Web app](web.md) §11. The form is shown when the web flag is set; the API flag must also be enabled for submissions to succeed.
+
+Intake is anonymous (no key, no reporter identity or contact). CORS allows `POST` only from the configured web origins in `CORS_ORIGINS`; when intake is disabled the route returns 404 regardless of origin. The intake limiter is per API process, like the read limiter, so an edge/WAF limiter is still needed in production.
+
+### Request
+
+```http
+POST /intake/corrections
+Content-Type: application/json
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `facility_id` | yes | UUID or public slug of an **existing** facility |
+| `attribute_name` | yes | One of the allowlisted attributes below |
+| `proposed_value` | yes | The value the reporter believes is correct |
+| `reason` | yes | Why the published value looks wrong |
+| `evidence_url` | optional at submit | Official evidence link; **mandatory at accept** |
+| `turnstile_token` | optional | Required when `PHILFACILITIES_CORRECTION_TURNSTILE_SECRET` is set |
+
+Allowlisted attributes: `facility_subtype`, `ownership`, `ownership_type`, `operator_type`, `record_status`. Names, coordinates, inclusion class, publication status, and operational/licence status are not accepted. Do not submit personal data; the intake collects none.
+
+### Response `201`
+
+```json
+{
+  "id": "<suggestion UUID>",
+  "status": "pending",
+  "facility_id": "<resolved facility UUID>",
+  "attribute_name": "ownership_type",
+  "observed_value": "GOVERNMENT_UNSPECIFIED",
+  "created_at": "2026-11-24T00:00:00Z",
+  "message": "Received. A maintainer will review this against official evidence; no public data was changed by this submission."
+}
+```
+
+`observed_value` is a **server-side snapshot** of the currently published value, not the reporter's claim about the old value. Suggestion statuses are `pending`, `accepted`, `rejected`, and `applied`; a new submission is always `pending`.
+
+### Errors
+
+Errors use the same flat envelope as `/v1` ([§8](#8-errors)): `{ "code", "message", "details", "request_id" }`.
+
+| Code | Status | When |
+|---|---|---|
+| `intake_disabled` | 404 | Intake is not enabled on this deployment |
+| `facility_not_found` | 404 | Unknown or non-public `facility_id` |
+| `invalid_attribute` | 400 | `attribute_name` is outside the allowlist |
+| `turnstile_failed` | 400 | Token missing or verification failed when Turnstile is configured |
+| `validation_error` | 422 | Malformed body or invalid field values; `details` lists field issues |
+| `rate_limit_exceeded` | 429 | Dedicated intake cap exceeded; `Retry-After` and `X-RateLimit-*` headers are returned |
+
+### What happens next
+
+The row lives in the internal `quality.correction_suggestions` table ([Data model](data-model.md)); reviewer name, review note, and evidence are private. Maintainers triage with `corrections list`, `corrections accept`, `corrections reject`, and `corrections apply`. Acceptance requires official evidence; application creates a reviewed, source-linked assertion plus a `history.facility_change_events` entry whose `changed_by` is the non-personal label `correction-review:<suggestion_id>`. Submissions are not authoritative evidence, the source itself is never overwritten (a discrepancy is recorded instead), and the publication gate is unchanged.

@@ -22,8 +22,6 @@ from ..contracts import (
     ParsedRelease,
     ParsedRow,
     ReleaseSpec,
-    RoleData,
-    ServiceData,
     ValidationIssue,
     ValidationResult,
 )
@@ -222,7 +220,6 @@ class BirRevenueDistrictOfficeAdapter:
                 "page": payload.get("page"),
                 "source_document": "RAO No. 006-2025 (9 December 2025)",
             }
-            jurisdiction = ", ".join(part for part in (rr_name, "Revenue Region") if part)
             candidates.append(
                 FacilityCandidate(
                     source_record_key=f"RDO-{code}",
@@ -236,7 +233,6 @@ class BirRevenueDistrictOfficeAdapter:
                     ownership="government",
                     ownership_type="NATIONAL_GOVERNMENT",
                     operator_type="NATIONAL_GOVERNMENT",
-                    public_access_class="SERVICE_USERS_ONLY",
                     access_conditions=(
                         "Taxpayer service office. The source lists the office and its "
                         "revenue region; it does not state walk-in hours, appointment "
@@ -250,28 +246,6 @@ class BirRevenueDistrictOfficeAdapter:
                             source_value="Revenue District Office",
                             evidence=evidence,
                         )
-                    ],
-                    services=[
-                        ServiceData(
-                            service_code="TAX_ASSESSMENT_AND_COLLECTION",
-                            service_name="Tax assessment and collection",
-                            source_field="Revenue District Office",
-                            details={"revenue_region": jurisdiction},
-                        )
-                    ],
-                    roles=[
-                        RoleData(
-                            role_type="OPERATOR",
-                            entity_name="Bureau of Internal Revenue",
-                            entity_type="NATIONAL_GOVERNMENT",
-                            evidence={"basis": "RAO No. 006-2025 office list"},
-                        ),
-                        RoleData(
-                            role_type="REGULATOR",
-                            entity_name="Department of Finance",
-                            entity_type="NATIONAL_GOVERNMENT",
-                            evidence={"basis": "BIR is under the supervision and control of DOF"},
-                        ),
                     ],
                 )
             )

@@ -10,12 +10,15 @@ codes. Coordinates are bounding-box centres and operational status is unknown.
 from __future__ import annotations
 
 import io
+import tempfile
+from collections.abc import Iterable
+from pathlib import Path
 from typing import Any
 
 import pyarrow.parquet as pq
 
+from .. import native
 from ..contracts import (
-    ContactData,
     FacilityCandidate,
     LocationData,
     ParsedRelease,
@@ -104,6 +107,23 @@ class OsmFacilityLayerAdapter:
         self.layer = layer
 
     def parse(self, spec: ReleaseSpec) -> ParsedRelease:
+        if native.HAS_NATIVE:
+            # The Rust reader prunes `geom` before decoding and yields one row
+            # at a time. A temporary file keeps the API unchanged (adapters
+            # receive bytes) while capping peak memory on 400k-row releases.
+            with tempfile.TemporaryDirectory(prefix="pf-osm-parquet-") as directory:
+                path = Path(directory) / "release.parquet"
+                path.write_bytes(spec.content)
+                columns = native.geoparquet_columns(path)
+                missing = {"id", "name", "bbox"} - set(columns)
+                if missing:
+                    raise ValueError(
+                        f"OSM GeoParquet schema changed: missing columns {sorted(missing)}; "
+                        f"observed {sorted(columns)}"
+                    )
+                selected = [column for column in columns if column != "geom"]
+                return self._parse_rows(native.iter_geoparquet_rows(path, selected))
+
         table = pq.read_table(io.BytesIO(spec.content))
         columns = set(table.column_names)
         missing = {"id", "name", "bbox"} - columns
@@ -112,11 +132,15 @@ class OsmFacilityLayerAdapter:
                 f"OSM GeoParquet schema changed: missing columns {sorted(missing)}; "
                 f"observed {sorted(columns)}"
             )
+        return self._parse_rows(table.to_pylist())
+
+    def _parse_rows(self, records: Iterable[dict[str, Any]]) -> ParsedRelease:
         rows: list[ParsedRow] = []
         seen_ids: set[str] = set()
         duplicate_ids = 0
         skipped_unnamed = 0
-        for index, record in enumerate(table.to_pylist(), start=1):
+        for fallback_index, record in enumerate(records, start=1):
+            index = int(record.get("_source_row") or fallback_index)
             name = clean_text(
                 record.get("name") or record.get("name_en") or record.get("name_latin")
             )
@@ -132,7 +156,9 @@ class OsmFacilityLayerAdapter:
             if classification is None:
                 continue
             lat, lon = _centre(record.get("bbox"))
-            payload = {key: value for key, value in record.items() if key != "geom"}
+            payload = {
+                key: value for key, value in record.items() if key not in {"geom", "_source_row"}
+            }
             payload["_facility_type"] = classification[0]
             payload["_facility_subtype"] = classification[1]
             payload["_bbox_center_latitude"] = lat
@@ -276,36 +302,9 @@ class OsmFacilityLayerAdapter:
                         psgc_code=psgc_code,
                         review_status="source_supplied",
                     ),
-                    contacts=_contacts(payload),
                 )
             )
         return candidates
-
-
-def _contacts(payload: dict[str, Any]) -> list[ContactData]:
-    """Return institutional contact tags, preferring the contact:* convention."""
-
-    tags = payload.get("tags") if isinstance(payload.get("tags"), dict) else {}
-    contacts: list[ContactData] = []
-    seen: set[tuple[str, str]] = set()
-    for contact_type, fields in (
-        ("phone", ("contact:phone", "phone")),
-        ("email", ("contact:email", "email")),
-        ("website", ("contact:website", "website")),
-    ):
-        for field in fields:
-            value = clean_text(tags.get(field) or payload.get(field))
-            if not value:
-                continue
-            key = (contact_type, value)
-            if key in seen:
-                continue
-            seen.add(key)
-            contacts.append(ContactData(contact_type, value, source_field=field))
-    opening_hours = clean_text(payload.get("opening_hours") or tags.get("opening_hours"))
-    if opening_hours:
-        contacts.append(ContactData("opening_hours", opening_hours, source_field="opening_hours"))
-    return contacts
 
 
 def _postal_code(payload: dict[str, Any]) -> str | None:

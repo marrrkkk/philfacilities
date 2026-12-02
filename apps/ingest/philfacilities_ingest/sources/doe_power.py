@@ -5,7 +5,7 @@ grid-connected and off-grid power plants. The lists carry the DOE facility code,
 the official facility name, resource and technology type, connection type,
 installed and dependable capacity, unit count, municipality/province, region,
 operator, owner/IPPA, owner type, contract type and commissioning date. They do
-not carry coordinates or a public-access classification.
+not carry coordinates or source-stated access conditions.
 
 The adapter preserves the source labels and capacities. It does not infer a
 legal owner from an operator name, a completion status from inclusion in the
@@ -19,7 +19,6 @@ corporate form.
 from __future__ import annotations
 
 import io
-import re
 from typing import Any
 
 import pdfplumber
@@ -35,7 +34,7 @@ from ..contracts import (
     ValidationIssue,
     ValidationResult,
 )
-from .common import clean_text
+from .common import collapse_text, source_key_slug
 
 GOVERNMENT_MARKERS = (
     "NPC",
@@ -63,7 +62,7 @@ CATEGORY_WORDS = {
 
 
 def _text(value: Any) -> str:
-    return re.sub(r"\s+", " ", clean_text(value) or "").strip()
+    return collapse_text(value)
 
 
 def _number(value: Any) -> float | None:
@@ -82,7 +81,7 @@ def _integer(value: Any) -> int | None:
 
 
 def _slug(value: str) -> str:
-    return re.sub(r"[^A-Za-z0-9]+", "-", value).strip("-").upper() or "UNNAMED"
+    return source_key_slug(value, upper=True, default="UNNAMED")
 
 
 def _is_header(row: list[Any]) -> bool:
@@ -372,7 +371,6 @@ class DoePowerPlantAdapter:
                     ownership=ownership,
                     ownership_type=ownership_type,
                     operator_type=operator_type,
-                    public_access_class="UNKNOWN",
                     record_status="unknown",
                     location=LocationData(
                         precision="unknown",
@@ -409,7 +407,6 @@ class DoePowerPlantAdapter:
                                 "operator": payload.get("operator"),
                                 "owner": payload.get("owner"),
                                 "owner_type": payload.get("owner_type"),
-                                "contract_type": payload.get("contract_type"),
                                 "date_commissioned": payload.get("date_commissioned"),
                                 "operating_hours": payload.get("operating_hours"),
                             },
@@ -422,7 +419,6 @@ class DoePowerPlantAdapter:
                         connection_type=_text(payload.get("connection_type")) or None,
                         grid=_text(payload.get("grid")) or None,
                         owner_type=_text(payload.get("owner_type")) or None,
-                        contract_type=_text(payload.get("contract_type")) or None,
                         installed_mw=installed,
                         dependable_mw=dependable,
                         number_of_units=_integer(payload.get("number_of_units")),

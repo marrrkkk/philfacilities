@@ -29,6 +29,7 @@ SOURCE_GROUPS = (GROUP_APPROVED, GROUP_SKIPPED)
 PUBLISHER_TYPE_BY_AGENCY = {
     "bettergov": "community",
     "osm": "community",
+    "wikipedia": "community",
 }
 
 

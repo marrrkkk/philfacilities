@@ -17,6 +17,7 @@ from ..acquisition import (
     send_failure_alert,
     send_ingestion_failure_alert,
 )
+from ..bulk_rebuild import deferred_search_indexes
 from ..config import get_settings
 from ..replay import ReplayManifestError, replay_manifest
 from ..source_runner import run_selection, summarize_results, validate_source
@@ -200,6 +201,16 @@ def source_run(
             ),
         ),
     ] = False,
+    bulk_rebuild: Annotated[
+        bool,
+        typer.Option(
+            "--bulk-rebuild",
+            help=(
+                "Scratch national rebuild: defer search GIN indexes until the end, "
+                "disable synchronous_commit, and refresh read views once."
+            ),
+        ),
+    ] = False,
     json_output: Annotated[bool, typer.Option("--json", help="Emit JSON.")] = True,
 ) -> None:
     """Acquire and ingest one or more sources through the generic runner."""
@@ -223,19 +234,46 @@ def source_run(
     if pbf_path is not None:
         options["pbf_path"] = str(pbf_path)
     settings = get_settings()
+    if bulk_rebuild:
+        settings = settings.model_copy(update={"synchronous_commit": False})
     engine, session = _session()
     try:
-        results = run_selection(
-            session,
-            settings,
-            selected,
-            reprocess=reprocess,
-            force_reapply=force_reapply,
-            dry_run=dry_run,
-            input_path=input_path,
-            options=options,
-            enqueue_matches=enqueue_matches,
-        )
+        if bulk_rebuild:
+            # Defer search indexes for the whole selection; they are rebuilt in
+            # one parallel maintenance pass before the final view refresh.
+            with deferred_search_indexes(session):
+                results = run_selection(
+                    session,
+                    settings,
+                    selected,
+                    reprocess=reprocess,
+                    force_reapply=force_reapply,
+                    dry_run=dry_run,
+                    input_path=input_path,
+                    options=options,
+                    enqueue_matches=enqueue_matches,
+                    finalize=(group == "approved"),
+                    defer_mv_refresh=True,
+                    skip_final_refresh=True,
+                )
+            # Refresh once more after the indexes exist, rather than before
+            # they are rebuilt (bulk rebuild defers both).
+            from ..pipeline.coverage_refresh import refresh_all_mvs
+
+            refresh_all_mvs(session)
+        else:
+            results = run_selection(
+                session,
+                settings,
+                selected,
+                reprocess=reprocess,
+                force_reapply=force_reapply,
+                dry_run=dry_run,
+                input_path=input_path,
+                options=options,
+                enqueue_matches=enqueue_matches,
+                finalize=(group == "approved"),
+            )
     finally:
         session.close()
         engine.dispose()

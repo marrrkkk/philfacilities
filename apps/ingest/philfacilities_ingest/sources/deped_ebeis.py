@@ -9,10 +9,11 @@ never exposed by the public API.
 from __future__ import annotations
 
 import re
-from html.parser import HTMLParser
 from typing import Any
 
+from .. import native
 from ..contracts import (
+    CandidateBatch,
     FacilityCandidate,
     LocationData,
     ParsedRelease,
@@ -21,45 +22,11 @@ from ..contracts import (
     SchoolData,
     ValidationIssue,
     ValidationResult,
+    candidate_batch_from_candidates,
 )
 from ..identity import deped_prefixed_school_id, school_name_key
+from .common import FirstTableParser as _TableParser
 from .common import clean_text, normalise_code
-
-
-class _TableParser(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
-        self.rows: list[list[str]] = []
-        self._row: list[str] | None = None
-        self._cell: list[str] | None = None
-        self._in_table = False
-        self._tables = 0
-
-    def handle_starttag(self, tag: str, _attrs: list[tuple[str, str | None]]) -> None:
-        tag = tag.lower()
-        if tag == "table":
-            self._tables += 1
-            self._in_table = self._tables == 1
-        elif self._in_table and tag == "tr":
-            self._row = []
-        elif self._in_table and tag in {"td", "th"} and self._row is not None:
-            self._cell = []
-
-    def handle_data(self, data: str) -> None:
-        if self._cell is not None:
-            self._cell.append(data)
-
-    def handle_endtag(self, tag: str) -> None:
-        tag = tag.lower()
-        if tag in {"td", "th"} and self._cell is not None and self._row is not None:
-            self._row.append(clean_text(" ".join(self._cell)) or "")
-            self._cell = None
-        elif tag == "tr" and self._row is not None:
-            if any(self._row):
-                self.rows.append(self._row)
-            self._row = None
-        elif tag == "table" and self._in_table:
-            self._in_table = False
 
 
 def parse_masterlist_html(html: str) -> tuple[list[str], list[dict[str, Any]]]:
@@ -114,7 +81,10 @@ class DepEdEBEISAdapter:
         self.spec = spec
 
     def parse(self, spec: ReleaseSpec) -> ParsedRelease:
-        _header, rows = parse_masterlist_html(spec.content.decode("utf-8", errors="replace"))
+        if native.HAS_NATIVE:
+            _header, rows = native.parse_html_table(spec.content)
+        else:
+            _header, rows = parse_masterlist_html(spec.content.decode("utf-8", errors="replace"))
         parsed: list[ParsedRow] = []
         for row in rows:
             school_id = normalise_code(row.get("School ID"))
@@ -260,7 +230,7 @@ class DepEdEBEISAdapter:
             aliases[row.source_record_key] = (row, base_id)
         return aliases
 
-    def normalize(self, parsed: ParsedRelease) -> list[FacilityCandidate]:
+    def normalize(self, parsed: ParsedRelease) -> CandidateBatch:
         aliases = self._prefixed_aliases(parsed)
         candidates: list[FacilityCandidate] = []
         for row in parsed.rows:
@@ -302,4 +272,8 @@ class DepEdEBEISAdapter:
         # only enrich an established record, never create it under a different
         # identity. The sort is stable, so source order is preserved otherwise.
         candidates.sort(key=lambda candidate: candidate.enrichment_only)
-        return candidates
+        return candidate_batch_from_candidates(
+            candidates,
+            parser_version=self.parser_version,
+            native=native.HAS_NATIVE,
+        )

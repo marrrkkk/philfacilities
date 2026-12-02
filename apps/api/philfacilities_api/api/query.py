@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from sqlalchemy import and_, exists, or_, select
+from sqlalchemy import exists, select
 
 from ..errors import ApiError
 from ..models import (
@@ -15,7 +15,7 @@ from ..models import (
     Release,
     SourceRecord,
 )
-from ..rights import PUBLIC_RIGHTS
+from ..publication import public_dataset_release_condition
 from ..services import public_facility_index_filter
 
 
@@ -27,7 +27,6 @@ def facility_conditions(
     ownership: str | None = None,
     ownership_type: str | None = None,
     operator_type: str | None = None,
-    public_access_class: str | None = None,
     facility_kind: str | None = None,
     function: str | None = None,
     q: str | None = None,
@@ -71,8 +70,6 @@ def facility_conditions(
         conditions.append(Facility.ownership_type == ownership_type)
     if operator_type:
         conditions.append(Facility.operator_type == operator_type)
-    if public_access_class:
-        conditions.append(Facility.public_access_class == public_access_class)
     if facility_kind:
         conditions.append(Facility.facility_kind == facility_kind)
     if function:
@@ -143,16 +140,7 @@ def facility_conditions(
         # Match a facility when at least one of its rights-cleared source releases
         # overlaps the requested interval. A release with no recorded boundary cannot
         # be proven to fall inside the interval, so it does not match.
-        period_conditions = [
-            or_(
-                Dataset.is_synthetic.is_(True),
-                and_(
-                    Dataset.redistribution_status.in_(tuple(PUBLIC_RIGHTS)),
-                    Dataset.publication_status.in_(("approved", "published")),
-                    Release.publication_status.in_(("approved", "published")),
-                ),
-            ),
-        ]
+        period_conditions = [public_dataset_release_condition()]
         if reference_period_start:
             period_conditions.append(Release.reference_period_end >= reference_period_start)
         if reference_period_end:

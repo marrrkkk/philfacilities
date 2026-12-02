@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from philfacilities_api.taxonomy import CATEGORY_SUBTYPES
 
+from .taxonomy_labels import fold_label as _fold
+
 CANONICAL_SCHOOL_SUBTYPES = frozenset(CATEGORY_SUBTYPES["school"])
 
 # Raw label -> controlled subtype. Keys are case/space/underscore folded.
@@ -54,12 +56,6 @@ NON_SCHOOL_LABELS = frozenset(
         "toilets",
     }
 )
-
-
-def _fold(value: str | None) -> str:
-    return " ".join(
-        (value or "").replace("_", " ").replace("-", " ").replace("/", " ").split()
-    ).lower()
 
 
 def classify_school_subtype(value: str | None) -> tuple[bool, str | None]:

@@ -28,6 +28,8 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from .uuid7 import uuid7
+
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
     "uq": "uq_%(table_name)s_%(column_0_name)s",
@@ -43,6 +45,21 @@ class Base(DeclarativeBase):
 
 def uuid_pk() -> Mapped[uuid.UUID]:
     return mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+
+
+def uuid7_pk() -> Mapped[uuid.UUID]:
+    """Ordered primary key for high-volume, append-heavy tables.
+
+    The default is applied client-side so ORM inserts and set-based SQL inserts
+    both receive ordered keys; migration 0036 installs the equivalent server-side
+    default for inserts that omit the column entirely.
+    """
+
+    # The matching server-side default is installed by migration 0036 so that
+    # set-based INSERT ... SELECT statements also get ordered keys. It is not
+    # declared here: migration 0001 runs create_all before 0036 defines the
+    # function, so a metadata-level DEFAULT would break a fresh database.
+    return mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid7)
 
 
 def created_at() -> Mapped[datetime]:
@@ -203,7 +220,7 @@ class SourceRecord(Base):
         {"schema": "source"},
     )
 
-    id: Mapped[uuid.UUID] = uuid_pk()
+    id: Mapped[uuid.UUID] = uuid7_pk()
     release_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("source.releases.id", ondelete="CASCADE"), nullable=False
     )
@@ -260,7 +277,7 @@ class Facility(Base):
         {"schema": "core"},
     )
 
-    id: Mapped[uuid.UUID] = uuid_pk()
+    id: Mapped[uuid.UUID] = uuid7_pk()
     slug: Mapped[str | None] = mapped_column(String(180), unique=True)
     display_name: Mapped[str] = mapped_column(String(300), nullable=False)
     official_name: Mapped[str | None] = mapped_column(String(300))
@@ -273,7 +290,6 @@ class Facility(Base):
     ownership: Mapped[str] = mapped_column(String(40), nullable=False, default="unknown")
     ownership_type: Mapped[str] = mapped_column(String(50), nullable=False, default="UNKNOWN")
     operator_type: Mapped[str] = mapped_column(String(50), nullable=False, default="UNKNOWN")
-    public_access_class: Mapped[str] = mapped_column(String(40), nullable=False, default="UNKNOWN")
     access_conditions: Mapped[str | None] = mapped_column(Text)
     record_status: Mapped[str] = mapped_column(String(40), nullable=False, default="unknown")
     publication_status: Mapped[str] = mapped_column(String(40), nullable=False, default="internal")
@@ -342,121 +358,6 @@ class FacilityFunction(Base):
     created_at: Mapped[datetime] = created_at()
 
 
-class FacilityContact(Base):
-    """A source-linked contact channel for a facility.
-
-    Contacts are separate rows so several sources can each publish a phone,
-    email, website, or opening-hours claim without one silently overwriting
-    another. Only institutional channels are stored; personal contact names and
-    private numbers do not belong in this table.
-    """
-
-    __tablename__ = "facility_contacts"
-    __table_args__ = (
-        UniqueConstraint(
-            "facility_id",
-            "contact_type",
-            "value",
-            "source_record_id",
-            name="uq_facility_contact_source",
-        ),
-        CheckConstraint(
-            "contact_type IN ('phone', 'email', 'website', 'opening_hours', 'other')",
-            name="facility_contact_type_allowed",
-        ),
-        Index("ix_core_facility_contacts_facility_type", "facility_id", "contact_type"),
-        {"schema": "core"},
-    )
-
-    id: Mapped[uuid.UUID] = uuid_pk()
-    facility_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("core.facilities.id", ondelete="CASCADE"), nullable=False
-    )
-    contact_type: Mapped[str] = mapped_column(String(30), nullable=False)
-    value: Mapped[str] = mapped_column(String(500), nullable=False)
-    label: Mapped[str | None] = mapped_column(String(120))
-    source_record_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("source.records.id", ondelete="SET NULL")
-    )
-    source_field: Mapped[str | None] = mapped_column(String(160))
-    valid_from: Mapped[date | None] = mapped_column(Date)
-    valid_to: Mapped[date | None] = mapped_column(Date)
-    review_status: Mapped[str] = mapped_column(
-        String(40), nullable=False, default="source_supplied"
-    )
-    created_at: Mapped[datetime] = created_at()
-
-
-class FacilityService(Base):
-    """A service delivered at a facility, only where an authoritative record says so."""
-
-    __tablename__ = "facility_services"
-    __table_args__ = (
-        UniqueConstraint(
-            "facility_id", "service_code", "source_record_id", name="uq_facility_service_source"
-        ),
-        Index("ix_core_facility_services_code", "service_code"),
-        {"schema": "core"},
-    )
-
-    id: Mapped[uuid.UUID] = uuid_pk()
-    facility_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("core.facilities.id", ondelete="CASCADE"), nullable=False
-    )
-    service_code: Mapped[str] = mapped_column(String(80), nullable=False)
-    service_name: Mapped[str | None] = mapped_column(String(200))
-    source_record_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("source.records.id", ondelete="SET NULL")
-    )
-    source_field: Mapped[str | None] = mapped_column(String(160))
-    valid_from: Mapped[date | None] = mapped_column(Date)
-    valid_to: Mapped[date | None] = mapped_column(Date)
-    details: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
-    created_at: Mapped[datetime] = created_at()
-
-
-class FacilityRole(Base):
-    """One role relationship (owner, operator, host, regulator, ...) with evidence.
-
-    Roles are deliberately not collapsed into a single ``agency`` field: a private
-    hospital can be privately owned and operated, licensed by DOH and accredited by
-    PhilHealth, and none of those facts makes it government-owned.
-    """
-
-    __tablename__ = "facility_roles"
-    __table_args__ = (
-        UniqueConstraint(
-            "facility_id",
-            "role_type",
-            "entity_name",
-            "source_record_id",
-            name="uq_facility_role_source",
-        ),
-        Index("ix_core_facility_roles_type", "role_type"),
-        CheckConstraint(
-            "role_type IN ('OWNER', 'OPERATOR', 'MANAGER', 'HOST', 'LANDLORD', 'FUNDER', "
-            "'REGULATOR', 'LICENSOR', 'ACCREDITOR', 'RECOGNITION_AUTHORITY', 'AFFILIATOR')",
-            name="facility_role_type_allowed",
-        ),
-        {"schema": "core"},
-    )
-
-    id: Mapped[uuid.UUID] = uuid_pk()
-    facility_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("core.facilities.id", ondelete="CASCADE"), nullable=False
-    )
-    role_type: Mapped[str] = mapped_column(String(40), nullable=False)
-    entity_name: Mapped[str] = mapped_column(String(300), nullable=False)
-    entity_type: Mapped[str | None] = mapped_column(String(50))
-    source_record_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("source.records.id", ondelete="SET NULL")
-    )
-    valid_from: Mapped[date | None] = mapped_column(Date)
-    valid_to: Mapped[date | None] = mapped_column(Date)
-    evidence: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
-    created_at: Mapped[datetime] = created_at()
-
-
 class FacilityRelationship(Base):
     """A typed link between two canonical facilities or a facility and its site.
 
@@ -511,7 +412,7 @@ class FacilitySourceLink(Base):
         {"schema": "source"},
     )
 
-    id: Mapped[uuid.UUID] = uuid_pk()
+    id: Mapped[uuid.UUID] = uuid7_pk()
     facility_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("core.facilities.id", ondelete="CASCADE"), nullable=False
     )
@@ -629,9 +530,6 @@ class AdministrativeUnit(Base):
     geographic_level: Mapped[str] = mapped_column(String(40), nullable=False)
     parent_psgc_code: Mapped[str | None] = mapped_column(String(12))
     correspondence_code: Mapped[str | None] = mapped_column(String(12))
-    old_name: Mapped[str | None] = mapped_column(String(200))
-    city_class: Mapped[str | None] = mapped_column(String(40))
-    income_classification: Mapped[str | None] = mapped_column(String(40))
     urban_rural: Mapped[str | None] = mapped_column(String(20))
     island_region: Mapped[str | None] = mapped_column(String(80))
     valid_from: Mapped[date | None] = mapped_column(Date)
@@ -714,6 +612,17 @@ class FacilityLocation(Base):
             postgresql_using="gist",
             postgresql_where=text("is_current"),
         ),
+        # The map endpoint filters current locations by numeric viewport bounds
+        # and only needs facility_id for the publication join. A covering
+        # partial btree lets sparse viewports stop after one page instead of
+        # building a national bitmap from the GiST index.
+        Index(
+            "ix_core_facility_locations_current_lat_lon",
+            "latitude",
+            "longitude",
+            postgresql_include=["facility_id"],
+            postgresql_where=text("is_current"),
+        ),
         Index("ix_core_facility_locations_psgc", "psgc_code"),
         # The unique current-location index is partial, so every merge, undo,
         # and profile read still scanned the whole table by facility_id.
@@ -733,15 +642,18 @@ class FacilityLocation(Base):
         {"schema": "core"},
     )
 
-    id: Mapped[uuid.UUID] = uuid_pk()
+    id: Mapped[uuid.UUID] = uuid7_pk()
     facility_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("core.facilities.id", ondelete="CASCADE"), nullable=False
     )
     source_record_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("source.records.id", ondelete="SET NULL")
     )
+    # The explicit ix_core_facility_locations_geom index below already indexes
+    # this column as GiST. GeoAlchemy's automatic spatial index would build a
+    # second, redundant GiST index and pay for it on every location write.
     geom: Mapped[Any | None] = mapped_column(
-        Geography(geometry_type="POINT", srid=4326), nullable=True
+        Geography(geometry_type="POINT", srid=4326, spatial_index=False), nullable=True
     )
     latitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
     longitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
@@ -767,7 +679,7 @@ class AttributeAssertion(Base):
         {"schema": "core"},
     )
 
-    id: Mapped[uuid.UUID] = uuid_pk()
+    id: Mapped[uuid.UUID] = uuid7_pk()
     facility_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("core.facilities.id", ondelete="CASCADE"), nullable=False
     )
@@ -861,36 +773,6 @@ class SchoolProfile(Base):
     valid_to: Mapped[date | None] = mapped_column(Date)
 
 
-class ResourceObservation(Base):
-    __tablename__ = "resource_observations"
-    __table_args__ = (
-        UniqueConstraint(
-            "facility_id",
-            "school_year",
-            "resource_code",
-            "source_record_id",
-            name="uq_resource_observation",
-        ),
-        Index("ix_school_resource_facility_year", "facility_id", "school_year"),
-        {"schema": "school"},
-    )
-
-    id: Mapped[uuid.UUID] = uuid_pk()
-    facility_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("core.facilities.id", ondelete="CASCADE"), nullable=False
-    )
-    school_year: Mapped[str] = mapped_column(String(20), nullable=False)
-    resource_category: Mapped[str] = mapped_column(String(80), nullable=False)
-    resource_code: Mapped[str] = mapped_column(String(80), nullable=False)
-    value_numeric: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
-    value_text: Mapped[str | None] = mapped_column(Text)
-    unit: Mapped[str | None] = mapped_column(String(40))
-    source_record_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("source.records.id", ondelete="SET NULL")
-    )
-    observed_at: Mapped[datetime] = created_at()
-
-
 class HealthProfile(Base):
     __tablename__ = "profiles"
     __table_args__ = (
@@ -936,7 +818,6 @@ class UtilityProfile(Base):
     connection_type: Mapped[str | None] = mapped_column(String(40))
     grid: Mapped[str | None] = mapped_column(String(40))
     owner_type: Mapped[str | None] = mapped_column(String(80))
-    contract_type: Mapped[str | None] = mapped_column(String(80))
     installed_mw: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     dependable_mw: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     number_of_units: Mapped[int | None] = mapped_column(Integer)
@@ -1064,7 +945,7 @@ class QualityIssue(Base):
         {"schema": "quality"},
     )
 
-    id: Mapped[uuid.UUID] = uuid_pk()
+    id: Mapped[uuid.UUID] = uuid7_pk()
     facility_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("core.facilities.id", ondelete="CASCADE")
     )
@@ -1081,6 +962,50 @@ class QualityIssue(Base):
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="open")
     created_at: Mapped[datetime] = created_at()
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class CorrectionSuggestion(Base):
+    """An anonymous user-reported field correction awaiting maintainer review.
+
+    A submission is a tip, not authoritative evidence. It is stored internally and
+    never exposed through a public endpoint. Only a maintainer who verifies an
+    official source may accept and apply it, through source-backed assertions and
+    an append-only change event. No reporter identity or contact is collected.
+    """
+
+    __tablename__ = "correction_suggestions"
+    __table_args__ = (
+        UniqueConstraint("dedupe_key", name="uq_correction_suggestions_dedupe_key"),
+        CheckConstraint(
+            "status IN ('pending', 'accepted', 'rejected', 'applied')",
+            name="status_allowed",
+        ),
+        Index("ix_quality_corrections_status_created", "status", "created_at"),
+        Index("ix_quality_corrections_facility", "facility_id"),
+        {"schema": "quality"},
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    facility_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("core.facilities.id", ondelete="CASCADE"), nullable=False
+    )
+    attribute_name: Mapped[str] = mapped_column(String(80), nullable=False)
+    # Server-side snapshot of the currently published value; the reporter's
+    # claim about the old value is never trusted.
+    observed_value: Mapped[str | None] = mapped_column(Text)
+    proposed_value: Mapped[str] = mapped_column(Text, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence_url: Mapped[str | None] = mapped_column(Text)
+    dedupe_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending")
+    reviewer: Mapped[str | None] = mapped_column(String(120))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    review_note: Mapped[str | None] = mapped_column(Text)
+    resolution: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    change_event_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("history.facility_change_events.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = created_at()
 
 
 class MatchCandidate(Base):
@@ -1154,7 +1079,7 @@ class FacilityChangeEvent(Base):
         {"schema": "history"},
     )
 
-    id: Mapped[uuid.UUID] = uuid_pk()
+    id: Mapped[uuid.UUID] = uuid7_pk()
     facility_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("core.facilities.id", ondelete="CASCADE"), nullable=False
     )

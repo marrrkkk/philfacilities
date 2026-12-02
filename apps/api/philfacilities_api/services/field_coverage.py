@@ -25,17 +25,13 @@ from sqlalchemy.sql import Select
 from ..models import (
     Dataset,
     Facility,
-    FacilityContact,
     FacilityFunction,
     FacilityLocation,
     FacilityRelationship,
-    FacilityRole,
-    FacilityService,
     FacilitySourceLink,
     HealthAccreditation,
     HealthProfile,
     Release,
-    ResourceObservation,
     SchoolProfile,
     SourceRecord,
     UtilityProfile,
@@ -358,12 +354,6 @@ FIELDS: tuple[FieldDefinition, ...] = (
         scalar=_filled(Facility.operator_type, unknown="UNKNOWN"),
     ),
     FieldDefinition(
-        "public_access_class",
-        "summary",
-        "UNKNOWN means the source did not establish conditions of entry",
-        scalar=_filled(Facility.public_access_class, unknown="UNKNOWN"),
-    ),
-    FieldDefinition(
         "functions[]", "summary", COLLECTION_SEMANTICS, child=_child_ids(FacilityFunction)
     ),
     FieldDefinition(
@@ -393,13 +383,6 @@ FIELDS: tuple[FieldDefinition, ...] = (
         NULL_SEMANTICS + "; null never implies unrestricted access",
         scalar=_filled(Facility.access_conditions),
     ),
-    FieldDefinition(
-        "contacts[]", "detail", COLLECTION_SEMANTICS, child=_child_ids(FacilityContact)
-    ),
-    FieldDefinition(
-        "services[]", "detail", COLLECTION_SEMANTICS, child=_child_ids(FacilityService)
-    ),
-    FieldDefinition("roles[]", "detail", COLLECTION_SEMANTICS, child=_child_ids(FacilityRole)),
     FieldDefinition("relationships[]", "detail", COLLECTION_SEMANTICS, child=_relationship_ids()),
     FieldDefinition(
         "function_details[]",
@@ -442,13 +425,6 @@ FIELDS: tuple[FieldDefinition, ...] = (
         child=_profile_ids(SchoolProfile, SchoolProfile.district),
     ),
     FieldDefinition(
-        "school.resources[]",
-        "profile_school",
-        COLLECTION_SEMANTICS + "; denominator is public schools",
-        type_scope="school",
-        child=_child_ids(ResourceObservation),
-    ),
-    FieldDefinition(
         "health.licensing_status",
         "profile_health",
         NULL_SEMANTICS + "; denominator is public health facilities; not operational status",
@@ -474,7 +450,7 @@ FIELDS: tuple[FieldDefinition, ...] = (
 
 # The definition version is about this mapping, not a data release. Bump it when
 # a field path, scope, or counting rule changes so cached clients can invalidate.
-FIELD_COVERAGE_VERSION = "1.3"
+FIELD_COVERAGE_VERSION = "1.6"
 
 COVERAGE_CAVEATS = (
     "Counts are computed at request time over public facilities using the same "

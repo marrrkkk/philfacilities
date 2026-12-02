@@ -22,6 +22,11 @@ class IngestSettings(BaseSettings):
     # Optional operator-supplied webhook for actionable source-check failures.
     # No vendor or channel is assumed; leave unset to disable outbound alerts.
     alert_webhook_url: str | None = None
+    # Raw releases are immutable and SHA-256 verified, and every ingest run is
+    # idempotent. Skip the per-transaction WAL fsync during bulk apply; on an
+    # unclean crash the interrupted release is cleanly superseded on retry.
+    # Strict/test environments can opt back in with PHILFACILITIES_SYNCHRONOUS_COMMIT=true.
+    synchronous_commit: bool = False
 
 
 @lru_cache

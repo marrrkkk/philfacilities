@@ -72,4 +72,5 @@ def test_one_missing_pdf_does_not_abort_the_catalogue(monkeypatch):
     assert isinstance(acquired, AcquiredRelease)
     assert acquired.filename == present.filename
     assert acquired.dataset_slug == "philhealth-present"
+    assert "provider-category PDF" in (acquired.description or "")
     assert acquired.content.startswith(b"%PDF")

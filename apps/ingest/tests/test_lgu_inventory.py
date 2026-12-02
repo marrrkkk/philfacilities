@@ -170,15 +170,14 @@ def test_duplicate_name_is_a_warning_not_a_rejection(tmp_path: Path) -> None:
     assert "duplicate_facility_name_in_lgu" in codes(result)
 
 
-def test_invalid_inclusion_and_access_classes_are_rejected(tmp_path: Path) -> None:
+def test_invalid_inclusion_class_is_rejected(tmp_path: Path) -> None:
     path = write_csv(
         tmp_path / "inventory.csv",
-        [valid_row(inclusion_class="GOVERNMENT_OWNED", public_access_class="OPEN")],
+        [valid_row(inclusion_class="GOVERNMENT_OWNED")],
     )
     result = validate_inventory(path)
     assert result.rejected == 1
     assert "invalid_inclusion_class" in codes(result)
-    assert "invalid_public_access_class" in codes(result)
 
 
 def test_read_inventory_strips_bom_and_headers(tmp_path: Path) -> None:

@@ -37,6 +37,31 @@ from .sources.connectors.base import (
 from .sources.definitions import SourceDefinition
 
 
+@dataclass(frozen=True)
+class RunOptions:
+    """Options shared by every release in one selection.
+
+    ``defer_mv_refresh`` is set by batch selections so each release is applied
+    without re-scanning the whole registry; the caller refreshes both read
+    projections exactly once after the batch (and after finalization).
+    """
+
+    reprocess: bool = False
+    force_reapply: bool = False
+    dry_run: bool = False
+    enqueue_matches: bool = False
+    defer_mv_refresh: bool = False
+
+    def as_kwargs(self) -> dict[str, Any]:
+        return {
+            "reprocess": self.reprocess,
+            "force_reapply": self.force_reapply,
+            "dry_run": self.dry_run,
+            "enqueue_matches": self.enqueue_matches,
+            "defer_mv_refresh": self.defer_mv_refresh,
+        }
+
+
 @dataclass
 class SourceOutcome:
     key: str
@@ -181,6 +206,7 @@ def _apply_release(
     settings: IngestSettings,
     reprocess: bool,
     force_reapply: bool = False,
+    defer_mv_refresh: bool = False,
 ) -> SourceOutcome:
     if acquired.kind == KIND_GEOGRAPHY:
         result: IngestResult = run_geography_ingestion(
@@ -231,6 +257,7 @@ def _apply_release(
         settings=settings,
         reprocess=reprocess,
         force_reapply=force_reapply,
+        defer_mv_refresh=defer_mv_refresh,
     )
     return SourceOutcome(
         key=definition.key,
@@ -256,6 +283,7 @@ def run_source(
     options: dict[str, Any] | None = None,
     acquirer: HttpAcquirer | None = None,
     enqueue_matches: bool = False,
+    defer_mv_refresh: bool = False,
 ) -> list[SourceOutcome]:
     definition = get_definition(key)
     connector = get_connector(key)
@@ -308,6 +336,7 @@ def run_source(
                         settings=settings,
                         reprocess=reprocess,
                         force_reapply=force_reapply,
+                        defer_mv_refresh=defer_mv_refresh,
                     )
             except Exception as exc:  # one release failure keeps the rest of a group running
                 session.rollback()
@@ -409,22 +438,58 @@ def run_selection(
     input_path: Path | None = None,
     options: dict[str, Any] | None = None,
     enqueue_matches: bool = False,
+    finalize: bool = False,
+    defer_mv_refresh: bool = True,
+    skip_final_refresh: bool = False,
 ) -> list[dict[str, Any]]:
+    """Run a selection, refreshing read projections once at the end.
+
+    A batch selection defaults to deferred refreshes. Each individual release
+    skips the expensive full-registry MV scan; after all releases (and the
+    optional finalization) both projections are refreshed together on two
+    connections. Pass ``defer_mv_refresh=False`` to keep the per-release hook
+    for a single-source interactive run.
+    """
+
     selected = select_keys(keys, group=group, exclude=exclude)
+    run_options = RunOptions(
+        reprocess=reprocess,
+        force_reapply=force_reapply,
+        dry_run=dry_run,
+        enqueue_matches=enqueue_matches,
+        defer_mv_refresh=defer_mv_refresh,
+    )
     results: list[dict[str, Any]] = []
     for key in selected:
         outcomes = run_source(
             session,
             settings,
             key,
-            reprocess=reprocess,
-            force_reapply=force_reapply,
-            dry_run=dry_run,
             input_path=input_path,
             options=options,
-            enqueue_matches=enqueue_matches,
+            **run_options.as_kwargs(),
         )
         results.extend(outcome.to_dict() for outcome in outcomes)
+    if finalize and not dry_run:
+        # An approved-group run must reproduce the finished registry, not just
+        # the raw source claims. The finishing pass is deterministic and
+        # idempotent, so re-running an unchanged release converges.
+        from .finalize import finalize_data
+
+        results.append(
+            {
+                "key": "finalize-data",
+                "dataset": "canonical",
+                "status": "applied",
+                "stats": finalize_data(session, apply=True),
+            }
+        )
+    if defer_mv_refresh and not dry_run and selected and not skip_final_refresh:
+        # Exactly one refresh per batch, after the last canonical write. This
+        # replaces the ~70 per-release full scans seen in national rebuilds.
+        from .pipeline.coverage_refresh import refresh_all_mvs
+
+        refresh_all_mvs(session)
     return results
 
 

@@ -30,18 +30,14 @@ from ..contracts import (
     ValidationResult,
 )
 from .common import clean_text
+from .common import strip_tags_and_collapse as _clean
 
 OPPF_URL = "https://bucor.gov.ph/?page_id=303"
 FACILITY_LINK_RE = re.compile(
     r'<a[^>]+href="(?P<href>[^"]*\?page_id=(?P<page_id>\d+))"[^>]*>(?P<label>.*?)</a>',
     re.S | re.I,
 )
-TAG_RE = re.compile(r"<[^>]+>")
 PAGE_TITLE_RE = re.compile(r'<h1[^>]*class="[^"]*page-title[^"]*"[^>]*>.*?</h1>', re.S | re.I)
-
-
-def _clean(value: str) -> str:
-    return re.sub(r"\s+", " ", html.unescape(TAG_RE.sub(" ", value))).strip()
 
 
 def parse_facility_links(document: str) -> list[dict[str, Any]]:
@@ -171,7 +167,6 @@ class BucorFacilityAdapter:
                     ownership="government",
                     ownership_type="NATIONAL_GOVERNMENT",
                     operator_type="NATIONAL_GOVERNMENT",
-                    public_access_class="RESTRICTED",
                     record_status="unknown",
                     location=LocationData(
                         precision="unknown",

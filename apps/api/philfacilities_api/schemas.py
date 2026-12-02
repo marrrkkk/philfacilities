@@ -15,8 +15,6 @@ from philfacilities_api.examples import (
     SUMMARY_EXAMPLE,
 )
 from philfacilities_api.taxonomy import (
-    ACCESS_CLASSES,
-    CONTACT_TYPES,
     FACILITY_CATEGORIES,
     INCLUSION_CLASSES,
     OWNERSHIP_TYPES,
@@ -29,7 +27,6 @@ InclusionClass = Literal[*INCLUSION_CLASSES]
 Ownership = Literal[*OWNERSHIP_VALUES]
 OwnershipType = Literal[*OWNERSHIP_TYPES]
 OperatorType = OwnershipType
-AccessClass = Literal[*ACCESS_CLASSES]
 FacilityKind = Literal[
     "facility",
     "site",
@@ -52,7 +49,6 @@ CoverageScope = Literal[
     "UNKNOWN_COVERAGE",
 ]
 RecordStatus = Literal[*RECORD_STATUSES]
-ContactType = Literal[*CONTACT_TYPES]
 LocationPrecision = Literal[
     "gps_verified",
     "field_verified",
@@ -162,17 +158,6 @@ class SchoolProfileOut(BaseModel):
     source_record_id: uuid.UUID | None = None
 
 
-class ResourceObservationOut(BaseModel):
-    school_year: str
-    resource_category: str
-    resource_code: str
-    value_numeric: float | None = None
-    value_text: str | None = None
-    unit: str | None = None
-    observed_at: datetime
-    source_record_id: uuid.UUID | None = None
-
-
 class HealthProfileOut(BaseModel):
     doh_facility_id: str | None = None
     facility_major_type: str | None = None
@@ -191,7 +176,6 @@ class UtilityProfileOut(BaseModel):
     connection_type: str | None = None
     grid: str | None = None
     owner_type: str | None = None
-    contract_type: str | None = None
     installed_mw: float | None = None
     dependable_mw: float | None = None
     number_of_units: int | None = None
@@ -256,44 +240,6 @@ class FacilityFunctionOut(BaseModel):
     designation_status: str | None = None
 
 
-class FacilityServiceOut(BaseModel):
-    service_code: str
-    service_name: str | None = None
-    source_field: str | None = None
-    source_record_id: uuid.UUID | None = None
-    valid_from: date | None = None
-    valid_to: date | None = None
-
-
-class FacilityRoleOut(BaseModel):
-    role_type: str
-    entity_name: str
-    entity_type: str | None = None
-    source_record_id: uuid.UUID | None = None
-    valid_from: date | None = None
-    valid_to: date | None = None
-    evidence: dict[str, Any] | None = None
-
-
-class FacilityRelationshipOut(BaseModel):
-    relationship_type: str
-    related_facility_id: uuid.UUID
-    related_facility_name: str | None = None
-    related_facility_slug: str | None = None
-
-
-class ContactOut(BaseModel):
-    id: uuid.UUID
-    contact_type: ContactType
-    value: str
-    label: str | None = None
-    source_field: str | None = None
-    source_record_id: uuid.UUID | None = None
-    valid_from: date | None = None
-    valid_to: date | None = None
-    review_status: str
-
-
 class SourceRefOut(BaseModel):
     """Compact public identity of one source record behind a facility.
 
@@ -304,6 +250,47 @@ class SourceRefOut(BaseModel):
     agency_code: str
     dataset_slug: str
     source_record_id: str
+
+
+class FacilityRelationshipOut(BaseModel):
+    relationship_type: str
+    direction: Literal["outgoing", "incoming"]
+    related_facility_id: uuid.UUID
+    related_facility_name: str | None = None
+    related_facility_slug: str | None = None
+
+
+class FacilityRelativeOut(BaseModel):
+    """A parent or child shown on a facility profile.
+
+    The relationship is a typed edge, not a merge: the related facility keeps
+    its own identity, map point and directory entry. ``source_refs`` describes
+    the related facility's own registry identity. On a child profile, the
+    parent's refs are inherited context (for example its CHED or DepEd code);
+    they are not copied into the child's source links.
+    """
+
+    id: uuid.UUID
+    slug: str | None = None
+    display_name: str
+    facility_type: FacilityType
+    facility_kind: FacilityKind = "facility"
+    relationship_type: str = "PARENT_OF"
+    source_refs: list[SourceRefOut] = Field(default_factory=list)
+
+
+class FacilityParentOut(BaseModel):
+    """Compact parent link on list and card payloads.
+
+    The full parent object on ``FacilityDetail`` also carries the parent's
+    public ``source_refs`` so a child profile can present inherited registry
+    identifiers as context.
+    """
+
+    id: uuid.UUID
+    slug: str | None = None
+    display_name: str
+    relationship_type: str = "PARENT_OF"
 
 
 class FacilitySummary(BaseModel):
@@ -319,7 +306,6 @@ class FacilitySummary(BaseModel):
     ownership: Ownership
     ownership_type: OwnershipType = "UNKNOWN"
     operator_type: OperatorType = "UNKNOWN"
-    public_access_class: AccessClass = "UNKNOWN"
     record_status: RecordStatus
     publication_status: str
     is_synthetic: bool = False
@@ -328,6 +314,7 @@ class FacilitySummary(BaseModel):
     geography: GeographyOut
     source_count: int = 0
     source_refs: list[SourceRefOut] = Field(default_factory=list)
+    parent: FacilityParentOut | None = None
     updated_at: datetime
 
 
@@ -340,11 +327,10 @@ class FacilityDetail(FacilitySummary):
     health: HealthProfileOut | None = None
     utility: UtilityProfileOut | None = None
     accreditations: list[AccreditationOut] = Field(default_factory=list)
-    contacts: list[ContactOut] = Field(default_factory=list)
     function_details: list[FacilityFunctionOut] = Field(default_factory=list)
-    services: list[FacilityServiceOut] = Field(default_factory=list)
-    roles: list[FacilityRoleOut] = Field(default_factory=list)
     relationships: list[FacilityRelationshipOut] = Field(default_factory=list)
+    parent: FacilityRelativeOut | None = None
+    children: list[FacilityRelativeOut] = Field(default_factory=list)
     sources: list[SourceEvidence] = Field(default_factory=list)
     quality: FacilityQuality
     created_at: datetime
@@ -406,7 +392,6 @@ class FacilityCompactExtended(FacilityCompact):
     utility: UtilityProfileOut | None = None
     accreditations: list[AccreditationOut] | None = None
     licenses: list[LicenseOut] | None = None
-    resources: list[ResourceObservationOut] | None = None
     sources: list[SourceEvidence] | None = None
     assertions: list[AttributeAssertionOut] | None = None
 
@@ -433,6 +418,15 @@ class FacilityCompactListItem(BaseModel):
     updated_at: datetime
 
 
+class SearchIntentOut(BaseModel):
+    """A detected filter shown as a removable chip in the directory."""
+
+    field: str
+    value: str
+    label: str
+    confidence: Literal["applied", "suggested"] = "applied"
+
+
 class FacilityListResponse(BaseModel):
     items: list[FacilitySummary]
     next_cursor: str | None = None
@@ -441,6 +435,29 @@ class FacilityListResponse(BaseModel):
     # The default path still returns an integer, so existing clients are unchanged.
     total: int | None = None
     limit: int
+    # Relevance scores aligned with `items`; null on the default browse path.
+    # Kept at the page level so detail and compact card shapes never change.
+    scores: list[float | None] | None = None
+    # Smart-search metadata. Empty/null on the default browse path so existing
+    # clients keep the same effective payload.
+    did_you_mean: str | None = None
+    applied_intent: list[SearchIntentOut] = Field(default_factory=list)
+    suggested_intent: list[SearchIntentOut] = Field(default_factory=list)
+    sort: Literal["updated", "relevance"] = "updated"
+
+
+class SearchSuggestion(BaseModel):
+    type: Literal["facility", "place"]
+    id: str
+    label: str
+    secondary: str | None = None
+    score: float | None = None
+
+
+class SearchSuggestResponse(BaseModel):
+    query: str
+    suggestions: list[SearchSuggestion] = Field(default_factory=list)
+    did_you_mean: str | None = None
 
 
 class FacilityMapResponse(BaseModel):
@@ -499,7 +516,6 @@ class SchoolDetailResponse(BaseModel):
     """
 
     facility: FacilityDetail
-    resources: list[ResourceObservationOut]
 
 
 class HealthDetailResponse(BaseModel):
@@ -528,9 +544,6 @@ class AdministrativeUnitOut(ORMModel):
     geographic_level: str
     parent_psgc_code: str | None = None
     correspondence_code: str | None = None
-    old_name: str | None = None
-    city_class: str | None = None
-    income_classification: str | None = None
     urban_rural: str | None = None
     island_region: str | None = None
     valid_from: date | None = None
@@ -676,6 +689,36 @@ class QualityIssueOut(BaseModel):
     resolved_at: datetime | None = None
 
 
+class CorrectionIntakeIn(BaseModel):
+    """Anonymous correction report. No reporter identity or contact is collected."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    facility_id: str = Field(min_length=1, max_length=200)
+    attribute_name: str = Field(
+        min_length=1,
+        max_length=80,
+        description=(
+            "One of: facility_subtype, ownership, ownership_type, operator_type, "
+            "record_status. Other fields cannot be proposed."
+        ),
+    )
+    proposed_value: str = Field(min_length=1, max_length=500)
+    reason: str = Field(min_length=1, max_length=1000)
+    evidence_url: str | None = Field(default=None, max_length=2000)
+    turnstile_token: str | None = Field(default=None, max_length=4096)
+
+
+class CorrectionIntakeOut(BaseModel):
+    id: uuid.UUID
+    status: str
+    facility_id: uuid.UUID
+    attribute_name: str
+    observed_value: str | None = None
+    created_at: datetime
+    message: str
+
+
 class QualitySummary(BaseModel):
     as_of: datetime
     facility_count: int
@@ -749,7 +792,6 @@ class StatisticsOut(BaseModel):
     by_inclusion_class: dict[str, int] = Field(default_factory=dict)
     by_ownership_type: dict[str, int] = Field(default_factory=dict)
     by_category: dict[str, int] = Field(default_factory=dict)
-    by_access_class: dict[str, int] = Field(default_factory=dict)
     source_releases: int
     caveats: list[str] = Field(default_factory=list)
 
@@ -803,7 +845,6 @@ class CoverageOut(BaseModel):
     by_category: list[CoverageRow]
     by_subtype: list[CoverageSubtypeRow] = Field(default_factory=list)
     by_ownership_type: list[CoverageRow]
-    by_access_class: list[CoverageRow]
     by_region: list[CoverageRow]
     by_lgu_coverage: list[LguCoverageRow] = Field(default_factory=list)
     source_coverage: list[SourceCoverageRow]
@@ -857,9 +898,7 @@ class TaxonomyResponse(BaseModel):
     inclusion_classes: list[TaxonomyTermOut]
     ownership_types: list[TaxonomyTermOut]
     operator_types: list[TaxonomyTermOut]
-    access_classes: list[TaxonomyTermOut]
     record_statuses: list[TaxonomyTermOut]
-    contact_types: list[TaxonomyTermOut]
 
 
 class FieldCoverageEntry(BaseModel):

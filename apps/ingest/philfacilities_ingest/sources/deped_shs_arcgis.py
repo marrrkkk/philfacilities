@@ -37,6 +37,7 @@ from ..contracts import (
     ValidationIssue,
     ValidationResult,
 )
+from .common import bounded_float as _coordinate
 from .common import clean_text, normalise_code
 from .deped_bukas import MANAGEMENT_NORMALIZED, MANAGEMENT_OPERATOR
 from .deped_masterlist import SECTOR_CLASSIFICATION, SECTOR_NORMALIZED
@@ -196,16 +197,6 @@ def _text(value: Any) -> str | None:
     if not text or text.casefold() in {"<null>", "null", "n/a", "na"}:
         return None
     return text
-
-
-def _coordinate(value: Any, bounds: tuple[float, float]) -> float | None:
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return None
-    if not bounds[0] <= number <= bounds[1]:
-        return None
-    return number
 
 
 def _address_text(payload: dict[str, Any]) -> str | None:

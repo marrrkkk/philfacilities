@@ -10,7 +10,6 @@ from ..contracts import (
     ParsedRelease,
     ParsedRow,
     ReleaseSpec,
-    ResourceData,
     SchoolData,
     ValidationIssue,
     ValidationResult,
@@ -463,31 +462,11 @@ class DepEdResourceAdapter:
         )
 
     def normalize(self, parsed: ParsedRelease) -> list[FacilityCandidate]:
+        # Resource cells stay in the preserved raw release and are validated
+        # above; no resource observations are derived into canonical records.
         candidates = []
         for row in parsed.rows:
             group = row.normalized_payload
-            resources = []
-            for source_row in group["rows"]:
-                resources.append(
-                    ResourceData(
-                        school_year=group["school_year"],
-                        resource_category=clean_text(
-                            first_present(source_row, ["resource_category", "category"])
-                        )
-                        or "facility",
-                        resource_code=clean_text(
-                            first_present(source_row, ["resource_code", "code"])
-                        )
-                        or "unknown",
-                        value_numeric=parse_float(
-                            first_present(source_row, ["value", "value_numeric"])
-                        ),
-                        value_text=clean_text(
-                            first_present(source_row, ["value_text", "text_value"])
-                        ),
-                        unit=clean_text(first_present(source_row, ["unit", "units"])),
-                    )
-                )
             candidates.append(
                 FacilityCandidate(
                     source_record_key=row.source_record_key,
@@ -499,10 +478,7 @@ class DepEdResourceAdapter:
                     ownership="unknown",
                     record_status="unknown",
                     location=LocationData(),
-                    school=SchoolData(
-                        deped_school_id=group["school_id"],
-                        resources=resources,
-                    ),
+                    school=SchoolData(deped_school_id=group["school_id"]),
                 )
             )
         return candidates

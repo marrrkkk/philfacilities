@@ -501,6 +501,7 @@ def _run_full_write(
     raw_store: Path,
     report_dir: Path,
     reprocess: bool,
+    defer_mv_refresh: bool = True,
 ) -> dict[str, Any]:
     from philfacilities_ingest.config import IngestSettings
     from philfacilities_ingest.pipeline import run_ingestion
@@ -548,6 +549,7 @@ def _run_full_write(
                     session=session,
                     settings=settings,
                     reprocess=reprocess,
+                    defer_mv_refresh=defer_mv_refresh,
                 )
             result.full_write_ms = round((time.perf_counter() - file_started) * 1000.0, 3)
             result.status = outcome.status
@@ -583,6 +585,12 @@ def _run_full_write(
             file=sys.stderr,
         )
 
+    if defer_mv_refresh and any(result.status == "published" for result in results):
+        # One parallel refresh for the whole suite instead of one per file.
+        from philfacilities_ingest.pipeline.coverage_refresh import refresh_all_mvs
+
+        with session_factory() as session:
+            refresh_all_mvs(session)
     engine.dispose()
     wall_ms = round((time.perf_counter() - started) * 1000.0, 3)
     aggregate = _aggregate("full_write", workload, results, wall_ms)
@@ -590,6 +598,7 @@ def _run_full_write(
     aggregate["aggregate"]["sql_time_ms"] = round(sum(result.sql_time_ms for result in results), 3)
     aggregate["database"] = _database_name(database_url)
     aggregate["reprocess"] = reprocess
+    aggregate["deferred_mv_refresh"] = defer_mv_refresh
     return aggregate
 
 
@@ -632,6 +641,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--limit", type=int, help="Only process the first N files.")
     parser.add_argument(
+        "--no-defer-mv-refresh",
+        dest="defer_mv_refresh",
+        action="store_false",
+        help=(
+            "Refresh read projections after every file (the old behaviour). By default "
+            "benchmark suites defer the refresh until all files are applied."
+        ),
+    )
+    parser.set_defaults(defer_mv_refresh=True)
+    parser.add_argument(
         "--release-token",
         help=(
             "Pin the release label token. Use the same token for a first write and "
@@ -668,6 +687,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.raw_store,
                 args.report_dir,
                 args.reprocess,
+                defer_mv_refresh=args.defer_mv_refresh,
             )
         else:
             payload = _run_read_only(workload, files, run_token)

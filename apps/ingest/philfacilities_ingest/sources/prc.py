@@ -31,15 +31,11 @@ from ..contracts import (
     ValidationResult,
 )
 from .common import clean_text
+from .common import strip_tags_and_collapse as _clean
 
 PRC_LOCATOR_URL = "https://info.prc.gov.ph/prc-office-locator/regional-offices"
 IFRAME_RE = re.compile(r"<iframe\b[^>]*\bsrc=\"(?P<src>[^\"]+)\"[^>]*>", re.I | re.S)
 PARAGRAPH_RE = re.compile(r"<p\b[^>]*>(?P<body>.*?)</p>", re.I | re.S)
-TAG_RE = re.compile(r"<[^>]+>")
-
-
-def _clean(value: str) -> str:
-    return re.sub(r"\s+", " ", html.unescape(TAG_RE.sub(" ", value))).strip()
 
 
 def _coordinates(src: str) -> tuple[float, float] | None:
@@ -224,7 +220,6 @@ class PrcOfficeAdapter:
                     ownership="government",
                     ownership_type="NATIONAL_GOVERNMENT",
                     operator_type="NATIONAL_GOVERNMENT",
-                    public_access_class="UNKNOWN",
                     record_status="unknown",
                     location=LocationData(
                         latitude=latitude,

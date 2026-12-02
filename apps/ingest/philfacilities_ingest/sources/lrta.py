@@ -13,7 +13,6 @@ be read from the embedded schema metadata; otherwise the retrieval date is used.
 
 from __future__ import annotations
 
-import html
 import re
 from datetime import datetime
 from typing import Any
@@ -29,20 +28,14 @@ from ..contracts import (
     ValidationIssue,
     ValidationResult,
 )
-from .common import clean_text
+from .common import clean_text, source_key_slug
+from .common import strip_tags_and_collapse as _clean
 
 DISTANCE_URL = "https://www.lrta.gov.ph/distance-between-stations/"
 TABLE_RE = re.compile(r"<table\b(?P<attrs>[^>]*)>(?P<body>.*?)</table>", re.S | re.I)
 ROW_RE = re.compile(r"<tr\b[^>]*>(?P<body>.*?)</tr>", re.S | re.I)
 CELL_RE = re.compile(r"<t[dh]\b[^>]*>(?P<body>.*?)</t[dh]>", re.S | re.I)
-TAG_RE = re.compile(r"<[^>]+>")
 TOTAL_RE = re.compile(r"^TOTAL\s+DISTANCE$", re.I)
-
-
-def _clean(value: str) -> str:
-    text = TAG_RE.sub(" ", value)
-    text = html.unescape(text)
-    return re.sub(r"\s+", " ", text).strip()
 
 
 def _line_name(attrs: str) -> str | None:
@@ -104,7 +97,7 @@ def parse_distance_page(document: str) -> list[dict[str, Any]]:
 
 
 def _slug(value: str) -> str:
-    return re.sub(r"[^A-Za-z0-9]+", "-", value).strip("-").upper() or "UNNAMED"
+    return source_key_slug(value, upper=True, default="UNNAMED")
 
 
 def _record_key(line: str, station: str) -> str:
@@ -247,7 +240,6 @@ class LrtaStationAdapter:
                     ownership="government",
                     ownership_type="GOVERNMENT_UNSPECIFIED",
                     operator_type="GOVERNMENT_UNSPECIFIED",
-                    public_access_class="PUBLIC_PAID_OR_CONDITIONAL",
                     record_status="unknown",
                     location=LocationData(
                         precision="unknown",

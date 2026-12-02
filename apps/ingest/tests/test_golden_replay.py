@@ -34,7 +34,6 @@ FACILITY_FIELDS = (
     "ownership",
     "ownership_type",
     "operator_type",
-    "public_access_class",
     "access_conditions",
     "record_status",
     "inclusion_class",
@@ -294,14 +293,14 @@ def _preserved_parse_fingerprint(spec) -> dict:
             }
             for row in sorted(parsed.rows, key=lambda row: row.source_record_key)
         ],
-        # `enrichment_only` and `link_only` are pipeline directives, not
-        # source-derived data. Excluding them keeps this fingerprint about what
-        # the EBEIS page says.
+        # `enrichment_only`, `link_only`, `link_refs`, and `parent` are
+        # pipeline directives, not source-derived data. Excluding them keeps
+        # this fingerprint about what the EBEIS page says.
         "candidates": [
             {
                 key: value
                 for key, value in asdict(candidate).items()
-                if key not in {"enrichment_only", "link_only"}
+                if key not in {"enrichment_only", "link_only", "link_refs", "parent"}
             }
             for candidate in sorted(candidates, key=lambda item: item.source_record_key)
         ],

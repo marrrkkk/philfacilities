@@ -17,12 +17,12 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import Dataset, PopulationObservation, Release
-from ..rights import PUBLIC_RIGHTS
+from ..rights import PUBLIC_GATE_STATUSES, PUBLIC_RIGHTS
 from ..schemas import PopulationListResponse, PopulationObservationOut
 
 router = APIRouter(tags=["statistics"])
 
-_PUBLIC_STATUSES = ("approved", "published")
+_PUBLIC_STATUSES = tuple(sorted(PUBLIC_GATE_STATUSES))
 
 
 def _public_population_filter():

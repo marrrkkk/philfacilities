@@ -24,8 +24,6 @@ from ..contracts import (
     ParsedRelease,
     ParsedRow,
     ReleaseSpec,
-    RoleData,
-    ServiceData,
     ValidationIssue,
     ValidationResult,
 )
@@ -98,10 +96,6 @@ def parse_locator_html(html: str) -> tuple[list[str], list[dict[str, str]]]:
         "PHLPost locator did not contain the expected Provinces/Post Offices/Addresss/"
         "Services table; the page structure changed."
     )
-
-
-def _service_values(value: str) -> list[str]:
-    return [item.strip() for item in re.split(r"[;,/]|(?:\s+and\s+)", value or "") if item.strip()]
 
 
 class PhlPostLocatorAdapter:
@@ -194,7 +188,6 @@ class PhlPostLocatorAdapter:
                 continue
             province = clean_text(payload.get("Provinces"))
             address = clean_text(payload.get("Addresss"))
-            services = _service_values(clean_text(payload.get("Services")) or "")
             host = _host_from_address(address)
             candidates.append(
                 FacilityCandidate(
@@ -209,7 +202,6 @@ class PhlPostLocatorAdapter:
                     ownership="government",
                     ownership_type="GOCC",
                     operator_type="GOCC",
-                    public_access_class="UNKNOWN",
                     record_status="unknown",
                     location=LocationData(
                         address_text=", ".join(part for part in (address, province) if part)
@@ -227,35 +219,6 @@ class PhlPostLocatorAdapter:
                             },
                         )
                     ],
-                    services=[
-                        ServiceData(
-                            service_code="POSTAL_SERVICE",
-                            service_name=service,
-                            source_field="Services",
-                            details={"raw_value": service},
-                        )
-                        for service in services
-                    ],
-                    roles=[
-                        RoleData(
-                            role_type="OPERATOR",
-                            entity_name="Philippine Postal Corporation (PHLPost)",
-                            entity_type="GOCC",
-                            evidence={"basis": "publisher and named operator of the locator"},
-                        )
-                    ]
-                    + (
-                        [
-                            RoleData(
-                                role_type="HOST",
-                                entity_name=host,
-                                entity_type="unknown",
-                                evidence={"basis": "address text names the host premises"},
-                            )
-                        ]
-                        if host
-                        else []
-                    ),
                 )
             )
         return candidates

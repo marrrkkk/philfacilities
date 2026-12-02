@@ -24,12 +24,8 @@ const facilityFields = [
   ["inclusion_class", "controlled string", "Government facility, private public-service provider, public-access venue, or unclassified record."],
   ["ownership", "government, private, unknown", "Source-reported ownership. Unknown is not assumed public."],
   ["ownership_type, operator_type", "controlled string", "Specific public, private, joint, or unknown owner/operator type; ownership and operation are separate."],
-  ["public_access_class", "controlled string", "PUBLIC_FREE, PUBLIC_PAID_OR_CONDITIONAL, SERVICE_USERS_ONLY, APPOINTMENT_ONLY, MEMBERS_STUDENTS_ONLY, STAFF_ONLY, RESTRICTED, or UNKNOWN."],
   ["functions", "string array", "Function codes recorded for the facility, such as HEALTHCARE or EVACUATION_SITE."],
   ["function_details[]", "array", "Per-source function claims with source value, designation status, validity, and optional capacity."],
-  ["roles[]", "array", "Owner, operator, host, funder, regulator, and accreditor roles. Entity type and evidence are recorded separately."],
-  ["services[]", "array", "Services delivered at the facility, with service code, optional name, source field, and validity."],
-  ["contacts[]", "array", "Source-supplied phone, email, website, opening hours, or other contact values. Missing contact types are not inferred."],
   ["relationships[]", "array", "Explicit links to related facilities, such as a parent site or part-of relationship. Links do not merge identities."],
   ["accreditations[]", "array", "Dated, authority-specific accreditation rows. Accreditation is not ownership and not proof of current operation."],
   ["location.postal_code", "string or null", "Postal code preserved as text. Null means the source did not supply one."],
@@ -46,14 +42,6 @@ const precisionValues = [
   ["map_geocoded", "Coordinates derived by geocoding an address."],
   ["barangay_centroid", "Area-level point for a barangay, not a building."],
   ["unknown", "Coordinates may exist, but the source supplied no precision."],
-];
-
-const contactTypes = [
-  ["phone", "Telephone or mobile number as preserved from the source."],
-  ["email", "Email address as published for the facility or its operator."],
-  ["website", "Official or source-linked website, preserved as text."],
-  ["opening_hours", "Source-stated opening or service hours. Not live availability."],
-  ["other", "Other contact value that does not fit the typed fields."],
 ];
 
 const coverageScopes = [
@@ -112,7 +100,6 @@ const schoolFields = [
   ["settlement_type", "Source settlement class: urban, partially urban, or rural."],
   ["offering_classification", "Combined source offering category retained verbatim."],
   ["offers_es, offers_jhs, offers_shs", "Tri-state: true, false, or null for unknown."],
-  ["resources[]", "Dated ICT/WASH/resource observations with numeric or text values."],
 ];
 
 const healthFields = [
@@ -131,7 +118,7 @@ const utilityFields = [
   ["doe_facility_code", "DOE facility code preserved as text."],
   ["resource_type, technology_type", "Source resource and technology labels, not normalized generation categories."],
   ["connection_type, grid", "Source connection and grid labels, such as Luzon or off-grid."],
-  ["owner_type, contract_type", "DOE owner and contract classes; not a legal-ownership determination."],
+  ["owner_type", "DOE owner class; not a legal-ownership determination."],
   ["installed_mw, dependable_mw", "Source capacity ratings in megawatts; null when blank."],
   ["number_of_units, date_commissioned", "Source unit count and commissioning date, preserved as stated."],
 ];
@@ -276,46 +263,14 @@ export default function DataDictionaryPage() {
         />
       </section>
 
-      <section className="mt-10" aria-labelledby="contact-roles">
-        <h2 id="contact-roles" className="font-display text-2xl font-extrabold">
-          Contacts, roles, services, and relationships
+      <section className="mt-10" aria-labelledby="relationships">
+        <h2 id="relationships" className="font-display text-2xl font-extrabold">
+          Relationships
         </h2>
         <p className="mt-2 max-w-3xl font-sans text-sm leading-relaxed text-[#5a5a58]">
-          These arrays appear in <code>GET /v1/facilities/&#123;id-or-slug&#125;</code>. Contact and
-          service values are source claims, not a live channel check. Role entities are recorded
-          even when they cannot be resolved to another canonical facility.
+          <code>relationships[]</code> are explicit links to other canonical records. They do
+          not merge identities, and each linked facility keeps its own sources.
         </p>
-        <div className="mt-4 grid gap-6 lg:grid-cols-2">
-          <div className="min-w-0">
-            <h3 className="font-display text-xl font-extrabold">Contact types</h3>
-            <FieldTable
-              caption="Contact type values"
-              columns={["Type", "Kind", "Meaning"]}
-              rows={contactTypes.map(([value, meaning]) => [value, "enum", meaning])}
-            />
-          </div>
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-xl">How to read these records</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 font-sans text-sm leading-relaxed text-[#5a5a58]">
-              <p>
-                <code>roles[]</code> separates owner, operator, host, funder, regulator, and
-                accreditor. Ownership does not imply operation, and accreditation does not imply
-                ownership.
-              </p>
-              <p>
-                <code>services[]</code> and <code>function_details[]</code> preserve the source
-                field and validity period. A service listed in a registry is not proof that it is
-                available today.
-              </p>
-              <p>
-                <code>relationships[]</code> are explicit links to other canonical records. They do
-                not merge identities, and each linked facility keeps its own sources.
-              </p>
-            </CardContent>
-          </Card>
-        </div>
       </section>
 
       <section className="mt-10" aria-labelledby="provenance">

@@ -10,6 +10,7 @@ from scalar_fastapi import AgentScalarConfig, Layout, Theme, add_scalar_referenc
 from sqlalchemy import text
 
 from . import __version__
+from .api.intake import router as intake_router
 from .api.router import api_router
 from .config import get_settings
 from .db import engine
@@ -39,6 +40,10 @@ for published counts, and `/v1/fields` to see how populated each field is.
 **Read the fields carefully.** `updated_at` is when PhilFacilities changed its canonical
 record, not when an agency updated a source. Source publication dates, reference periods,
 retrieval times, and processing times are separate fields on every source record.
+
+The `/v1` data contract is read-only. The only write route is the opt-in
+`POST /intake/corrections`, which records an anonymous suggestion in an internal
+review queue; it never changes public data and is not part of `/v1`.
 
 No authentication is required for the public read endpoints in this release. Only
 records linked to a rights-cleared, publication-approved source release are exposed;
@@ -79,6 +84,10 @@ app = FastAPI(
         {"name": "geography", "description": "Versioned PSA PSGC geography."},
         {"name": "sources", "description": "Datasets, releases, quality, changes, and downloads."},
         {"name": "taxonomy", "description": "Controlled facility vocabularies and display labels."},
+        {
+            "name": "intake",
+            "description": "Opt-in anonymous correction suggestions (internal review queue only).",
+        },
         {"name": "system", "description": "Service health."},
     ],
     contact={"name": "PhilFacilities", "url": "https://github.com/philfacilities"},
@@ -88,7 +97,8 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
-    allow_methods=["GET", "HEAD", "OPTIONS"],
+    # POST is needed only for the opt-in correction intake route; /v1 stays read-only.
+    allow_methods=["GET", "HEAD", "OPTIONS", "POST"],
     allow_headers=["*"],
     expose_headers=[
         "ETag",
@@ -103,6 +113,8 @@ app.add_middleware(RequestContextMiddleware)
 install_error_handlers(app)
 
 app.include_router(api_router, prefix="/v1")
+# Separate namespace: the public /v1 data contract remains read-only.
+app.include_router(intake_router)
 
 # FastAPI's inferred 422 schema (HTTPValidationError) does not match what the
 # error handlers actually return. Publish the one flat ErrorBody shape on every
@@ -139,16 +151,19 @@ def _openapi_with_error_responses():
     for name, examples in SCHEMA_EXAMPLES.items():
         if name in schemas:
             schemas[name]["examples"] = deepcopy(examples)
-    for path_item in schema["paths"].values():
+    for path, path_item in schema["paths"].items():
         for operation in path_item.values():
             if not isinstance(operation, dict) or "responses" not in operation:
                 continue
-            existing_description = operation.get("description", "")
-            operation["description"] = (
-                existing_description + "\n\n" + READING_NOTES
-                if existing_description
-                else READING_NOTES
-            )
+            # Read-side caveats (publication gate, /v1/fields) do not apply to the
+            # intake write surface; it has its own endpoint description.
+            if path.startswith("/v1/") or path == "/v1":
+                existing_description = operation.get("description", "")
+                operation["description"] = (
+                    existing_description + "\n\n" + READING_NOTES
+                    if existing_description
+                    else READING_NOTES
+                )
             for status, description in ERROR_RESPONSES.items():
                 response = {
                     "description": description,

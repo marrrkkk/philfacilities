@@ -42,7 +42,7 @@ from philfacilities_api.models import (
     Release,
     SourceRecord,
 )
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from .matching import normalize_name
@@ -498,6 +498,26 @@ def _apply_resolution(
     return True
 
 
+_PROJECTED_KEYS = (
+    *_CODE_FIELDS,
+    *(key for _level, flat_keys, _tags in _NAME_FIELDS for key in flat_keys),
+    "tags",
+)
+
+
+def _projected_payload_sql(alias: str) -> Any:
+    """JSONB projection containing only the keys the resolver can use.
+
+    A national pass previously loaded every linked ``raw_payload`` document into
+    Python just to read a dozen code/name fields. PostgreSQL projects those
+    fields set-wise, preserving JSON types, nulls, leading zeros, and the nested
+    ``tags`` object. The resolver logic below is unchanged.
+    """
+
+    fields = ", ".join(f"'{key}', {alias}.raw_payload -> '{key}'" for key in _PROJECTED_KEYS)
+    return text(f"jsonb_build_object({fields})")
+
+
 def _linked_payloads(
     session: Session,
     locations: list[FacilityLocation],
@@ -510,7 +530,7 @@ def _linked_payloads(
         select(
             FacilitySourceLink.facility_id,
             SourceRecord.id,
-            SourceRecord.raw_payload,
+            _projected_payload_sql("records").label("payload"),
             Dataset.slug,
         )
         .join(SourceRecord, SourceRecord.id == FacilitySourceLink.source_record_id)
@@ -539,7 +559,11 @@ def _linked_payloads(
     }
     if missing:
         missing_rows = session.execute(
-            select(SourceRecord.id, SourceRecord.raw_payload, Dataset.slug)
+            select(
+                SourceRecord.id,
+                _projected_payload_sql("records").label("payload"),
+                Dataset.slug,
+            )
             .join(Release, Release.id == SourceRecord.release_id)
             .join(Dataset, Dataset.id == Release.dataset_id)
             .where(SourceRecord.id.in_(missing))

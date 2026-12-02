@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections.abc import Iterator, Sequence
+from dataclasses import MISSING, asdict, dataclass, field
 from datetime import date, datetime
-from typing import Any, Protocol
+from typing import Any, Protocol, overload
 
 # A release that rejects more than 10% of its rows is treated as schema drift
 # rather than a slightly dirty snapshot. The row floor keeps tiny releases
@@ -20,6 +21,7 @@ class ReleaseSpec:
     release_label: str
     filename: str
     content: bytes
+    description: str | None = None
     source_url: str | None = None
     source_published_at: datetime | None = None
     retrieved_at: datetime | None = None
@@ -65,6 +67,16 @@ class ParsedRelease:
     parser_version: str
     schema_version: str
     warnings: list[dict[str, Any]] = field(default_factory=list)
+    # Optional columnar/native payload for a future zero-copy apply path. It is
+    # metadata only: every adapter contract and existing list-based consumer
+    # keeps working without knowing the extension is installed.
+    native_batch: CandidateBatch | None = None
+
+    @property
+    def _native_batch(self) -> CandidateBatch | None:
+        """Backwards-compatible alias for the plan's capsule attribute."""
+
+        return self.native_batch
 
 
 @dataclass
@@ -104,28 +116,6 @@ class LocationData:
 
 
 @dataclass
-class ContactData:
-    """An institutional contact channel supplied by one source record."""
-
-    contact_type: str
-    value: str
-    label: str | None = None
-    source_field: str | None = None
-    valid_from: date | None = None
-    valid_to: date | None = None
-
-
-@dataclass
-class ResourceData:
-    school_year: str
-    resource_category: str
-    resource_code: str
-    value_numeric: float | None = None
-    value_text: str | None = None
-    unit: str | None = None
-
-
-@dataclass
 class SchoolData:
     deped_school_id: str | None = None
     sector: str | None = None
@@ -138,7 +128,6 @@ class SchoolData:
     offers_es: bool | None = None
     offers_jhs: bool | None = None
     offers_shs: bool | None = None
-    resources: list[ResourceData] = field(default_factory=list)
 
 
 @dataclass
@@ -160,7 +149,6 @@ class UtilityData:
     connection_type: str | None = None
     grid: str | None = None
     owner_type: str | None = None
-    contract_type: str | None = None
     installed_mw: float | None = None
     dependable_mw: float | None = None
     number_of_units: int | None = None
@@ -209,22 +197,31 @@ class FunctionData:
 
 
 @dataclass
-class ServiceData:
-    service_code: str
-    service_name: str | None = None
-    source_field: str | None = None
-    valid_from: date | None = None
-    valid_to: date | None = None
-    details: dict[str, Any] | None = None
+class FacilityRef:
+    """An exact cross-agency reference to a facility.
+
+    The pair ``(agency_code, source_entity_id)`` is resolved through the stored
+    source link, never by name. Curated crosswalks use this to attach a new
+    source record to an existing canonical facility without inventing a merge.
+    """
+
+    agency_code: str
+    source_entity_id: str
+    display_name: str | None = None
 
 
 @dataclass
-class RoleData:
-    role_type: str
-    entity_name: str
-    entity_type: str | None = None
-    valid_from: date | None = None
-    valid_to: date | None = None
+class ParentRef:
+    """The containing facility for a candidate that is a unit of a campus.
+
+    ``PARENT_OF`` is stored with the parent as the subject and the child as the
+    object. The reference must resolve exactly; a child whose parent cannot be
+    resolved is left as source evidence instead of becoming an orphan facility.
+    """
+
+    agency_code: str
+    source_entity_id: str
+    display_name: str | None = None
     evidence: dict[str, Any] | None = None
 
 
@@ -243,12 +240,8 @@ class FacilityCandidate:
     inclusion_class: str | None = None
     ownership_type: str = "UNKNOWN"
     operator_type: str = "UNKNOWN"
-    public_access_class: str = "UNKNOWN"
     access_conditions: str | None = None
     functions: list[FunctionData] = field(default_factory=list)
-    services: list[ServiceData] = field(default_factory=list)
-    roles: list[RoleData] = field(default_factory=list)
-    contacts: list[ContactData] = field(default_factory=list)
     school: SchoolData | None = None
     health: HealthData | None = None
     utility: UtilityData | None = None
@@ -264,6 +257,120 @@ class FacilityCandidate:
     # already carries the same agency entity ID; unmatched rows stay as source
     # evidence and are recorded as unresolved.
     link_only: bool = False
+    # Curated, exact crosswalks to facilities published by another agency. They
+    # are consulted only when the candidate's own agency entity ID does not
+    # match, and the resolved pair is recorded in the link evidence.
+    link_refs: list[FacilityRef] = field(default_factory=list)
+    # A campus unit points at its containing facility. The relationship is
+    # written only after the parent resolves; unresolved parents never produce
+    # a child facility.
+    parent: ParentRef | None = None
+
+
+class CandidateBatch(Sequence[FacilityCandidate]):
+    """Lazy, list-compatible view over compact candidate rows.
+
+    Native parsers can hand the pipeline contiguous row buffers (JSON mappings)
+    without allocating a ``FacilityCandidate`` per source row up front. The
+    objects are materialised on first access, indexed or iterated, so the
+    existing ``SourceAdapter`` contract, golden replay, and contract tests all
+    see ordinary candidates. ``native_rows`` exposes the untouched buffer to a
+    future binary-COPY apply stage.
+    """
+
+    def __init__(
+        self,
+        rows: Sequence[dict[str, Any]],
+        *,
+        parser_version: str = "",
+        native: bool = False,
+    ) -> None:
+        self.native_rows = rows
+        self.parser_version = parser_version
+        self.native = native
+        self.columns: tuple[str, ...] = tuple(rows[0]) if rows else ()
+        self._cache: dict[int, FacilityCandidate] = {}
+
+    def __len__(self) -> int:
+        return len(self.native_rows)
+
+    def __iter__(self) -> Iterator[FacilityCandidate]:
+        for index in range(len(self)):
+            yield self[index]
+
+    @overload
+    def __getitem__(self, index: int) -> FacilityCandidate: ...
+
+    @overload
+    def __getitem__(self, index: slice) -> Sequence[FacilityCandidate]: ...
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            return [self[position] for position in range(*index.indices(len(self)))]
+        candidate = self._cache.get(index)
+        if candidate is None:
+            candidate = _candidate_from_mapping(self.native_rows[index])
+            self._cache[index] = candidate
+        return candidate
+
+    def release_cache(self) -> None:
+        """Drop materialised candidates after their batch has been applied."""
+
+        self._cache.clear()
+
+
+def candidate_batch_from_candidates(
+    candidates: list[FacilityCandidate], *, parser_version: str = "", native: bool = False
+) -> CandidateBatch:
+    """Wrap already-built candidates as a lazy batch without losing fields."""
+
+    return CandidateBatch(
+        [asdict(candidate) for candidate in candidates],
+        parser_version=parser_version,
+        native=native,
+    )
+
+
+_SINGLE_NESTED = {
+    "location": LocationData,
+    "school": SchoolData,
+    "health": HealthData,
+    "utility": UtilityData,
+    "parent": ParentRef,
+}
+_LIST_NESTED = {
+    "functions": FunctionData,
+    "licenses": LicenseData,
+    "accreditations": AccreditationData,
+    "link_refs": FacilityRef,
+}
+
+
+def _candidate_from_mapping(mapping: dict[str, Any]) -> FacilityCandidate:
+    """Build one dataclass candidate from a compact native row mapping."""
+
+    values: dict[str, Any] = {}
+    for field_info in FacilityCandidate.__dataclass_fields__.values():
+        name = field_info.name
+        if name not in mapping:
+            if field_info.default is MISSING and field_info.default_factory is MISSING:
+                values[name] = None
+            continue
+        if mapping[name] is None:
+            if field_info.default is MISSING and field_info.default_factory is MISSING:
+                values[name] = None
+            continue
+        raw = mapping[name]
+        if name in _SINGLE_NESTED and isinstance(raw, dict):
+            values[name] = _SINGLE_NESTED[name](**raw)
+        elif name in _LIST_NESTED and isinstance(raw, list):
+            item_type = _LIST_NESTED[name]
+            values[name] = [
+                item if isinstance(item, item_type) else item_type(**item) for item in raw
+            ]
+        else:
+            values[name] = raw
+    return FacilityCandidate(**values)
 
 
 class SourceAdapter(Protocol):
@@ -282,4 +389,4 @@ class SourceAdapter(Protocol):
 
     def validate(self, parsed: ParsedRelease) -> ValidationResult: ...
 
-    def normalize(self, parsed: ParsedRelease) -> list[FacilityCandidate]: ...
+    def normalize(self, parsed: ParsedRelease) -> Sequence[FacilityCandidate]: ...

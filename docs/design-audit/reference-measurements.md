@@ -170,3 +170,28 @@ default shadcn pills. Panels may use `1px` rules instead of shadows.
 - `Header` component implements 68px/60px geometry, desktop link row, ghost/primary actions, and a
   full-width mobile menu panel with 52px rows.
 - Fonts are loaded with `next/font/google` for Inter Tight, Archivo, and Inter, with `display: swap`.
+
+## 10. BetterGov open-data portal — directory pattern reference
+
+**Reference:** https://data.bettergov.ph/ (home and `/datasets`)
+
+**Inspected:** 25 November 2026, real Chromium session via playwright-cli (viewport 1440×900).
+
+**Evidence:** `data-portal-home-1440.png`, `data-portal-browse-1440.png` in this directory.
+
+This is a *layout* reference for the directory's two states, not a source of tokens or content.
+The PhilFacilities implementation keeps its own fonts, colours, labels, and real API figures.
+
+| Element | Measured on the reference | PhilFacilities implementation |
+|---|---|---|
+| Home `h1` | 48px / 700, Figtree; “Public data you can search, download and reuse” | 36–48px Inter Tight; “Public facility data you can search, verify and reuse” |
+| Home search | 56px high, ~654px wide, placeholder “Search by name, description or tag”, blue submit | 40px high, square, blue submit, placeholder “Search by name, place, or source ID” |
+| Coverage strip | Four figures at 48px / 700 with 16px labels beneath | Four figures at 30–36px / 700 with 12px labels, figures read from `/v1/statistics` and `/v1/sources` |
+| Recently updated | One rule-separated row per dataset, title + description + publisher/category, right-aligned file count, size, and update date | One rule-separated row per facility, title + classification/locality/source ID, right-aligned source count and update date |
+| Browse `h1` | 38px / 700; “Browse datasets” | 36–48px; “Browse facilities” once a search starts |
+| Filter panel | Wash `#f4f7fc`, 1px rule, 1376×162px at 1440px; input 41px, selects 39px, buttons 38px | Wash `#f4f7fc` panel with 40px controls; primary row (category, location, sort), advanced controls behind a disclosure |
+| Browse list header | “Showing 1–1 of 1 datasets”, per-page selector on the right | “Showing 1–20 of N facilities”, cursor pagination below the list |
+| Filter action | Blue “Apply filters” + outline “Reset” | Same, with the row kept compact and the extra filters collapsed by default |
+
+The reference's coverage figures disappear in its browse state. PhilFacilities follows that state
+change: the figures stay put while a query is typed and are removed only when the search is submitted.

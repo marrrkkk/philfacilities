@@ -73,6 +73,7 @@ class AcquiredRelease:
     reference_period_end: date | None = None
     dataset_slug: str | None = None
     dataset_name: str | None = None
+    description: str | None = None
     notes: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
     kind: str = KIND_FACILITY
@@ -100,6 +101,8 @@ class AcquiredRelease:
             overrides["dataset_slug"] = self.dataset_slug
         if self.dataset_name:
             overrides["dataset_name"] = self.dataset_name
+        if self.description:
+            overrides["description"] = self.description
         if self.notes:
             overrides["notes"] = self.notes
         return definition.release_spec(**overrides)

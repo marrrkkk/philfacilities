@@ -770,9 +770,11 @@ def test_enrollment_and_resource_parsers_validate_and_keep_source_counts() -> No
     resource_parsed = resource_adapter.parse(resource_spec)
     assert len(resource_parsed.rows) == 12
     assert resource_adapter.validate(resource_parsed).issues == []
+    # Resource cells stay with the raw source row; no observations are derived.
+    assert resource_parsed.rows[0].raw_payload["rows"][0]["resource_code"] == "classrooms_total"
     resource_candidates = resource_adapter.normalize(resource_parsed)
     assert resource_candidates[0].school is not None
-    assert resource_candidates[0].school.resources[0].resource_code == "classrooms_total"
+    assert resource_candidates[0].school.deped_school_id == "SYN-DEPED-0001"
 
 
 def _pdf_table(rows: list[list[str]]) -> bytes:
@@ -844,7 +846,6 @@ def test_nlp_public_library_pdf_parses_ids_status_and_types() -> None:
     assert candidates[0].inclusion_class == "GOVERNMENT_FACILITY"
     assert candidates[0].ownership_type == "GOVERNMENT_UNSPECIFIED"
     assert candidates[0].facility_subtype == "CITY_LIBRARY"
-    assert candidates[0].public_access_class == "PUBLIC_FREE"
     assert candidates[0].record_status == "active_in_registry"
     assert candidates[0].location.latitude is None
     assert candidates[0].location.precision == "unknown"
@@ -929,14 +930,7 @@ def test_phlpost_locator_keeps_host_semantics_and_duplicate_rows_distinct() -> N
     hosted = candidates[0]
     standalone = candidates[2]
     assert hosted.facility_kind == "facility_unit"
-    assert hosted.public_access_class == "UNKNOWN"
-    assert {role.role_type for role in hosted.roles} == {"OPERATOR", "HOST"}
-    host = next(role for role in hosted.roles if role.role_type == "HOST")
-    assert host.entity_name == "Example Mall"
-    assert host.entity_type == "unknown"
-    assert [service.service_name for service in hosted.services] == ["Acceptance", "Delivery"]
     assert standalone.facility_kind == "facility"
-    assert {role.role_type for role in standalone.roles} == {"OPERATOR"}
 
 
 def test_bir_rao_ocr_rows_keep_region_and_office_identity() -> None:
@@ -989,7 +983,6 @@ def test_bir_rao_ocr_rows_keep_region_and_office_identity() -> None:
     assert candidates[0].ownership_type == "NATIONAL_GOVERNMENT"
     assert candidates[0].location.latitude is None
     assert candidates[0].functions[0].function_code == "TAX_ADMINISTRATION"
-    assert candidates[0].roles[0].entity_name == "Bureau of Internal Revenue"
 
 
 def test_dswd_crcf_deduplicates_desktop_and_mobile_cards_without_coordinates() -> None:
@@ -1056,9 +1049,6 @@ def test_dswd_crcf_deduplicates_desktop_and_mobile_cards_without_coordinates() -
     assert first.location.latitude is None
     assert first.location.precision == "unknown"
     assert first.functions[0].function_code == "SOCIAL_WELFARE"
-    assert {role.role_type for role in first.roles} == {"OWNER", "OPERATOR", "MANAGER"}
-    manager = next(role for role in first.roles if role.role_type == "MANAGER")
-    assert manager.entity_name == "Field Office 1 – Example"  # noqa: RUF001
 
 
 def test_nmis_naris_groups_duplicate_ltos_and_keeps_ownership_evidence_explicit() -> None:
@@ -1155,11 +1145,6 @@ def test_nmis_naris_groups_duplicate_ltos_and_keeps_ownership_evidence_explicit(
     assert municipal.inclusion_class == "GOVERNMENT_FACILITY"
     assert municipal.ownership_type == "LOCAL_GOVERNMENT"
     assert municipal.facility_subtype == "SLAUGHTERHOUSE"
-    assert {role.role_type for role in municipal.roles} == {
-        "OWNER",
-        "OPERATOR",
-        "LICENSOR",
-    }
     assert municipal.location.latitude is None
     assert private.inclusion_class == "PRIVATE_PUBLIC_SERVICE_PROVIDER"
     assert private.location.latitude is None
@@ -1252,8 +1237,6 @@ def test_ppa_port_list_preserves_hierarchy_marks_and_private_status() -> None:
     assert pier.ownership_type == "GOVERNMENT_UNSPECIFIED"
     assert pier.operator_type == "GOCC"
     assert pier.functions[0].function_code == "SEA_TRANSPORT"
-    assert pier.roles[0].role_type == "OPERATOR"
-    assert pier.roles[0].entity_name == "Philippine Ports Authority"
     assert pier.location.latitude is None
     assert pier.location.precision == "unknown"
 
@@ -1264,8 +1247,6 @@ def test_ppa_port_list_preserves_hierarchy_marks_and_private_status() -> None:
     assert private.inclusion_class == "PRIVATE_PUBLIC_SERVICE_PROVIDER"
     assert private.ownership_type == "PRIVATE_UNSPECIFIED"
     assert private.operator_type == "UNKNOWN"
-    assert private.roles == []
-    assert private.public_access_class == "UNKNOWN"
     assert "must not be assumed" in private.access_conditions
     evidence = private.functions[0].evidence
     assert evidence["roro_marked"] is True
@@ -1328,23 +1309,15 @@ def test_dti_negosyo_centers_preserve_geography_and_publish_institutional_contac
     assert mandaluyong.inclusion_class == "GOVERNMENT_FACILITY"
     assert mandaluyong.ownership_type == "GOVERNMENT_UNSPECIFIED"
     assert mandaluyong.operator_type == "GOVERNMENT_UNSPECIFIED"
-    assert mandaluyong.public_access_class == "UNKNOWN"
     assert mandaluyong.record_status == "active_in_registry"
     assert mandaluyong.location.latitude is None
     assert mandaluyong.location.precision == "unknown"
     assert mandaluyong.functions[0].function_code == "BUSINESS_ADVISORY"
     assert mandaluyong.functions[0].evidence["source_is_active"] is True
-    assert [(contact.contact_type, contact.value) for contact in mandaluyong.contacts] == [
-        ("email", "NCMandaluyong_LGU@dti.gov.ph")
-    ]
 
     paranaque = candidates["Parañaque City Negosyo Center"]
     assert paranaque.record_status == "inactive_in_registry"
     assert paranaque.functions[0].designation_status == "unknown"
-    assert [(contact.contact_type, contact.value) for contact in paranaque.contacts] == [
-        ("phone", "02-0000-0000"),
-        ("email", "ncparanaque@dti.gov.ph"),
-    ]
 
 
 def test_dti_negosyo_centers_reject_missing_names_and_duplicate_ids() -> None:
@@ -1517,7 +1490,6 @@ def test_ched_heida_normalizes_public_private_and_unknown_types() -> None:
     assert private.inclusion_class == "PRIVATE_PUBLIC_SERVICE_PROVIDER"
     assert private.ownership_type == "PRIVATE_CORPORATE"
     assert private.operator_type == "PRIVATE_CORPORATE"
-    assert private.public_access_class == "UNKNOWN"
     assert private.record_status == "active_in_registry"
     assert private.location.latitude is None
     assert private.location.precision == "unknown"
@@ -1670,16 +1642,9 @@ def test_sss_branch_locator_withholds_contact_person_and_publishes_institutional
     assert alabang.inclusion_class == "GOVERNMENT_FACILITY"
     assert alabang.ownership_type == "GOCC"
     assert alabang.operator_type == "GOCC"
-    assert alabang.public_access_class == "SERVICE_USERS_ONLY"
     assert alabang.record_status == "unknown"
     assert alabang.location.latitude is None
     assert alabang.functions[0].function_code == "SOCIAL_SECURITY_SERVICE"
-    assert alabang.roles[0].role_type == "OPERATOR"
-    assert alabang.roles[0].entity_type == "GOCC"
-    assert [(contact.contact_type, contact.value) for contact in alabang.contacts] == [
-        ("phone", "Tel No. : +63 (02) 88072608"),
-        ("email", "alabang@sss.gov.ph"),
-    ]
     assert "JUAN DELA CRUZ" not in json.dumps(
         [candidate.__dict__ for candidate in candidates.values()], default=str
     )
@@ -1770,10 +1735,8 @@ def test_philhealth_office_directory_withholds_contacts_and_keeps_institution_fi
     assert regional.inclusion_class == "GOVERNMENT_FACILITY"
     assert regional.ownership_type == "GOCC"
     assert regional.operator_type == "GOCC"
-    assert regional.public_access_class == "SERVICE_USERS_ONLY"
     assert regional.location.latitude is None
     assert regional.functions[0].function_code == "PUBLIC_SERVICE_COUNTER"
-    assert regional.roles[0].entity_type == "GOCC"
     lhio = next(
         candidate
         for candidate in candidates.values()
@@ -1839,7 +1802,6 @@ def test_pagasa_aws_parser_publishes_station_identity_not_readings() -> None:
     assert candidate.operator_type == "NATIONAL_GOVERNMENT"
     assert candidate.location.latitude is None
     assert candidate.functions[0].function_code == "ENVIRONMENTAL_MONITORING"
-    assert candidate.roles[0].entity_type == "NATIONAL_GOVERNMENT"
     assert "25 °C" not in json.dumps(candidate.__dict__, default=str)
 
 
@@ -2215,7 +2177,6 @@ def test_bucor_oppf_parses_only_content_links():
     assert candidate.facility_type == "justice_facility"
     assert candidate.facility_subtype == "JAIL"
     assert candidate.ownership_type == "NATIONAL_GOVERNMENT"
-    assert candidate.public_access_class == "RESTRICTED"
     assert candidate.location.latitude is None
     assert candidate.record_status == "unknown"
 

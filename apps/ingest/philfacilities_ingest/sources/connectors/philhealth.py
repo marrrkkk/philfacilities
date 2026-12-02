@@ -68,6 +68,10 @@ class PhilHealthConnector:
             reference_period_end=basis,
             dataset_slug=dataset_slug,
             dataset_name=f"PhilHealth — {category}",
+            description=(
+                f"PhilHealth accredited healthcare facility catalogue for {category}, "
+                "acquired from a provider-category PDF."
+            ),
             notes=(
                 "Controlled import of a preserved PhilHealth provider-category PDF. "
                 f"Date basis: {basis_label}."
@@ -151,6 +155,10 @@ class PhilHealthConnector:
                 reference_period_end=basis,
                 dataset_slug=dataset_slug,
                 dataset_name=dataset_name,
+                description=(
+                    f"PhilHealth accredited healthcare facility catalogue for {category}, "
+                    "acquired from a provider-category PDF."
+                ),
                 notes=(f"{CATALOG_NOTES} Date basis: {entry.date_basis_label}."),
                 metadata={
                     "category": entry.category,

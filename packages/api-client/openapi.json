@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "PhilFacilities API",
-    "description": "PhilFacilities is an independent, source-linked registry of Philippine facilities\nacross 16 categories (schools, health facilities, government offices, libraries,\npublic spaces, and others). This API exposes canonical facility records, original\nsource identifiers, dated domain observations, provenance, and measured quality\nsignals. Authoritative typed profiles exist mainly for schools and health facilities,\nwhere rights-cleared official sources exist; other categories are largely\ndiscovery-layer records served by the generic facility endpoints. Use\n`/v1/taxonomy` for the authoritative category list and `/v1/statistics#by_category`\nfor published counts, and `/v1/fields` to see how populated each field is.\n\n**Read the fields carefully.** `updated_at` is when PhilFacilities changed its canonical\nrecord, not when an agency updated a source. Source publication dates, reference periods,\nretrieval times, and processing times are separate fields on every source record.\n\nNo authentication is required for the public read endpoints in this release. Only\nrecords linked to a rights-cleared, publication-approved source release are exposed;\nrestricted, internal-only, quarantined, and blocked source records are excluded. Any\nremaining synthetic demonstration records are labelled with `is_synthetic: true` and\nmust not be treated as official government records.",
+    "description": "PhilFacilities is an independent, source-linked registry of Philippine facilities\nacross 16 categories (schools, health facilities, government offices, libraries,\npublic spaces, and others). This API exposes canonical facility records, original\nsource identifiers, dated domain observations, provenance, and measured quality\nsignals. Authoritative typed profiles exist mainly for schools and health facilities,\nwhere rights-cleared official sources exist; other categories are largely\ndiscovery-layer records served by the generic facility endpoints. Use\n`/v1/taxonomy` for the authoritative category list and `/v1/statistics#by_category`\nfor published counts, and `/v1/fields` to see how populated each field is.\n\n**Read the fields carefully.** `updated_at` is when PhilFacilities changed its canonical\nrecord, not when an agency updated a source. Source publication dates, reference periods,\nretrieval times, and processing times are separate fields on every source record.\n\nThe `/v1` data contract is read-only. The only write route is the opt-in\n`POST /intake/corrections`, which records an anonymous suggestion in an internal\nreview queue; it never changes public data and is not part of `/v1`.\n\nNo authentication is required for the public read endpoints in this release. Only\nrecords linked to a rights-cleared, publication-approved source release are exposed;\nrestricted, internal-only, quarantined, and blocked source records are excluded. Any\nremaining synthetic demonstration records are labelled with `is_synthetic: true` and\nmust not be treated as official government records.",
     "contact": {
       "name": "PhilFacilities",
       "url": "https://github.com/philfacilities"
@@ -217,32 +217,6 @@
                 }
               ],
               "title": "Operator Type"
-            }
-          },
-          {
-            "name": "public_access_class",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "PUBLIC_FREE",
-                    "PUBLIC_PAID_OR_CONDITIONAL",
-                    "SERVICE_USERS_ONLY",
-                    "APPOINTMENT_ONLY",
-                    "MEMBERS_STUDENTS_ONLY",
-                    "STAFF_ONLY",
-                    "RESTRICTED",
-                    "UNKNOWN"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Public Access Class"
             }
           },
           {
@@ -554,6 +528,40 @@
               "title": "View"
             },
             "description": "compact returns twelve-key cards instead of full summaries."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "updated",
+                "relevance"
+              ],
+              "type": "string",
+              "description": "relevance ranks q matches best-first and needs its own cursor.",
+              "default": "updated",
+              "title": "Sort"
+            },
+            "description": "relevance ranks q matches best-first and needs its own cursor."
+          },
+          {
+            "name": "ignore_intent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated intent fields removed by a directory chip.",
+              "title": "Ignore Intent"
+            },
+            "description": "Comma-separated intent fields removed by a directory chip."
           }
         ],
         "responses": {
@@ -869,32 +877,6 @@
                 }
               ],
               "title": "Operator Type"
-            }
-          },
-          {
-            "name": "public_access_class",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "PUBLIC_FREE",
-                    "PUBLIC_PAID_OR_CONDITIONAL",
-                    "SERVICE_USERS_ONLY",
-                    "APPOINTMENT_ONLY",
-                    "MEMBERS_STUDENTS_ONLY",
-                    "STAFF_ONLY",
-                    "RESTRICTED",
-                    "UNKNOWN"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Public Access Class"
             }
           },
           {
@@ -1475,32 +1457,6 @@
             }
           },
           {
-            "name": "public_access_class",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "PUBLIC_FREE",
-                    "PUBLIC_PAID_OR_CONDITIONAL",
-                    "SERVICE_USERS_ONLY",
-                    "APPOINTMENT_ONLY",
-                    "MEMBERS_STUDENTS_ONLY",
-                    "STAFF_ONLY",
-                    "RESTRICTED",
-                    "UNKNOWN"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Public Access Class"
-            }
-          },
-          {
             "name": "facility_kind",
             "in": "query",
             "required": false,
@@ -2070,32 +2026,6 @@
                 }
               ],
               "title": "Operator Type"
-            }
-          },
-          {
-            "name": "public_access_class",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "PUBLIC_FREE",
-                    "PUBLIC_PAID_OR_CONDITIONAL",
-                    "SERVICE_USERS_ONLY",
-                    "APPOINTMENT_ONLY",
-                    "MEMBERS_STUDENTS_ONLY",
-                    "STAFF_ONLY",
-                    "RESTRICTED",
-                    "UNKNOWN"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Public Access Class"
             }
           },
           {
@@ -3092,6 +3022,136 @@
         "description": "**Publication gate:** only rights-cleared, publication-approved records are returned. **Freshness:** `updated_at` is a PhilFacilities edit time, not an agency update time. **Coordinates:** WGS 84 and often approximate; read `location.precision` before presenting a point as a building. **Coverage:** `GET /v1/fields` reports how populated each field is (synthetic examples in the schemas are labelled and are not official records)."
       }
     },
+    "/v1/search/suggest": {
+      "get": {
+        "tags": [
+          "facilities"
+        ],
+        "summary": "Autocomplete facilities and places",
+        "operationId": "suggest_v1_search_suggest_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10,
+              "minimum": 1,
+              "default": 6,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSuggestResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "One or more query parameters are invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "code": "validation_error",
+                  "message": "One or more query parameters are invalid.",
+                  "details": [],
+                  "request_id": "synthetic-request-id"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filter or request parameter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "code": "invalid_bbox",
+                  "message": "bbox must be min_lon,min_lat,max_lon,max_lat.",
+                  "details": null,
+                  "request_id": "synthetic-request-id"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No publication-approved resource with that identifier.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "code": "facility_not_found",
+                  "message": "No published facility exists with that ID.",
+                  "details": null,
+                  "request_id": "synthetic-request-id"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Retry after the current window.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "code": "rate_limit_exceeded",
+                  "message": "Too many requests. Retry after the current window.",
+                  "details": {
+                    "limit": 120,
+                    "window_seconds": 60
+                  },
+                  "request_id": "synthetic-request-id"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "code": "internal_error",
+                  "message": "An unexpected error occurred.",
+                  "details": null,
+                  "request_id": "synthetic-request-id"
+                }
+              }
+            }
+          }
+        },
+        "description": "**Publication gate:** only rights-cleared, publication-approved records are returned. **Freshness:** `updated_at` is a PhilFacilities edit time, not an agency update time. **Coordinates:** WGS 84 and often approximate; read `location.precision` before presenting a point as a building. **Coverage:** `GET /v1/fields` reports how populated each field is (synthetic examples in the schemas are labelled and are not official records)."
+      }
+    },
     "/v1/schools": {
       "get": {
         "tags": [
@@ -3423,7 +3483,7 @@
           "schools"
         ],
         "summary": "School detail",
-        "description": "The default `shape=wrapper` keeps the historical `{facility, resources}` keys. `shape=detail` opts in to the unified FacilityDetail shared with `GET /v1/facilities/{id}`. `view=compact` returns the twelve-key card, and `include=sources,assertions,domain` attaches only the requested sections to a compact card. `assertions` is capped at 200 rows; use the paginated `/v1/facilities/{facility_id}/assertions` endpoint for the complete claim set. School resource observations are currently empty in the working database until a public observation source is ingested.\n\n**Publication gate:** only rights-cleared, publication-approved records are returned. **Freshness:** `updated_at` is a PhilFacilities edit time, not an agency update time. **Coordinates:** WGS 84 and often approximate; read `location.precision` before presenting a point as a building. **Coverage:** `GET /v1/fields` reports how populated each field is (synthetic examples in the schemas are labelled and are not official records).",
+        "description": "The default `shape=wrapper` keeps the historical `{facility}` wrapper. `shape=detail` opts in to the unified FacilityDetail shared with `GET /v1/facilities/{id}`. `view=compact` returns the twelve-key card, and `include=sources,assertions,domain` attaches only the requested sections to a compact card. `assertions` is capped at 200 rows; use the paginated `/v1/facilities/{facility_id}/assertions` endpoint for the complete claim set.\n\n**Publication gate:** only rights-cleared, publication-approved records are returned. **Freshness:** `updated_at` is a PhilFacilities edit time, not an agency update time. **Coordinates:** WGS 84 and often approximate; read `location.precision` before presenting a point as a building. **Coverage:** `GET /v1/fields` reports how populated each field is (synthetic examples in the schemas are labelled and are not official records).",
         "operationId": "get_school_v1_schools__facility_id__get",
         "parameters": [
           {
@@ -3503,142 +3563,6 @@
                     }
                   ],
                   "title": "Response Get School V1 Schools  Facility Id  Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "One or more query parameters are invalid.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                },
-                "example": {
-                  "code": "validation_error",
-                  "message": "One or more query parameters are invalid.",
-                  "details": [],
-                  "request_id": "synthetic-request-id"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid filter or request parameter.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                },
-                "example": {
-                  "code": "invalid_bbox",
-                  "message": "bbox must be min_lon,min_lat,max_lon,max_lat.",
-                  "details": null,
-                  "request_id": "synthetic-request-id"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No publication-approved resource with that identifier.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                },
-                "example": {
-                  "code": "facility_not_found",
-                  "message": "No published facility exists with that ID.",
-                  "details": null,
-                  "request_id": "synthetic-request-id"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many requests. Retry after the current window.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                },
-                "example": {
-                  "code": "rate_limit_exceeded",
-                  "message": "Too many requests. Retry after the current window.",
-                  "details": {
-                    "limit": 120,
-                    "window_seconds": 60
-                  },
-                  "request_id": "synthetic-request-id"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "An unexpected error occurred.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                },
-                "example": {
-                  "code": "internal_error",
-                  "message": "An unexpected error occurred.",
-                  "details": null,
-                  "request_id": "synthetic-request-id"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/schools/{facility_id}/resources": {
-      "get": {
-        "tags": [
-          "schools"
-        ],
-        "summary": "School resource observations",
-        "description": "Currently empty in the working database: no rights-cleared public resource-observation source has been ingested. The endpoint is kept in /v1 for compatibility and will populate when such a source is published.\n\n**Publication gate:** only rights-cleared, publication-approved records are returned. **Freshness:** `updated_at` is a PhilFacilities edit time, not an agency update time. **Coordinates:** WGS 84 and often approximate; read `location.precision` before presenting a point as a building. **Coverage:** `GET /v1/fields` reports how populated each field is (synthetic examples in the schemas are labelled and are not official records).",
-        "operationId": "get_school_resources_v1_schools__facility_id__resources_get",
-        "parameters": [
-          {
-            "name": "facility_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Facility Id"
-            }
-          },
-          {
-            "name": "school_year",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "School Year"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ResourceObservationOut"
-                  },
-                  "title": "Response Get School Resources V1 Schools  Facility Id  Resources Get"
                 }
               }
             }
@@ -7401,32 +7325,6 @@
             }
           },
           {
-            "name": "public_access_class",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "PUBLIC_FREE",
-                    "PUBLIC_PAID_OR_CONDITIONAL",
-                    "SERVICE_USERS_ONLY",
-                    "APPOINTMENT_ONLY",
-                    "MEMBERS_STUDENTS_ONLY",
-                    "STAFF_ONLY",
-                    "RESTRICTED",
-                    "UNKNOWN"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Public Access Class"
-            }
-          },
-          {
             "name": "facility_kind",
             "in": "query",
             "required": false,
@@ -8187,32 +8085,6 @@
             }
           },
           {
-            "name": "public_access_class",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "PUBLIC_FREE",
-                    "PUBLIC_PAID_OR_CONDITIONAL",
-                    "SERVICE_USERS_ONLY",
-                    "APPOINTMENT_ONLY",
-                    "MEMBERS_STUDENTS_ONLY",
-                    "STAFF_ONLY",
-                    "RESTRICTED",
-                    "UNKNOWN"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Public Access Class"
-            }
-          },
-          {
             "name": "facility_kind",
             "in": "query",
             "required": false,
@@ -8783,6 +8655,121 @@
         }
       }
     },
+    "/intake/corrections": {
+      "post": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Submit an anonymous correction suggestion",
+        "description": "Records a suggestion in an internal review queue. A submission is not authoritative evidence and never changes public data. A maintainer must verify an official source before any change is applied. No name, email, or other personal data is collected.",
+        "operationId": "submit_correction_intake_corrections_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionIntakeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionIntakeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "One or more query parameters are invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "code": "validation_error",
+                  "message": "One or more query parameters are invalid.",
+                  "details": [],
+                  "request_id": "synthetic-request-id"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filter or request parameter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "code": "invalid_bbox",
+                  "message": "bbox must be min_lon,min_lat,max_lon,max_lat.",
+                  "details": null,
+                  "request_id": "synthetic-request-id"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No publication-approved resource with that identifier.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "code": "facility_not_found",
+                  "message": "No published facility exists with that ID.",
+                  "details": null,
+                  "request_id": "synthetic-request-id"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Retry after the current window.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "code": "rate_limit_exceeded",
+                  "message": "Too many requests. Retry after the current window.",
+                  "details": {
+                    "limit": 120,
+                    "window_seconds": 60
+                  },
+                  "request_id": "synthetic-request-id"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "example": {
+                  "code": "internal_error",
+                  "message": "An unexpected error occurred.",
+                  "details": null,
+                  "request_id": "synthetic-request-id"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "tags": [
@@ -8882,8 +8869,7 @@
               }
             }
           }
-        },
-        "description": "**Publication gate:** only rights-cleared, publication-approved records are returned. **Freshness:** `updated_at` is a PhilFacilities edit time, not an agency update time. **Coordinates:** WGS 84 and often approximate; read `location.precision` before presenting a point as a building. **Coverage:** `GET /v1/fields` reports how populated each field is (synthetic examples in the schemas are labelled and are not official records)."
+        }
       }
     },
     "/v1": {
@@ -9485,39 +9471,6 @@
             ],
             "title": "Correspondence Code"
           },
-          "old_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Old Name"
-          },
-          "city_class": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "City Class"
-          },
-          "income_classification": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Income Classification"
-          },
           "urban_rural": {
             "anyOf": [
               {
@@ -9884,29 +9837,90 @@
         "title": "CompactLocationOut",
         "description": "Location fields needed to render a card; full precision data stays on detail."
       },
-      "ContactOut": {
+      "CorrectionIntakeIn": {
+        "properties": {
+          "facility_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Facility Id"
+          },
+          "attribute_name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Attribute Name",
+            "description": "One of: facility_subtype, ownership, ownership_type, operator_type, record_status. Other fields cannot be proposed."
+          },
+          "proposed_value": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Proposed Value"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "evidence_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Url"
+          },
+          "turnstile_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turnstile Token"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "facility_id",
+          "attribute_name",
+          "proposed_value",
+          "reason"
+        ],
+        "title": "CorrectionIntakeIn",
+        "description": "Anonymous correction report. No reporter identity or contact is collected."
+      },
+      "CorrectionIntakeOut": {
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid",
             "title": "Id"
           },
-          "contact_type": {
+          "status": {
             "type": "string",
-            "enum": [
-              "phone",
-              "email",
-              "website",
-              "opening_hours",
-              "other"
-            ],
-            "title": "Contact Type"
+            "title": "Status"
           },
-          "value": {
+          "facility_id": {
             "type": "string",
-            "title": "Value"
+            "format": "uuid",
+            "title": "Facility Id"
           },
-          "label": {
+          "attribute_name": {
+            "type": "string",
+            "title": "Attribute Name"
+          },
+          "observed_value": {
             "anyOf": [
               {
                 "type": "string"
@@ -9915,68 +9929,28 @@
                 "type": "null"
               }
             ],
-            "title": "Label"
+            "title": "Observed Value"
           },
-          "source_field": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Field"
-          },
-          "source_record_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Record Id"
-          },
-          "valid_from": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid From"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid To"
-          },
-          "review_status": {
+          "created_at": {
             "type": "string",
-            "title": "Review Status"
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "contact_type",
-          "value",
-          "review_status"
+          "status",
+          "facility_id",
+          "attribute_name",
+          "created_at",
+          "message"
         ],
-        "title": "ContactOut"
+        "title": "CorrectionIntakeOut"
       },
       "CoverageOut": {
         "properties": {
@@ -10020,13 +9994,6 @@
             },
             "type": "array",
             "title": "By Ownership Type"
-          },
-          "by_access_class": {
-            "items": {
-              "$ref": "#/components/schemas/CoverageRow"
-            },
-            "type": "array",
-            "title": "By Access Class"
           },
           "by_region": {
             "items": {
@@ -10075,7 +10042,6 @@
           "by_inclusion_class",
           "by_category",
           "by_ownership_type",
-          "by_access_class",
           "by_region",
           "source_coverage"
         ],
@@ -10696,20 +10662,6 @@
             ],
             "title": "Licenses"
           },
-          "resources": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/ResourceObservationOut"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Resources"
-          },
           "sources": {
             "anyOf": [
               {
@@ -10917,21 +10869,6 @@
             "title": "Operator Type",
             "default": "UNKNOWN"
           },
-          "public_access_class": {
-            "type": "string",
-            "enum": [
-              "PUBLIC_FREE",
-              "PUBLIC_PAID_OR_CONDITIONAL",
-              "SERVICE_USERS_ONLY",
-              "APPOINTMENT_ONLY",
-              "MEMBERS_STUDENTS_ONLY",
-              "STAFF_ONLY",
-              "RESTRICTED",
-              "UNKNOWN"
-            ],
-            "title": "Public Access Class",
-            "default": "UNKNOWN"
-          },
           "record_status": {
             "type": "string",
             "enum": [
@@ -10976,6 +10913,16 @@
             },
             "type": "array",
             "title": "Source Refs"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FacilityRelativeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "updated_at": {
             "type": "string",
@@ -11041,13 +10988,6 @@
             "type": "array",
             "title": "Accreditations"
           },
-          "contacts": {
-            "items": {
-              "$ref": "#/components/schemas/ContactOut"
-            },
-            "type": "array",
-            "title": "Contacts"
-          },
           "function_details": {
             "items": {
               "$ref": "#/components/schemas/FacilityFunctionOut"
@@ -11055,26 +10995,19 @@
             "type": "array",
             "title": "Function Details"
           },
-          "services": {
-            "items": {
-              "$ref": "#/components/schemas/FacilityServiceOut"
-            },
-            "type": "array",
-            "title": "Services"
-          },
-          "roles": {
-            "items": {
-              "$ref": "#/components/schemas/FacilityRoleOut"
-            },
-            "type": "array",
-            "title": "Roles"
-          },
           "relationships": {
             "items": {
               "$ref": "#/components/schemas/FacilityRelationshipOut"
             },
             "type": "array",
             "title": "Relationships"
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/FacilityRelativeOut"
+            },
+            "type": "array",
+            "title": "Children"
           },
           "sources": {
             "items": {
@@ -11120,7 +11053,6 @@
             "ownership": "unknown",
             "ownership_type": "UNKNOWN",
             "operator_type": "UNKNOWN",
-            "public_access_class": "UNKNOWN",
             "record_status": "active",
             "publication_status": "public",
             "is_synthetic": true,
@@ -11156,10 +11088,7 @@
             "health": null,
             "utility": null,
             "accreditations": [],
-            "contacts": [],
             "function_details": [],
-            "services": [],
-            "roles": [],
             "relationships": [],
             "sources": [
               {
@@ -11327,6 +11256,61 @@
           "limit": {
             "type": "integer",
             "title": "Limit"
+          },
+          "scores": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scores"
+          },
+          "did_you_mean": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Did You Mean"
+          },
+          "applied_intent": {
+            "items": {
+              "$ref": "#/components/schemas/SearchIntentOut"
+            },
+            "type": "array",
+            "title": "Applied Intent"
+          },
+          "suggested_intent": {
+            "items": {
+              "$ref": "#/components/schemas/SearchIntentOut"
+            },
+            "type": "array",
+            "title": "Suggested Intent"
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "updated",
+              "relevance"
+            ],
+            "title": "Sort",
+            "default": "updated"
           }
         },
         "type": "object",
@@ -11565,6 +11549,42 @@
         ],
         "title": "FacilityMapResponse"
       },
+      "FacilityParentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "relationship_type": {
+            "type": "string",
+            "title": "Relationship Type",
+            "default": "PARENT_OF"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "display_name"
+        ],
+        "title": "FacilityParentOut",
+        "description": "Compact parent link on list and card payloads.\n\nThe full parent object on ``FacilityDetail`` also carries the parent's\npublic ``source_refs`` so a child profile can present inherited registry\nidentifiers as context."
+      },
       "FacilityQuality": {
         "properties": {
           "identity_status": {
@@ -11607,6 +11627,14 @@
             "type": "string",
             "title": "Relationship Type"
           },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "outgoing",
+              "incoming"
+            ],
+            "title": "Direction"
+          },
           "related_facility_id": {
             "type": "string",
             "format": "uuid",
@@ -11638,21 +11666,19 @@
         "type": "object",
         "required": [
           "relationship_type",
+          "direction",
           "related_facility_id"
         ],
         "title": "FacilityRelationshipOut"
       },
-      "FacilityRoleOut": {
+      "FacilityRelativeOut": {
         "properties": {
-          "role_type": {
+          "id": {
             "type": "string",
-            "title": "Role Type"
+            "format": "uuid",
+            "title": "Id"
           },
-          "entity_name": {
-            "type": "string",
-            "title": "Entity Name"
-          },
-          "entity_type": {
+          "slug": {
             "anyOf": [
               {
                 "type": "string"
@@ -11661,134 +11687,70 @@
                 "type": "null"
               }
             ],
-            "title": "Entity Type"
+            "title": "Slug"
           },
-          "source_record_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Record Id"
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
           },
-          "valid_from": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
+          "facility_type": {
+            "type": "string",
+            "enum": [
+              "school",
+              "health_facility",
+              "government_office",
+              "community_facility",
+              "emergency_facility",
+              "library",
+              "museum",
+              "social_welfare_facility",
+              "public_market",
+              "transport_facility",
+              "utility_facility",
+              "environmental_monitoring",
+              "public_space",
+              "cultural_facility",
+              "agricultural_facility",
+              "justice_facility",
+              "housing_service",
+              "other_qualifying_facility"
             ],
-            "title": "Valid From"
+            "title": "Facility Type"
           },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
+          "facility_kind": {
+            "type": "string",
+            "enum": [
+              "facility",
+              "site",
+              "building",
+              "facility_unit",
+              "infrastructure_asset",
+              "project"
             ],
-            "title": "Valid To"
+            "title": "Facility Kind",
+            "default": "facility"
           },
-          "evidence": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Evidence"
+          "relationship_type": {
+            "type": "string",
+            "title": "Relationship Type",
+            "default": "PARENT_OF"
+          },
+          "source_refs": {
+            "items": {
+              "$ref": "#/components/schemas/SourceRefOut"
+            },
+            "type": "array",
+            "title": "Source Refs"
           }
         },
         "type": "object",
         "required": [
-          "role_type",
-          "entity_name"
+          "id",
+          "display_name",
+          "facility_type"
         ],
-        "title": "FacilityRoleOut"
-      },
-      "FacilityServiceOut": {
-        "properties": {
-          "service_code": {
-            "type": "string",
-            "title": "Service Code"
-          },
-          "service_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Service Name"
-          },
-          "source_field": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Field"
-          },
-          "source_record_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Record Id"
-          },
-          "valid_from": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid From"
-          },
-          "valid_to": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid To"
-          }
-        },
-        "type": "object",
-        "required": [
-          "service_code"
-        ],
-        "title": "FacilityServiceOut"
+        "title": "FacilityRelativeOut",
+        "description": "A parent or child shown on a facility profile.\n\nThe relationship is a typed edge, not a merge: the related facility keeps\nits own identity, map point and directory entry. ``source_refs`` describes\nthe related facility's own registry identity. On a child profile, the\nparent's refs are inherited context (for example its CHED or DepEd code);\nthey are not copied into the child's source links."
       },
       "FacilitySummary": {
         "properties": {
@@ -11921,21 +11883,6 @@
             "title": "Operator Type",
             "default": "UNKNOWN"
           },
-          "public_access_class": {
-            "type": "string",
-            "enum": [
-              "PUBLIC_FREE",
-              "PUBLIC_PAID_OR_CONDITIONAL",
-              "SERVICE_USERS_ONLY",
-              "APPOINTMENT_ONLY",
-              "MEMBERS_STUDENTS_ONLY",
-              "STAFF_ONLY",
-              "RESTRICTED",
-              "UNKNOWN"
-            ],
-            "title": "Public Access Class",
-            "default": "UNKNOWN"
-          },
           "record_status": {
             "type": "string",
             "enum": [
@@ -11981,6 +11928,16 @@
             "type": "array",
             "title": "Source Refs"
           },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FacilityParentOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "updated_at": {
             "type": "string",
             "format": "date-time",
@@ -12013,7 +11970,6 @@
             "ownership": "unknown",
             "ownership_type": "UNKNOWN",
             "operator_type": "UNKNOWN",
-            "public_access_class": "UNKNOWN",
             "record_status": "active",
             "publication_status": "public",
             "is_synthetic": true,
@@ -13722,97 +13678,15 @@
         ],
         "title": "ReleaseOut"
       },
-      "ResourceObservationOut": {
-        "properties": {
-          "school_year": {
-            "type": "string",
-            "title": "School Year"
-          },
-          "resource_category": {
-            "type": "string",
-            "title": "Resource Category"
-          },
-          "resource_code": {
-            "type": "string",
-            "title": "Resource Code"
-          },
-          "value_numeric": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Value Numeric"
-          },
-          "value_text": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Value Text"
-          },
-          "unit": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Unit"
-          },
-          "observed_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Observed At"
-          },
-          "source_record_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Record Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "school_year",
-          "resource_category",
-          "resource_code",
-          "observed_at"
-        ],
-        "title": "ResourceObservationOut"
-      },
       "SchoolDetailResponse": {
         "properties": {
           "facility": {
             "$ref": "#/components/schemas/FacilityDetail"
-          },
-          "resources": {
-            "items": {
-              "$ref": "#/components/schemas/ResourceObservationOut"
-            },
-            "type": "array",
-            "title": "Resources"
           }
         },
         "type": "object",
         "required": [
-          "facility",
-          "resources"
+          "facility"
         ],
         "title": "SchoolDetailResponse",
         "description": "Legacy wrapper, kept as the default for /v1/schools/{id}.\n\nThe generated client keeps ``facility: FacilityDetail``; compact variants\nare returned as explicit JSON and documented in the operation description."
@@ -13955,6 +13829,119 @@
         },
         "type": "object",
         "title": "SchoolProfileOut"
+      },
+      "SearchIntentOut": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "suggested"
+            ],
+            "title": "Confidence",
+            "default": "applied"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "value",
+          "label"
+        ],
+        "title": "SearchIntentOut",
+        "description": "A detected filter shown as a removable chip in the directory."
+      },
+      "SearchSuggestResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/SearchSuggestion"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          },
+          "did_you_mean": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Did You Mean"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "SearchSuggestResponse"
+      },
+      "SearchSuggestion": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "facility",
+              "place"
+            ],
+            "title": "Type"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "secondary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secondary"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "label"
+        ],
+        "title": "SearchSuggestion"
       },
       "SourceCheckOut": {
         "properties": {
@@ -14749,13 +14736,6 @@
             "type": "object",
             "title": "By Category"
           },
-          "by_access_class": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "type": "object",
-            "title": "By Access Class"
-          },
           "source_releases": {
             "type": "integer",
             "title": "Source Releases"
@@ -14849,26 +14829,12 @@
             "type": "array",
             "title": "Operator Types"
           },
-          "access_classes": {
-            "items": {
-              "$ref": "#/components/schemas/TaxonomyTermOut"
-            },
-            "type": "array",
-            "title": "Access Classes"
-          },
           "record_statuses": {
             "items": {
               "$ref": "#/components/schemas/TaxonomyTermOut"
             },
             "type": "array",
             "title": "Record Statuses"
-          },
-          "contact_types": {
-            "items": {
-              "$ref": "#/components/schemas/TaxonomyTermOut"
-            },
-            "type": "array",
-            "title": "Contact Types"
           }
         },
         "type": "object",
@@ -14879,9 +14845,7 @@
           "inclusion_classes",
           "ownership_types",
           "operator_types",
-          "access_classes",
-          "record_statuses",
-          "contact_types"
+          "record_statuses"
         ],
         "title": "TaxonomyResponse"
       },
@@ -14970,17 +14934,6 @@
               }
             ],
             "title": "Owner Type"
-          },
-          "contract_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Contract Type"
           },
           "installed_mw": {
             "anyOf": [
@@ -15177,6 +15130,10 @@
     {
       "name": "taxonomy",
       "description": "Controlled facility vocabularies and display labels."
+    },
+    {
+      "name": "intake",
+      "description": "Opt-in anonymous correction suggestions (internal review queue only)."
     },
     {
       "name": "system",

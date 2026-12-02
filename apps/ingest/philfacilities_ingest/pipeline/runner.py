@@ -14,7 +14,6 @@ from datetime import UTC, datetime
 from typing import Any
 
 from philfacilities_api.models import (
-    AdministrativeUnit,
     Agency,
     Dataset,
     Facility,
@@ -22,7 +21,6 @@ from philfacilities_api.models import (
     FacilitySlugAlias,
     FacilitySourceLink,
     GeographicRelease,
-    HealthAccreditation,
     HealthProfile,
     IngestionRun,
     PublicationGate,
@@ -38,32 +36,46 @@ from philfacilities_api.rights import (
     PUBLICATION_QUARANTINED,
     normalize_rights,
 )
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
+from .. import native
+from ..bulk_copy import stage_rows
 from ..config import IngestSettings, get_settings
 from ..contracts import (
+    CandidateBatch,
     FacilityCandidate,
     ParsedRelease,
     ReleaseSpec,
     SourceAdapter,
     ValidationIssue,
 )
-from ..release_rollback import UPDATE_PREFETCH_CHUNK_SIZE, FacilityUpdatePrefetch
+from ..release_rollback import (
+    UPDATE_PREFETCH_CHUNK_SIZE,
+    FacilityUpdatePrefetch,
+    capture_updated_snapshots_set,
+    flush_bulk_created_snapshots,
+    start_bulk_snapshots,
+)
 from ..storage import RawStore, build_store
 from ..validators import coordinate_issue
 from .canonical import (
     BULK_ASSERTIONS_KEY,
+    BULK_FACILITIES_KEY,
     _apply_candidate,
     _flush_new_facilities,
     _maybe_flag_cross_source,
     flush_attribute_assertions,
+    flush_facility_locations,
+    flush_facility_source_links,
+    flush_typed_domain_profiles,
 )
 from .common import (
     APPLY_FLUSH_BATCH_SIZE,
     IngestResult,
     build_engine,
+    configure_ingest_session,
     session_factory,
 )
 from .coverage_refresh import refresh_coverage_after_publication
@@ -89,6 +101,7 @@ def run_ingestion(
     settings: IngestSettings | None = None,
     reprocess: bool = False,
     force_reapply: bool = False,
+    defer_mv_refresh: bool = False,
 ) -> IngestResult:
     settings = settings or get_settings()
     store = store or build_store(settings)
@@ -110,12 +123,88 @@ def run_ingestion(
                 settings=settings,
                 reprocess=reprocess,
                 force_reapply=force_reapply,
+                defer_mv_refresh=defer_mv_refresh,
             )
     finally:
         if own_session:
             session.close()
         if engine is not None:
             engine.dispose()
+
+
+def _sector_by_facility(
+    session: Session, facility_ids: set[uuid.UUID]
+) -> dict[uuid.UUID, set[str]]:
+    """Resolve accumulated SEC sector evidence for only the touched facilities."""
+
+    if not facility_ids:
+        return {}
+    stage_rows(
+        session,
+        temp_table="tmp_sector_facilities",
+        columns=("facility_id",),
+        rows=({"facility_id": facility_id} for facility_id in facility_ids),
+    )
+    rows = session.execute(
+        text(
+            "SELECT accreditations.facility_id, accreditations.sector_code "
+            "FROM health.accreditations accreditations "
+            "JOIN tmp_sector_facilities staged "
+            "ON staged.facility_id::uuid = accreditations.facility_id "
+            "WHERE accreditations.sector_code IS NOT NULL"
+        )
+    ).all()
+    result: dict[uuid.UUID, set[str]] = {}
+    for facility_id, sector_code in rows:
+        value = (sector_code or "").strip().upper()
+        if value in {"G", "P"}:
+            result.setdefault(facility_id, set()).add(value)
+    return result
+
+
+def _normalize_candidates(adapter, parsed, session, stats) -> object:
+    """Run the adapter contract and expose a native batch to the apply stage."""
+
+    candidates = adapter.normalize(parsed)
+    if isinstance(candidates, CandidateBatch):
+        session.info["native_candidate_batch"] = candidates
+        stats["native_candidate_batch"] = candidates.native
+    return candidates
+
+
+def _known_psgc_codes(session: Session, *, release_id: uuid.UUID, codes: set[str]) -> set[str]:
+    """Resolve only the PSGC codes used by this release, set-wise.
+
+    The old path loaded every code in the geographic release (43k+) into a
+    Python set for every facility release. A temp-table join reads just the
+    distinct codes the candidates actually claim, so the preload is O(candidates)
+    instead of O(national geography).
+    """
+
+    if not codes:
+        return set()
+    connection = session.connection()
+    connection.execute(text("DROP TABLE IF EXISTS pg_temp.tmp_psgc_codes"))
+    connection.execute(text("CREATE TEMP TABLE tmp_psgc_codes (code text) ON COMMIT DROP"))
+    cursor = connection.connection.dbapi_connection.cursor()
+    try:
+        with cursor.copy("COPY tmp_psgc_codes (code) FROM STDIN WITH (FORMAT binary)") as writer:
+            writer.write(native.pg_copy_header())
+            for code in codes:
+                writer.write(native.pg_copy_row([native.encode_text(code)]))
+            writer.write(native.pg_truncator())
+    finally:
+        cursor.close()
+    return set(
+        session.scalars(
+            text(
+                "SELECT administrative_units.psgc_code FROM geo.administrative_units "
+                "JOIN tmp_psgc_codes ON tmp_psgc_codes.code = administrative_units.psgc_code "
+                "WHERE administrative_units.release_id = :release_id"
+            ),
+            {"release_id": release_id},
+        ).all()
+    )
 
 
 def _run_ingestion_locked(
@@ -127,9 +216,14 @@ def _run_ingestion_locked(
     settings: IngestSettings,
     reprocess: bool,
     force_reapply: bool = False,
+    defer_mv_refresh: bool = False,
 ) -> IngestResult:
     run_id = uuid.uuid4()
     stats = IngestStats()
+    # Bulk assertions and MERGE plans do not benefit from LLVM JIT. Durability
+    # is bounded per transaction; every raw release remains on disk with a
+    # verified SHA-256 before any canonical write happens.
+    configure_ingest_session(session, settings)
     if force_reapply:
         # Reapplying an unchanged row is an explicit operator decision, never
         # an automatic consequence of a parser-version bump.
@@ -475,7 +569,10 @@ def _run_ingestion_locked(
         stats.stop_stage("stage_records")
 
         stats.start_stage("normalize")
-        candidates = adapter.normalize(parsed)
+        # Keep a compact native buffer available to the apply stage without
+        # forcing per-row dataclass allocation during normalize. Iterating the
+        # sequence below materialises candidates lazily.
+        candidates = _normalize_candidates(adapter, parsed, session, stats)
         stats["normalized_candidates"] = len(candidates)
         stats.stop_stage("normalize")
         # Normalization is the last consumer of the parsed row payloads. Drop
@@ -544,19 +641,6 @@ def _run_ingestion_locked(
         for entity_id, facility_id in entity_rows:
             if entity_id:
                 facility_by_entity.setdefault(entity_id, facility_id)
-        # PhilHealth's explicit SEC field is the only sector evidence currently
-        # ingested. Load the accumulated values once so a facility appearing in
-        # several provider categories is classified consistently, and never by
-        # last-writer-wins.
-        sector_by_facility: dict[uuid.UUID, set[str]] = {}
-        for facility_id, sector_code in session.execute(
-            select(HealthAccreditation.facility_id, HealthAccreditation.sector_code).where(
-                HealthAccreditation.sector_code.is_not(None)
-            )
-        ).all():
-            value = (sector_code or "").strip().upper()
-            if value in {"G", "P"}:
-                sector_by_facility.setdefault(facility_id, set()).add(value)
         applied_candidate_keys: set[str] = set()
         pending_matches: list[tuple[Facility, SourceRecord]] = []
         new_facilities: list[Facility] = []
@@ -574,6 +658,11 @@ def _run_ingestion_locked(
             facility_by_entity=facility_by_entity,
             facility_by_doh_id=facility_by_doh_id,
         )
+        # PhilHealth's explicit SEC field is the only sector evidence currently
+        # ingested. Resolve it set-wise for the touched facilities only, so a
+        # facility appearing in several provider categories is classified
+        # consistently without loading every accreditation in the registry.
+        sector_by_facility = _sector_by_facility(session, candidate_facility_ids)
         bulk_apply_reset = bool(getattr(adapter, "bulk_apply_reset", False))
         if not bulk_apply_reset:
             # The preload holds one FacilityLocation per touched facility. A
@@ -586,17 +675,20 @@ def _run_ingestion_locked(
         update_prefetch = FacilityUpdatePrefetch(
             session, release=release, facility_ids=candidate_facility_ids
         )
+        # Capture all pre-release state in one set-based statement before any
+        # facility in this release is mutated. The prefetch then finds these
+        # snapshots and no longer loads each child table into Python.
+        capture_updated_snapshots_set(session, release=release, facility_ids=candidate_facility_ids)
         applied_since_flush = 0
         applied_total = 0
         known_psgc: set[str] = set()
         if latest_geo:
-            known_psgc = set(
-                session.scalars(
-                    select(AdministrativeUnit.psgc_code).where(
-                        AdministrativeUnit.release_id == latest_geo.id
-                    )
-                ).all()
-            )
+            claimed_codes = {
+                candidate.location.psgc_code
+                for candidate in candidates
+                if candidate.location.psgc_code
+            }
+            known_psgc = _known_psgc_codes(session, release_id=latest_geo.id, codes=claimed_codes)
         else:
             all_issues.append(
                 {
@@ -618,6 +710,10 @@ def _run_ingestion_locked(
         # them per flush instead of retaining one ORM instance per assertion in
         # the session identity map.
         session.info[BULK_ASSERTIONS_KEY] = True
+        session.info[BULK_FACILITIES_KEY] = True
+        # Created-facility rollback snapshots are written set-wise at each
+        # flush boundary instead of one ORM row per created facility.
+        start_bulk_snapshots(session)
         for candidate in candidates:
             if candidate.row_reference in rejected_references:
                 stats["unresolved"] += 1
@@ -711,7 +807,11 @@ def _run_ingestion_locked(
                 # amortise round trips without one flush per facility.
                 _flush_new_facilities(session, new_facilities)
                 session.flush()
+                flush_facility_locations(session)
+                flush_typed_domain_profiles(session)
                 flush_attribute_assertions(session)
+                flush_facility_source_links(session)
+                flush_bulk_created_snapshots(session, release)
                 # Rollback snapshots and profile/location caches otherwise pin
                 # every touched facility for the whole 60k-row release. They
                 # are durable after the flush, so the next batch can reload
@@ -776,8 +876,16 @@ def _run_ingestion_locked(
         gc.unfreeze()
         _flush_new_facilities(session, new_facilities)
         session.flush()
+        flush_facility_locations(session)
+        flush_typed_domain_profiles(session)
         flush_attribute_assertions(session)
+        flush_facility_source_links(session)
+        flush_bulk_created_snapshots(session, release)
         session.info.pop(BULK_ASSERTIONS_KEY, None)
+        session.info.pop(BULK_FACILITIES_KEY, None)
+        native_batch = session.info.pop("native_candidate_batch", None)
+        if native_batch is not None:
+            native_batch.release_cache()
         if pending_matches:
             # Deferred cross-source matching runs once, after every link exists.
             for pending_facility, pending_record in pending_matches:
@@ -903,7 +1011,9 @@ def _run_ingestion_locked(
         run.report_path = json_path
         run.stats = stats.snapshot()
         session.commit()
-        if run.status == "published":
+        if run.status == "published" and not defer_mv_refresh:
+            # Multi-dataset selection defers this to one end-of-batch refresh;
+            # a single CLI release keeps the backwards-compatible behaviour.
             refresh_coverage_after_publication(session)
         return IngestResult(
             dataset=spec.dataset_slug,

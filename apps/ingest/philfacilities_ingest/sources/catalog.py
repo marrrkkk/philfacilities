@@ -112,6 +112,11 @@ from .registry import (
     RealSource,
 )
 from .sss_branch import SssBranchAdapter, fetch_sss_branches
+from .wikipedia_campus import (
+    WIKIPEDIA_CHECK_URL,
+    WikipediaCampusAdapter,
+    fetch_wikipedia_campus_pages,
+)
 
 MANUAL_ACCESS_METHODS = {
     "human_download",
@@ -257,6 +262,7 @@ def _build_catalog() -> tuple[dict[str, SourceDefinition], dict[str, SourceConne
         "dti-negosyo": CheckSpec(url=DTI_NEGOSYO_API_URL, expected_marker="region"),
         "ched-heida": CheckSpec(expected_marker="HEI Directory"),
         "national-museum": CheckSpec(expected_marker="uk-card"),
+        "wikipedia-campus": CheckSpec(url=WIKIPEDIA_CHECK_URL, expected_marker="pageid"),
         "phlpost": CheckSpec(expected_marker="Post Offices"),
         "dswd-crcf": CheckSpec(expected_marker="Centers and Residential Care Facilities"),
         "nmis-naris": CheckSpec(expected_marker="Accredited Meat Establishments"),
@@ -467,6 +473,22 @@ def _build_catalog() -> tuple[dict[str, SourceDefinition], dict[str, SourceConne
             f"Acquisition artifact: {metadata.get('museums')} museum cards, "
             f"{metadata.get('detail_pages_fetched')} detail pages fetched. "
             "Postal addresses only; no coordinates were added."
+        ),
+    )
+
+    connectors["wikipedia-campus"] = _single(
+        "wikipedia-campus",
+        url=REAL_SOURCES["wikipedia-campus"].source_url,
+        fetcher=fetch_wikipedia_campus_pages,
+        adapter=WikipediaCampusAdapter,
+        filename=_dated("wikipedia-philippine-campuses", "json"),
+        release_label=_label("WIKIPEDIA-CAMPUS"),
+        timeout_seconds=120.0,
+        notes=lambda metadata: (
+            f"Acquisition artifact: {metadata.get('campuses')} campuses, "
+            f"{metadata.get('pages_found')} pages found, "
+            f"{metadata.get('pages_missing')} missing. Article-level coordinates only; "
+            "prose extracts are not published."
         ),
     )
 

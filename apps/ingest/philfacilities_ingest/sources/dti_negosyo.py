@@ -26,7 +26,6 @@ from urllib.parse import urlencode
 
 from ..acquisition import AcquisitionError, HttpAcquirer
 from ..contracts import (
-    ContactData,
     FacilityCandidate,
     FunctionData,
     LocationData,
@@ -293,13 +292,6 @@ class DtiNegosyoCenterAdapter:
                 if active is False
                 else "unknown"
             )
-            contacts = []
-            phone = clean_text(payload.get("phone"))
-            if phone:
-                contacts.append(ContactData("phone", phone, source_field="phone"))
-            email = clean_text(payload.get("email"))
-            if email:
-                contacts.append(ContactData("email", email, source_field="email"))
             candidates.append(
                 FacilityCandidate(
                     source_record_key=row.source_record_key,
@@ -313,14 +305,12 @@ class DtiNegosyoCenterAdapter:
                     ownership="government",
                     ownership_type="GOVERNMENT_UNSPECIFIED",
                     operator_type="GOVERNMENT_UNSPECIFIED",
-                    public_access_class="UNKNOWN",
                     access_conditions=None,
                     record_status=record_status,
                     location=LocationData(
                         address_text=address_text or None,
                         precision="unknown",
                     ),
-                    contacts=contacts,
                     functions=[
                         FunctionData(
                             function_code="BUSINESS_ADVISORY",

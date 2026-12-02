@@ -39,10 +39,9 @@ from urllib.robotparser import RobotFileParser
 
 import httpx
 
-from .acquisition import FetchResult, is_blocker_page, user_agent
+from .acquisition import RETRYABLE_STATUS, FetchResult, _retry_after, is_blocker_page, user_agent
 from .config import IngestSettings
 
-RETRYABLE_STATUS = {408, 425, 429, 500, 502, 503, 504}
 DEFAULT_EXCLUDED_EXTENSIONS = (
     ".7z",
     ".avi",
@@ -330,15 +329,6 @@ class AsyncFetcher:
                 not_modified=response.status_code == 304,
                 retry_after_seconds=_retry_after(response.headers.get("retry-after")),
             )
-
-
-def _retry_after(value: str | None) -> float | None:
-    if not value:
-        return None
-    try:
-        return max(0.0, float(value))
-    except ValueError:
-        return None
 
 
 class _LinkParser(HTMLParser):

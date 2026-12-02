@@ -24,40 +24,34 @@ from philfacilities_api.models import (
     Dataset,
     Facility,
     FacilityChangeEvent,
-    FacilityContact,
     FacilityFunction,
     FacilityLocation,
     FacilityRelationship,
-    FacilityRole,
-    FacilityService,
     FacilitySourceLink,
     HealthAccreditation,
     HealthLicense,
     HealthProfile,
     Release,
     ReleaseFacilitySnapshot,
-    ResourceObservation,
     SchoolProfile,
     SourceRecord,
 )
 from philfacilities_api.rights import PUBLICATION_QUARANTINED
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, or_, select, text
 from sqlalchemy.orm import Session
+
+from . import native
 
 CHILD_MODELS = (
     FacilitySourceLink,
     FacilityLocation,
     AttributeAssertion,
     FacilityFunction,
-    FacilityService,
-    FacilityRole,
     FacilityRelationship,
     SchoolProfile,
-    ResourceObservation,
     HealthProfile,
     HealthLicense,
     HealthAccreditation,
-    FacilityContact,
 )
 
 
@@ -144,6 +138,67 @@ def _facility_state(session: Session, facility: Facility) -> dict[str, Any]:
 
 
 UPDATE_PREFETCH_CHUNK_SIZE = 500
+BULK_CREATED_SNAPSHOTS_KEY = "philfacilities_bulk_created_snapshots"
+SNAPSHOT_FACILITY_IDS_KEY = "philfacilities_snapshot_facility_ids"
+SNAPSHOT_TEMP_TABLE = "tmp_created_snapshots"
+UPDATED_SNAPSHOT_TEMP_TABLE = "tmp_updated_snapshot_facilities"
+
+
+def start_bulk_snapshots(session: Session) -> None:
+    """Enable set-based snapshot capture for facilities created in this run."""
+
+    session.info[BULK_CREATED_SNAPSHOTS_KEY] = set()
+    session.info[SNAPSHOT_FACILITY_IDS_KEY] = set()
+
+
+def flush_bulk_created_snapshots(session: Session, release: Release) -> int:
+    """Insert queued created-facility snapshots in one COPY + INSERT ... SELECT.
+
+    A created facility has no pre-release child state, so a minimal row
+    (``was_created=true``, ``state=NULL``) is exact. This replaces one pending
+    ORM ``ReleaseFacilitySnapshot`` per created facility with a fixed number of
+    statements per flush batch. Rollback behaviour is unchanged because it only
+    reads ``was_created`` for these rows.
+    """
+
+    queued = session.info.get(BULK_CREATED_SNAPSHOTS_KEY)
+    if not queued:
+        return 0
+    facility_ids = list(queued)
+    connection = session.connection()
+    connection.execute(text(f"DROP TABLE IF EXISTS pg_temp.{SNAPSHOT_TEMP_TABLE}"))
+    connection.execute(
+        text(f"CREATE TEMP TABLE {SNAPSHOT_TEMP_TABLE} (facility_id uuid) ON COMMIT DROP")
+    )
+    dbapi_connection = connection.connection.dbapi_connection
+    cursor = dbapi_connection.cursor()
+    try:
+        with cursor.copy(
+            f"COPY {SNAPSHOT_TEMP_TABLE} (facility_id) FROM STDIN WITH (FORMAT binary)"
+        ) as writer:
+            writer.write(native.pg_copy_header())
+            for facility_id in facility_ids:
+                raw_id = facility_id.bytes if hasattr(facility_id, "bytes") else facility_id
+                writer.write(native.pg_copy_row([native.encode_uuid(raw_id)]))
+            writer.write(native.pg_truncator())
+    finally:
+        cursor.close()
+
+    result = session.execute(
+        text(
+            """
+            INSERT INTO source.release_facility_snapshots
+                (id, release_id, facility_id, was_created, state)
+            SELECT public.gen_uuidv7(), :release_id, staged.facility_id, true, NULL
+            FROM tmp_created_snapshots staged
+            ON CONFLICT (release_id, facility_id) DO NOTHING
+            """
+        ),
+        {"release_id": release.id},
+    )
+    session.info.setdefault(SNAPSHOT_FACILITY_IDS_KEY, set()).update(facility_ids)
+    queued.clear()
+    return result.rowcount or 0
 
 
 class FacilityUpdatePrefetch:
@@ -304,6 +359,95 @@ class FacilityUpdatePrefetch:
         self._children.update(grouped)
 
 
+def capture_updated_snapshots_set(
+    session: Session, *, release: Release, facility_ids: Iterable[uuid.UUID]
+) -> int:
+    """Capture pre-release state for every facility this run will update.
+
+    The snapshot is built entirely in PostgreSQL with `to_jsonb` over the
+    canonical row and its child tables, so the apply loop never loads each
+    facility's children into Python before mutating them. Geometry is stored as
+    WKT under `geom_wkt`, matching the Python serializer. Existing snapshots
+    win on conflict, preserving a snapshot taken by an earlier attempt.
+    """
+
+    ids = list(dict.fromkeys(facility_ids))
+    if not ids:
+        return 0
+    connection = session.connection()
+    connection.execute(text(f"DROP TABLE IF EXISTS pg_temp.{UPDATED_SNAPSHOT_TEMP_TABLE}"))
+    connection.execute(
+        text(f"CREATE TEMP TABLE {UPDATED_SNAPSHOT_TEMP_TABLE} (facility_id uuid) ON COMMIT DROP")
+    )
+    cursor = connection.connection.dbapi_connection.cursor()
+    try:
+        with cursor.copy(
+            f"COPY {UPDATED_SNAPSHOT_TEMP_TABLE} (facility_id) FROM STDIN WITH (FORMAT binary)"
+        ) as writer:
+            writer.write(native.pg_copy_header())
+            for facility_id in ids:
+                raw_id = facility_id.bytes if hasattr(facility_id, "bytes") else facility_id
+                writer.write(native.pg_copy_row([native.encode_uuid(raw_id)]))
+            writer.write(native.pg_truncator())
+    finally:
+        cursor.close()
+
+    child = lambda table, where="facility_id = f.id": (  # noqa: E731 - local SQL builder
+        f"COALESCE((SELECT jsonb_agg(to_jsonb(child)) FROM {table} child "
+        f"WHERE child.{where}), '[]'::jsonb)"
+    )
+    state_sql = f"""
+        jsonb_build_object(
+            'facility', to_jsonb(f),
+            'children', jsonb_build_object(
+                'facility_source_links', {child("source.facility_source_links")},
+                'facility_locations', COALESCE((
+                    SELECT jsonb_agg(
+                        to_jsonb(child) - 'geom'
+                        || jsonb_build_object(
+                            'geom_wkt',
+                            regexp_replace(
+                                ST_AsText(child.geom::geometry), '^POINT\\(', 'POINT ('
+                            )
+                        )
+                    )
+                    FROM core.facility_locations child WHERE child.facility_id = f.id
+                ), '[]'::jsonb),
+                'attribute_assertions', {child("core.attribute_assertions")},
+                'facility_functions', {child("core.facility_functions")},
+                'facility_relationships', {
+        child(
+            "core.facility_relationships",
+            "subject_facility_id = f.id OR child.object_facility_id = f.id",
+        )
+    },
+                -- Python's _children() keys both profile models as "profiles";
+                -- the health profile overwrites the school one. Mirror that
+                -- collision exactly so rollback restores the same state.
+                'profiles', {child("health.profiles")},
+                'licenses', {child("health.licenses")},
+                'accreditations', {child("health.accreditations")}
+            )
+        )
+    """
+    result = session.execute(
+        text(
+            f"""
+            INSERT INTO source.release_facility_snapshots
+                (id, release_id, facility_id, was_created, state)
+            SELECT public.gen_uuidv7(), :release_id, staged.facility_id, false,
+                   {state_sql}
+            FROM {UPDATED_SNAPSHOT_TEMP_TABLE} staged
+            JOIN core.facilities f ON f.id = staged.facility_id
+            ON CONFLICT (release_id, facility_id) DO NOTHING
+            """
+        ),
+        {"release_id": release.id},
+    )
+    session.info.setdefault(SNAPSHOT_FACILITY_IDS_KEY, set()).update(ids)
+    return result.rowcount or 0
+
+
 def capture_facility_snapshot(
     session: Session,
     *,
@@ -322,6 +466,21 @@ def capture_facility_snapshot(
         "release_facility_snapshots", {}
     )
     key = (release.id, facility.id)
+    if facility.id in session.info.get(SNAPSHOT_FACILITY_IDS_KEY, set()):
+        # A set-based snapshot was already inserted for this facility. A later
+        # candidate in the same release must not add a second ORM row and trip
+        # the unique constraint on (release_id, facility_id).
+        return cache.get(key) or ReleaseFacilitySnapshot(
+            release_id=release.id, facility_id=facility.id, was_created=was_created
+        )
+    if was_created and BULK_CREATED_SNAPSHOTS_KEY in session.info:
+        # Bulk apply defers the insert until the facility batch is flushed, so
+        # no ORM snapshot instance is created per row. The returned object is
+        # intentionally not attached to the session; callers only use the ids.
+        session.info[BULK_CREATED_SNAPSHOTS_KEY].add(facility.id)
+        return ReleaseFacilitySnapshot(
+            release_id=release.id, facility_id=facility.id, was_created=True
+        )
     cached = cache.get(key)
     if cached is not None and cached in session:
         return cached

@@ -13,7 +13,6 @@ import io
 from collections import defaultdict
 from collections.abc import Iterator
 from datetime import date, datetime
-from decimal import Decimal
 from typing import Annotated, Literal
 
 import pyarrow as pa
@@ -41,7 +40,6 @@ from ..publication import (
     public_dataset_release_condition,
 )
 from ..schemas import (
-    AccessClass,
     FacilityKind,
     FacilityType,
     InclusionClass,
@@ -49,7 +47,7 @@ from ..schemas import (
     OperatorType,
     OwnershipType,
 )
-from ..services import public_facility_index_filter
+from ..services import decimal_to_float, public_facility_index_filter
 from ..services.loaders import _chunked, _walk_ancestors, latest_geographic_release
 from ..services.quality import _urban_rural
 from .query import facility_conditions
@@ -71,7 +69,6 @@ DOWNLOAD_COLUMNS = (
     "ownership",
     "ownership_type",
     "operator_type",
-    "public_access_class",
     "record_status",
     "publication_status",
     "psgc_code",
@@ -152,10 +149,6 @@ def _iter_pages(
         after_name = page[-1].display_name
         after_id = page[-1].id
         yield page
-
-
-def _decimal_to_float(value: Decimal | None) -> float | None:
-    return float(value) if value is not None else None
 
 
 def _bulk_locations(db: Session, ids: list) -> dict:
@@ -285,7 +278,6 @@ def _iter_row_dicts(db: Session, facilities: list[Facility]) -> Iterator[dict]:
             "ownership": facility.ownership,
             "ownership_type": facility.ownership_type,
             "operator_type": facility.operator_type,
-            "public_access_class": facility.public_access_class,
             "record_status": facility.record_status,
             "publication_status": facility.publication_status,
             "psgc_code": geo.get("psgc_code") or "",
@@ -298,8 +290,8 @@ def _iter_row_dicts(db: Session, facilities: list[Facility]) -> Iterator[dict]:
             "municipality_name": geo.get("municipality_name") or "",
             "barangay_code": geo.get("barangay_code") or "",
             "barangay_name": geo.get("barangay_name") or "",
-            "latitude": _decimal_to_float(loc.latitude) if loc else None,
-            "longitude": _decimal_to_float(loc.longitude) if loc else None,
+            "latitude": decimal_to_float(loc.latitude) if loc else None,
+            "longitude": decimal_to_float(loc.longitude) if loc else None,
             "location_precision": loc.precision if loc else "unknown",
             "location_method": loc.method or "" if loc else "",
             "address_text": loc.address_text or "" if loc else "",
@@ -406,7 +398,6 @@ def download_filters(
     ownership: Literal["government", "private", "unknown"] | None = None,
     ownership_type: OwnershipType | None = None,
     operator_type: OperatorType | None = None,
-    public_access_class: AccessClass | None = None,
     facility_kind: FacilityKind | None = None,
     function: str | None = Query(None, max_length=60),
     q: str | None = Query(None, max_length=200),
@@ -435,7 +426,6 @@ def download_filters(
         ownership=ownership,
         ownership_type=ownership_type,
         operator_type=operator_type,
-        public_access_class=public_access_class,
         facility_kind=facility_kind,
         function=function,
         q=q,

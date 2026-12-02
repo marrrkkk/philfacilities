@@ -19,12 +19,11 @@ import json
 import os
 import statistics
 import sys
-import time
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
 
+from api_probe import probe_bytes
 from philfacilities_api.db import SessionLocal
 from philfacilities_api.services.field_coverage import (
     COVERAGE_CAVEATS,
@@ -42,12 +41,8 @@ GATE_DEFINITION = (
 
 
 def _fetch_json(url: str, timeout: float) -> tuple[dict, int, int]:
-    request = Request(url, headers={"Accept": "application/json"})
-    started = time.perf_counter()
-    with urlopen(request, timeout=timeout) as response:
-        body = response.read()
-    elapsed_ms = round((time.perf_counter() - started) * 1000, 1)
-    return json.loads(body), elapsed_ms, len(body)
+    body, elapsed_ms, size = probe_bytes(url, timeout)
+    return json.loads(body), round(elapsed_ms, 1), size
 
 
 def measure_api(base_url: str, samples: int, timeout: float) -> dict:
@@ -144,9 +139,6 @@ def main() -> int:
     for entry in report["fields"]:
         if entry["field"] in {
             "relationships[]",
-            "school.resources[]",
-            "public_access_class",
-            "contacts[]",
             "location.postal_code",
         }:
             print(

@@ -36,11 +36,10 @@ from ..contracts import (
     ParsedRelease,
     ParsedRow,
     ReleaseSpec,
-    RoleData,
     ValidationIssue,
     ValidationResult,
 )
-from .common import clean_text
+from .common import clean_text, source_key_slug
 
 SOURCE_URL = "https://mandaluyong.gov.ph/government/barangays/"
 PUBLIC_FIELDS = (
@@ -57,8 +56,7 @@ PUBLIC_FIELDS = (
 
 
 def _slug(value: str) -> str:
-    text = re.sub(r"[^A-Za-z0-9]+", "-", value).strip("-").lower()
-    return text or "unnamed"
+    return source_key_slug(value)
 
 
 def _text(value: Any) -> str:
@@ -454,7 +452,6 @@ class MandaluyongBarangayAdapter:
                     ownership="government",
                     ownership_type="LOCAL_GOVERNMENT",
                     operator_type="LOCAL_GOVERNMENT",
-                    public_access_class="UNKNOWN",
                     access_conditions=access_conditions,
                     record_status="active_in_registry",
                     location=LocationData(
@@ -462,20 +459,6 @@ class MandaluyongBarangayAdapter:
                         precision="unknown",
                     ),
                     functions=functions,
-                    roles=[
-                        RoleData(
-                            role_type="OWNER",
-                            entity_name=f"Barangay {name}",
-                            entity_type="LOCAL_GOVERNMENT",
-                            evidence={"basis": "Mandaluyong City barangay directory"},
-                        ),
-                        RoleData(
-                            role_type="OPERATOR",
-                            entity_name=f"Barangay {name}",
-                            entity_type="LOCAL_GOVERNMENT",
-                            evidence={"basis": "Mandaluyong City barangay directory"},
-                        ),
-                    ],
                 )
             )
         return candidates

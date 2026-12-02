@@ -74,9 +74,9 @@ Exclude by default: ordinary shops, restaurants, hotels, malls, supermarkets, ci
 
 ## 5. Ownership, operation, and access
 
-Ownership is not inclusion class. Capture separately when known: inclusion class; ownership type and owner; operator type and operator; manager/maintainer; host/landlord/site owner; funder; regulator/licensor; accreditor/recognition authority; licence type/scope/status/validity; public access class and conditions; and source evidence for each relationship.
+Ownership is not inclusion class. Capture separately when known: inclusion class; ownership type and owner; operator type and operator; manager/maintainer; host/landlord/site owner; funder; regulator/licensor; accreditor/recognition authority; licence type/scope/status/validity; source-stated access conditions; and source evidence for each relationship.
 
-Suggested ownership values: national government, local government, GOCC, public educational institution, other public body, private corporate, private individual/partnership, NGO/non-profit, cooperative, religious/faith-based, public-private joint, unknown. Suggested access values: public/free, public/paid or conditional, service-users only, appointment only, members/students only, staff only, restricted, unknown.
+Suggested ownership values: national government, local government, GOCC, public educational institution, other public body, private corporate, private individual/partnership, NGO/non-profit, cooperative, religious/faith-based, public-private joint, unknown.
 
 Do not infer owner or operator from regulator, publisher, funder, accreditor, or host. If the source does not establish it, store `UNKNOWN`. A private facility listed by DOH, PhilHealth, DepEd, CHED, TESDA, DSWD, NMIS, PPA, or CAAP may be included as a private provider; it must never be counted as government-owned merely because an agency regulates or accredits it.
 
@@ -108,6 +108,16 @@ If a publisher, data subject, or authorized representative establishes that a re
 6. update the source register and generated reports.
 
 Apply the narrowest scope that resolves the issue; a takedown does not require deleting unrelated records.
+
+### User-submitted corrections
+
+When correction intake is enabled, an anonymous user may report a wrong field value on an **existing** facility through the opt-in form at `POST /intake/corrections`. The scope is narrow: no new facilities, no merges, no closure reports, no names, coordinates, inclusion class, publication status, or operational/licence status. Only `facility_subtype`, `ownership`, `ownership_type`, `operator_type`, and `record_status` are accepted. No reporter identity or contact is collected; do not put personal data in a reason or evidence field.
+
+- A submission is a **tip, not authoritative evidence**. It is stored as an internal `quality.correction_suggestions` row with `status = pending` and changes no public field.
+- A maintainer reviews it with `corrections list`, `corrections accept`, `corrections reject`, and `corrections apply`. Acceptance requires an official `evidence_url` (optional at submit, **mandatory at accept**); the user's own report never qualifies as evidence.
+- The source itself is **never overwritten**. If the source is wrong, record the discrepancy and follow the source/parser re-ingestion route in [Contributing](contributing.md) §8. Only a reviewed, source-linked assertion and `history.facility_change_events` entry change public data; the publication gate in sections 1–2 and 11 is unchanged.
+- Reviewer name, review note, and evidence stay private, as with `quality.match_candidates`; the public change event uses the non-personal label `correction-review:<suggestion_id>`. The suggestion table is never exposed through a public endpoint.
+- Intake is **disabled by default** and becomes available only when explicitly enabled through `PHILFACILITIES_CORRECTION_INTAKE_ENABLED` and the corresponding web build flag. See [Public API](api.md) §12, [Data model](data-model.md), and [ADR 0010](decisions/0010-correction-intake-and-safe-application.md).
 
 ## 10. Decision examples
 

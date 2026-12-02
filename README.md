@@ -26,6 +26,7 @@ Facility data in the Philippines is scattered across agency PDFs, directories, G
 - Download the full published dataset as CSV or Parquet.
 - Query geography releases, PSA population observations, accreditations, coverage, monitoring, and quality signals.
 - Ask AI clients about facilities and their provenance through a curated, read-only MCP tool surface.
+- See how records are made: the [methodology](docs/methodology.md) and the in-app `/facilities/methodology` page cover the steps from agency file to public record and how to trace one back to its source.
 
 ## Quick start
 
@@ -182,14 +183,15 @@ Start with the [documentation index](docs/README.md), or jump directly to:
 4. [Data model](docs/data-model.md) — schema, identity, provenance
 5. [Data dictionary](docs/data-dictionary.md) — consumer-facing fields and vocabularies
 6. [Ingestion](docs/ingestion.md) — how records become canonical
-7. [Adding a source](docs/adding-a-source.md) — new source checklist
-8. [Sources](docs/sources.md) — research register and access reality
-9. [Data policy](docs/data-policy.md) — rights, privacy, publication
-10. [Web app](docs/web.md) and [Design system](docs/design-system.md)
-11. [MCP](docs/mcp.md) — AI client adapter
-12. [Testing](docs/testing.md) and [Operations](docs/operations.md)
-13. [Contributing](docs/contributing.md)
-14. [Decisions](docs/decisions/README.md) — ADRs 0001–0009
+7. [Methodology](docs/methodology.md) — the full public method, techniques and limits
+8. [Adding a source](docs/adding-a-source.md) — new source checklist
+9. [Sources](docs/sources.md) — research register and access reality
+10. [Data policy](docs/data-policy.md) — rights, privacy, publication
+11. [Web app](docs/web.md) and [Design system](docs/design-system.md)
+12. [MCP](docs/mcp.md) — AI client adapter
+13. [Testing](docs/testing.md) and [Operations](docs/operations.md)
+14. [Contributing](docs/contributing.md)
+15. [Decisions](docs/decisions/README.md) — architecture decision records
 
 Generated reports go to `var/reports/` and are not source-controlled. Regenerate them with `uv run python scripts/generate_data_reports.py` and `PHILFACILITIES_API_URL=http://127.0.0.1:8010 uv run python scripts/capture_api_examples.py`.
 

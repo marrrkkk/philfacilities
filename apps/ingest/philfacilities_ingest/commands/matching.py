@@ -58,6 +58,9 @@ from .support import (
 from .support import (
     demo_specs as demo_specs,
 )
+from .support import (
+    run_stats_command as run_stats_command,
+)
 
 
 def auto_merge_duplicates_command(
@@ -236,27 +239,14 @@ def normalize_facility_slugs_command(
     change event for audit.
     """
 
-    engine, session = _session()
-    try:
-        stats = normalize_facility_slugs(
-            session,
-            dry_run=not apply,
-            limit=limit,
-            facility_type=facility_type,
-            example_limit=examples,
-            commit_every=commit_every,
-        )
-        if apply:
-            session.commit()
-        else:
-            session.rollback()
-        typer.echo(json.dumps(stats, indent=2, default=str))
-    except Exception:
-        session.rollback()
-        raise
-    finally:
-        session.close()
-        engine.dispose()
+    run_stats_command(
+        normalize_facility_slugs,
+        apply=apply,
+        limit=limit,
+        facility_type=facility_type,
+        example_limit=examples,
+        commit_every=commit_every,
+    )
 
 
 def consolidate_numeric_slugs_command(
@@ -292,27 +282,14 @@ def consolidate_numeric_slugs_command(
     numbered slug as a bookmark alias.
     """
 
-    engine, session = _session()
-    try:
-        stats = consolidate_numeric_slugs(
-            session,
-            dry_run=not apply,
-            limit=limit,
-            facility_type=facility_type,
-            example_limit=examples,
-            commit_every=commit_every,
-        )
-        if apply:
-            session.commit()
-        else:
-            session.rollback()
-        typer.echo(json.dumps(stats, indent=2, default=str))
-    except Exception:
-        session.rollback()
-        raise
-    finally:
-        session.close()
-        engine.dispose()
+    run_stats_command(
+        consolidate_numeric_slugs,
+        apply=apply,
+        limit=limit,
+        facility_type=facility_type,
+        example_limit=examples,
+        commit_every=commit_every,
+    )
 
 
 def normalize_display_names_command(
@@ -350,26 +327,13 @@ def normalize_display_names_command(
     ``official_name``, the source payload, and the field assertions.
     """
 
-    engine, session = _session()
-    try:
-        stats = normalize_facility_display_names(
-            session,
-            dry_run=not apply,
-            limit=limit,
-            example_limit=examples,
-            commit_every=commit_every,
-        )
-        if apply:
-            session.commit()
-        else:
-            session.rollback()
-        typer.echo(json.dumps(stats, indent=2, default=str))
-    except Exception:
-        session.rollback()
-        raise
-    finally:
-        session.close()
-        engine.dispose()
+    run_stats_command(
+        normalize_facility_display_names,
+        apply=apply,
+        limit=limit,
+        example_limit=examples,
+        commit_every=commit_every,
+    )
 
 
 def refine_health_ownership_command(
@@ -397,25 +361,12 @@ def refine_health_ownership_command(
     the health profile as evidence.
     """
 
-    engine, session = _session()
-    try:
-        stats = refine_health_ownership(
-            session,
-            dry_run=not apply,
-            limit=limit,
-            example_limit=examples,
-        )
-        if apply:
-            session.commit()
-        else:
-            session.rollback()
-        typer.echo(json.dumps(stats, indent=2, default=str))
-    except Exception:
-        session.rollback()
-        raise
-    finally:
-        session.close()
-        engine.dispose()
+    run_stats_command(
+        refine_health_ownership,
+        apply=apply,
+        limit=limit,
+        example_limit=examples,
+    )
 
 
 def normalize_health_subtypes_command(
@@ -444,25 +395,12 @@ def normalize_health_subtypes_command(
     The raw value remains on the health profile and the source record.
     """
 
-    engine, session = _session()
-    try:
-        stats = normalize_health_subtypes(
-            session,
-            dry_run=not apply,
-            limit=limit,
-            example_limit=examples,
-        )
-        if apply:
-            session.commit()
-        else:
-            session.rollback()
-        typer.echo(json.dumps(stats, indent=2, default=str))
-    except Exception:
-        session.rollback()
-        raise
-    finally:
-        session.close()
-        engine.dispose()
+    run_stats_command(
+        normalize_health_subtypes,
+        apply=apply,
+        limit=limit,
+        example_limit=examples,
+    )
 
 
 def normalize_school_subtypes_command(
@@ -491,25 +429,12 @@ def normalize_school_subtypes_command(
     remains on the source record and the facility type is never changed.
     """
 
-    engine, session = _session()
-    try:
-        stats = normalize_school_subtypes(
-            session,
-            dry_run=not apply,
-            limit=limit,
-            example_limit=examples,
-        )
-        if apply:
-            session.commit()
-        else:
-            session.rollback()
-        typer.echo(json.dumps(stats, indent=2, default=str))
-    except Exception:
-        session.rollback()
-        raise
-    finally:
-        session.close()
-        engine.dispose()
+    run_stats_command(
+        normalize_school_subtypes,
+        apply=apply,
+        limit=limit,
+        example_limit=examples,
+    )
 
 
 def merge_deped_prefixed_ids_command(
@@ -644,26 +569,13 @@ def match_candidates_resolve(
     automatic consolidation rule is merged into its candidate target.
     """
 
-    engine, session = _session()
-    try:
-        stats = resolve_pending_match_candidates(
-            session,
-            dry_run=not apply,
-            limit=limit,
-            reviewer=reviewer,
-            example_limit=examples,
-        )
-        if apply:
-            session.commit()
-        else:
-            session.rollback()
-        typer.echo(json.dumps(stats, indent=2, default=str))
-    except Exception:
-        session.rollback()
-        raise
-    finally:
-        session.close()
-        engine.dispose()
+    run_stats_command(
+        resolve_pending_match_candidates,
+        apply=apply,
+        limit=limit,
+        reviewer=reviewer,
+        example_limit=examples,
+    )
 
 
 def match_candidates_accept(

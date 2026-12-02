@@ -24,7 +24,6 @@ from philfacilities_api.models import (
     Dataset,
     Facility,
     FacilityChangeEvent,
-    FacilityContact,
     FacilityLocation,
     FacilitySourceLink,
     HealthAccreditation,
@@ -33,14 +32,14 @@ from philfacilities_api.models import (
     MatchCandidate,
     QualityIssue,
     Release,
-    ResourceObservation,
     SchoolProfile,
     SourceRecord,
     UtilityProfile,
 )
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from . import native
 from .identity import (
     deped_prefixed_school_id,
     normalize_name,
@@ -96,12 +95,10 @@ GENERIC_FACILITY_NAMES = frozenset(
 _MERGE_MODELS = (
     AttributeAssertion,
     SchoolProfile,
-    ResourceObservation,
     HealthProfile,
     UtilityProfile,
     HealthLicense,
     HealthAccreditation,
-    FacilityContact,
     QualityIssue,
 )
 
@@ -377,9 +374,18 @@ def enqueue_cross_source_candidates(
     return created
 
 
-def generate_match_candidates(session: Session) -> dict[str, int]:
-    """Scan existing source links and queue deterministic cross-agency duplicates."""
+def generate_match_candidates(
+    session: Session, *, facility_type: str | None = None
+) -> dict[str, int]:
+    """Scan existing source links and queue deterministic cross-agency duplicates.
 
+    ``facility_type`` limits the scan to one category so a national registry can
+    be processed in bounded passes instead of loading every link at once.
+    """
+
+    conditions = [Facility.publication_status == "public"]
+    if facility_type is not None:
+        conditions.append(Facility.facility_type == facility_type)
     rows = session.execute(
         select(FacilitySourceLink, SourceRecord, Agency, Release, Facility)
         .join(SourceRecord, FacilitySourceLink.source_record_id == SourceRecord.id)
@@ -387,7 +393,7 @@ def generate_match_candidates(session: Session) -> dict[str, int]:
         .join(Dataset, Release.dataset_id == Dataset.id)
         .join(Agency, Dataset.agency_id == Agency.id)
         .join(Facility, FacilitySourceLink.facility_id == Facility.id)
-        .where(Facility.publication_status == "public")
+        .where(*conditions)
         .order_by(Release.retrieved_at.desc(), FacilitySourceLink.created_at.desc())
     ).all()
     refs: dict[uuid.UUID, _FacilityRef] = {}
@@ -664,6 +670,30 @@ def _get_candidate(session: Session, candidate_id: uuid.UUID, *, lock: bool = Fa
     return candidate
 
 
+def _set_pending_status(
+    session: Session,
+    candidate_id: uuid.UUID,
+    *,
+    reviewer: str,
+    note: str | None,
+    target: str,
+    verb: str,
+) -> MatchCandidate:
+    if not reviewer.strip():
+        raise MatchingError("A reviewer is required.")
+    candidate = _get_candidate(session, candidate_id, lock=True)
+    if candidate.match_status != PENDING:
+        raise MatchingError(
+            f"Candidate is {candidate.match_status}; only pending candidates can be {verb}."
+        )
+    candidate.match_status = target
+    candidate.reviewer = reviewer.strip()
+    candidate.reviewed_at = datetime.now(UTC)
+    candidate.review_note = note
+    session.flush()
+    return candidate
+
+
 def accept_match_candidate(
     session: Session,
     candidate_id: uuid.UUID,
@@ -671,19 +701,9 @@ def accept_match_candidate(
     reviewer: str,
     note: str | None = None,
 ) -> MatchCandidate:
-    if not reviewer.strip():
-        raise MatchingError("A reviewer is required.")
-    candidate = _get_candidate(session, candidate_id, lock=True)
-    if candidate.match_status != PENDING:
-        raise MatchingError(
-            f"Candidate is {candidate.match_status}; only pending candidates can be accepted."
-        )
-    candidate.match_status = ACCEPTED
-    candidate.reviewer = reviewer.strip()
-    candidate.reviewed_at = datetime.now(UTC)
-    candidate.review_note = note
-    session.flush()
-    return candidate
+    return _set_pending_status(
+        session, candidate_id, reviewer=reviewer, note=note, target=ACCEPTED, verb="accepted"
+    )
 
 
 def reject_match_candidate(
@@ -693,19 +713,46 @@ def reject_match_candidate(
     reviewer: str,
     note: str | None = None,
 ) -> MatchCandidate:
-    if not reviewer.strip():
-        raise MatchingError("A reviewer is required.")
-    candidate = _get_candidate(session, candidate_id, lock=True)
-    if candidate.match_status != PENDING:
-        raise MatchingError(
-            f"Candidate is {candidate.match_status}; only pending candidates can be rejected."
-        )
-    candidate.match_status = REJECTED
-    candidate.reviewer = reviewer.strip()
-    candidate.reviewed_at = datetime.now(UTC)
-    candidate.review_note = note
-    session.flush()
-    return candidate
+    return _set_pending_status(
+        session, candidate_id, reviewer=reviewer, note=note, target=REJECTED, verb="rejected"
+    )
+
+
+MOVE_TEMP_TABLE = "tmp_merge_children"
+
+
+def _move_children_set(
+    session: Session,
+    *,
+    table: str,
+    row_ids: list[uuid.UUID],
+    target_id: uuid.UUID,
+) -> None:
+    """Move a batch of child rows to the survivor with one set-based UPDATE."""
+
+    if not row_ids:
+        return
+    connection = session.connection()
+    connection.execute(text(f"DROP TABLE IF EXISTS pg_temp.{MOVE_TEMP_TABLE}"))
+    connection.execute(text(f"CREATE TEMP TABLE {MOVE_TEMP_TABLE} (row_id uuid) ON COMMIT DROP"))
+    cursor = connection.connection.dbapi_connection.cursor()
+    try:
+        with cursor.copy(
+            f"COPY {MOVE_TEMP_TABLE} (row_id) FROM STDIN WITH (FORMAT binary)"
+        ) as writer:
+            writer.write(native.pg_copy_header())
+            for row_id in row_ids:
+                writer.write(native.pg_copy_row([native.encode_uuid(row_id.bytes)]))
+            writer.write(native.pg_truncator())
+    finally:
+        cursor.close()
+    connection.execute(
+        text(
+            f"UPDATE {table} child SET facility_id = :target_id "
+            f"FROM {MOVE_TEMP_TABLE} staged WHERE child.id = staged.row_id"
+        ),
+        {"target_id": target_id},
+    )
 
 
 def merge_match_candidate(
@@ -762,7 +809,7 @@ def merge_match_candidate(
             select(FacilitySourceLink).where(FacilitySourceLink.facility_id == source.id)
         ).all()
     )
-    moved_ids["facility_source_links"] = []
+    link_ids: list[uuid.UUID] = []
     for link in links:
         duplicate = session.scalars(
             select(FacilitySourceLink).where(
@@ -774,8 +821,16 @@ def merge_match_candidate(
             raise MatchingError(
                 "The target facility is already linked to one of the source facility's records."
             )
-        link.facility_id = target.id
-        moved_ids["facility_source_links"].append(str(link.id))
+        link_ids.append(link.id)
+    _move_children_set(
+        session,
+        table="source.facility_source_links",
+        row_ids=link_ids,
+        target_id=target.id,
+    )
+    for link in links:
+        session.expire(link, ["facility_id"])
+    moved_ids["facility_source_links"] = [str(row_id) for row_id in link_ids]
 
     locations = list(
         session.scalars(
@@ -788,17 +843,35 @@ def merge_match_candidate(
             FacilityLocation.is_current.is_(True),
         )
     )
-    moved_ids["facility_locations"] = []
+    location_ids: list[uuid.UUID] = []
+    demoted_ids: list[uuid.UUID] = []
     for location in locations:
         location_state_before[str(location.id)] = {
             "is_current": location.is_current,
             "valid_to": location.valid_to.isoformat() if location.valid_to else None,
         }
-        location.facility_id = target.id
+        location_ids.append(location.id)
         if target_has_current and location.is_current:
-            location.is_current = False
-            location.valid_to = today
-        moved_ids["facility_locations"].append(str(location.id))
+            demoted_ids.append(location.id)
+    if demoted_ids:
+        # Close the source's current rows before moving them: the partial unique
+        # index allows only one current location per facility.
+        session.execute(
+            text(
+                "UPDATE core.facility_locations SET is_current = false, valid_to = :today "
+                "WHERE id = ANY(:ids)"
+            ),
+            {"today": today, "ids": demoted_ids},
+        )
+    _move_children_set(
+        session,
+        table="core.facility_locations",
+        row_ids=location_ids,
+        target_id=target.id,
+    )
+    for location in locations:
+        session.expire(location, ["facility_id", "is_current", "valid_to"])
+    moved_ids["facility_locations"] = [str(row_id) for row_id in location_ids]
 
     counts: dict[str, int] = {
         "facility_source_links": len(links),
@@ -826,49 +899,16 @@ def merge_match_candidate(
                 retained_ids.add(row.id)
 
     for model in _MERGE_MODELS:
-        if model is FacilityContact:
-            contacts = list(
-                session.scalars(
-                    select(FacilityContact).where(FacilityContact.facility_id == source.id)
-                ).all()
-            )
-            moved = []
-            for contact in contacts:
-                duplicate = session.scalar(
-                    select(FacilityContact.id).where(
-                        FacilityContact.facility_id == target.id,
-                        FacilityContact.contact_type == contact.contact_type,
-                        FacilityContact.value == contact.value,
-                        # NULL source records are distinct in the unique
-                        # constraint, but two identical unattributed contacts
-                        # would still be duplicate display rows. Skip them too.
-                        (
-                            FacilityContact.source_record_id.is_(None)
-                            if contact.source_record_id is None
-                            else FacilityContact.source_record_id == contact.source_record_id
-                        ),
-                    )
-                )
-                if duplicate is not None:
-                    # Keep the duplicate on the source tombstone. Moving it
-                    # would violate uq_facility_contact_source.
-                    continue
-                contact.facility_id = target.id
-                moved.append(contact)
-            table = model.__table__.fullname
-            counts[table] = len(moved)
-            moved_ids[table] = [str(contact.id) for contact in moved]
-            if len(moved) != len(contacts):
-                retained_on_source[table] = len(contacts) - len(moved)
-            continue
         rows = list(session.scalars(select(model).where(model.facility_id == source.id)).all())
         kept = [row for row in rows if row.id in retained_ids]
         rows = [row for row in rows if row.id not in retained_ids]
-        for row in rows:
-            row.facility_id = target.id
         table = model.__table__.fullname
+        moved = [row.id for row in rows]
+        _move_children_set(session, table=table, row_ids=moved, target_id=target.id)
+        for row in rows:
+            session.expire(row, ["facility_id"])
         counts[table] = len(rows)
-        moved_ids[table] = [str(row.id) for row in rows]
+        moved_ids[table] = [str(row_id) for row_id in moved]
         if kept:
             retained_on_source[table] = len(kept)
 

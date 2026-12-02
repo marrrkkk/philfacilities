@@ -1023,16 +1023,14 @@ def _conflicting_location(
 # Precision classes for the barangay-boundary exception. A map-derived point
 # cannot establish which side of a barangay boundary a site is on; two
 # independently surveyed points that disagree stay separate.
-_MAP_DERIVED_PRECISIONS = frozenset({"map_geocoded", "barangay_centroid"})
 _LOCATION_PRECISIONS = (
-    frozenset({"source_gps", "gps_verified", "surveyed", "field_verified"})
-    | _MAP_DERIVED_PRECISIONS
+    frozenset({"source_gps", "gps_verified", "surveyed", "field_verified"}) | MAP_DERIVED_PRECISIONS
 )
 
 
 def _has_map_derived_precision(left: _Ref, right: _Ref) -> bool:
-    left_map = left.location.precision in _MAP_DERIVED_PRECISIONS
-    right_map = right.location.precision in _MAP_DERIVED_PRECISIONS
+    left_map = left.location.precision in MAP_DERIVED_PRECISIONS
+    right_map = right.location.precision in MAP_DERIVED_PRECISIONS
     if not (left_map or right_map):
         return False
     other = right if left_map else left

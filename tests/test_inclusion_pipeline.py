@@ -24,7 +24,6 @@ from typing import ClassVar
 import pytest
 from philfacilities_ingest.contracts import (
     AccreditationData,
-    ContactData,
     FacilityCandidate,
     HealthData,
     LicenseData,
@@ -32,7 +31,6 @@ from philfacilities_ingest.contracts import (
     ParsedRelease,
     ParsedRow,
     ReleaseSpec,
-    RoleData,
     SchoolData,
     UtilityData,
     ValidationResult,
@@ -145,7 +143,6 @@ def _candidate(
     ownership_type: str = "UNKNOWN",
     inclusion_class: str | None = None,
     sector_code: str | None = None,
-    roles: list[RoleData] | None = None,
     facility_kind: str = "facility",
     latitude: float | None = None,
     longitude: float | None = None,
@@ -170,7 +167,6 @@ def _candidate(
         ownership=ownership,
         ownership_type=ownership_type,
         inclusion_class=inclusion_class,
-        public_access_class="SERVICE_USERS_ONLY",
         record_status="unknown",
         location=LocationData(
             latitude=latitude,
@@ -179,7 +175,6 @@ def _candidate(
             method="synthetic_point" if latitude is not None else None,
         ),
         accreditations=accreditations,
-        roles=roles or [],
     )
 
 
@@ -428,7 +423,6 @@ def test_enrichment_only_fills_gaps_without_renaming_or_replacing(db_session) ->
         ),
         facility_type="school",
         facility_subtype="OTHER_SCHOOL",
-        public_access_class="UNKNOWN",
         record_status="active_in_registry",
         school=SchoolData(
             deped_school_id=school_id,
@@ -467,7 +461,6 @@ def test_enrichment_only_fills_gaps_without_renaming_or_replacing(db_session) ->
         ),
         facility_type="school",
         facility_subtype="OTHER_SCHOOL",
-        public_access_class="UNKNOWN",
         record_status="active_in_registry",
         school=SchoolData(
             deped_school_id=school_id,
@@ -509,7 +502,6 @@ def test_enrichment_only_fills_gaps_without_renaming_or_replacing(db_session) ->
         ),
         facility_type="school",
         facility_subtype="PUBLIC_SCHOOL",
-        public_access_class="UNKNOWN",
         record_status="inactive",
         school=SchoolData(
             deped_school_id=school_id,
@@ -549,14 +541,6 @@ def test_hosted_government_counter_keeps_its_own_class_and_host_role(db_session)
         ownership="government",
         ownership_type="NATIONAL_GOVERNMENT",
         inclusion_class="GOVERNMENT_FACILITY",
-        roles=[
-            RoleData(
-                role_type="HOST",
-                entity_name="Synthetic Private Mall",
-                entity_type="PRIVATE_CORPORATE",
-                evidence={"basis": "address text names the host premises"},
-            )
-        ],
         facility_kind="facility_unit",
     )
 
@@ -572,15 +556,6 @@ def test_hosted_government_counter_keeps_its_own_class_and_host_role(db_session)
     assert facility.facility_kind == "facility_unit"
     assert facility.inclusion_class == "GOVERNMENT_FACILITY"
     assert facility.ownership == "government"
-
-    from philfacilities_api.models import FacilityRole
-
-    roles = db_session.scalars(
-        select(FacilityRole).where(FacilityRole.facility_id == facility.id)
-    ).all()
-    assert [(role.role_type, role.entity_name) for role in roles] == [
-        ("HOST", "Synthetic Private Mall")
-    ]
 
 
 def test_review_required_release_marks_every_record_internal(db_session) -> None:
@@ -606,8 +581,8 @@ def test_review_required_release_marks_every_record_internal(db_session) -> None
     assert facility.publication_status == "internal"
 
 
-def test_contacts_and_postal_code_are_persisted_with_source_provenance(db_session) -> None:
-    from philfacilities_api.models import FacilityContact, FacilityLocation
+def test_postal_code_is_persisted_with_source_provenance(db_session) -> None:
+    from philfacilities_api.models import FacilityLocation
 
     token = uuid.uuid4().hex[:10]
     spec = _spec(token)
@@ -621,29 +596,14 @@ def test_contacts_and_postal_code_are_persisted_with_source_provenance(db_sessio
         longitude=120.984222,
     )
     candidate.location.postal_code = "1000"
-    candidate.contacts = [
-        ContactData("phone", "+63 2 8555 0100", source_field="telephone"),
-        ContactData("email", "records@example.test", source_field="email"),
-    ]
-
     result = run_ingestion(
         spec=spec,
         adapter=_StaticAdapter(spec, [candidate]),
         session=db_session,
     )
     assert result.status == "published"
-    assert result.stats["contacts"] == 2
-
     facility = _facility_for_release(db_session, result.release_id)
     assert facility is not None
-    contacts = db_session.scalars(
-        select(FacilityContact).where(FacilityContact.facility_id == facility.id)
-    ).all()
-    assert {(row.contact_type, row.value) for row in contacts} == {
-        ("phone", "+63 2 8555 0100"),
-        ("email", "records@example.test"),
-    }
-    assert all(row.source_record_id is not None for row in contacts)
     location = db_session.scalars(
         select(FacilityLocation).where(
             FacilityLocation.facility_id == facility.id,

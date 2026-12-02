@@ -20,10 +20,10 @@ import math
 import os
 import statistics
 import sys
-import time
 from dataclasses import asdict, dataclass
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+
+from api_probe import probe_bytes
 
 DEFAULT_BASE_URL = os.environ.get("PHILFACILITIES_API_BASE_URL", "http://127.0.0.1:8010")
 
@@ -31,6 +31,9 @@ ENDPOINTS = [
     ("health", "/healthz"),
     ("statistics", "/v1/statistics"),
     ("facilities", "/v1/facilities?limit=20"),
+    ("search exact", "/v1/facilities?q=Silliman%20University&sort=relevance&limit=20"),
+    ("search typo", "/v1/facilities?q=Silliman%20Univesity&sort=relevance&limit=20"),
+    ("search suggest", "/v1/search/suggest?q=Silliman&limit=6"),
     ("list compact", "/v1/facilities?limit=100&view=compact"),
     ("list full", "/v1/facilities?limit=100"),
     ("bbox query", "/v1/facilities/within?bbox=120.9,14.4,121.1,14.7&limit=500"),
@@ -58,26 +61,21 @@ def percentile(values: list[float], fraction: float) -> float:
 
 
 def fetch(url: str, timeout: float) -> tuple[int, int]:
-    request = Request(url, headers={"Accept": "application/json, text/csv;q=0.9"})
-    started = time.perf_counter()
     try:
-        with urlopen(request, timeout=timeout) as response:
-            size = len(response.read())
+        _, elapsed_ms, size = probe_bytes(url, timeout, accept="application/json, text/csv;q=0.9")
     except HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")[:300]
         raise RuntimeError(f"{url} returned HTTP {exc.code}: {body}") from exc
     except URLError as exc:
         raise RuntimeError(f"{url} is unreachable: {exc.reason}") from exc
-    elapsed_ms = (time.perf_counter() - started) * 1000
     return round(elapsed_ms), size
 
 
 def _first_facility_detail_path(base_url: str, timeout: float) -> str:
     url = base_url.rstrip("/") + "/v1/facilities?limit=1"
     try:
-        request = Request(url, headers={"Accept": "application/json"})
-        with urlopen(request, timeout=timeout) as response:
-            payload = json.loads(response.read())
+        body, _, _ = probe_bytes(url, timeout)
+        payload = json.loads(body)
     except (HTTPError, URLError, json.JSONDecodeError) as exc:
         raise RuntimeError(
             f"Could not discover a public facility for the detail sample: {url}"

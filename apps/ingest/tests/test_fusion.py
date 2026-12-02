@@ -85,7 +85,6 @@ def _facility(session, suffix: str, **overrides):
         "ownership": "unknown",
         "ownership_type": "UNKNOWN",
         "operator_type": "UNKNOWN",
-        "public_access_class": "UNKNOWN",
         "record_status": "unknown",
         "publication_status": "public",
         "is_synthetic": True,

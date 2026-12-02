@@ -44,12 +44,11 @@ from ..contracts import (
     ParsedRelease,
     ParsedRow,
     ReleaseSpec,
-    RoleData,
     ValidationIssue,
     ValidationResult,
 )
 from ..validators import coordinate_in_philippines
-from .common import clean_text
+from .common import clean_text, html_text_with_line_breaks, source_key_slug
 
 PLACES_DIRECTORY_URL = "https://quezoncity.gov.ph/places/"
 PLACES_SEARCH_URL = (
@@ -65,7 +64,6 @@ PUBLIC_FIELDS = (
     "inclusion_class",
     "ownership_type",
     "operator_type",
-    "public_access_class",
     "operating_hours",
     "admission_fee",
     "last_updated",
@@ -95,17 +93,11 @@ _LAST_UPDATED_RE = re.compile(
 
 
 def _text(value: Any) -> str:
-    if not value:
-        return ""
-    text = re.sub(r"<br\s*/?>", ", ", str(value), flags=re.IGNORECASE)
-    text = re.sub(r"\s+", " ", html_module.unescape(_TAG_RE.sub(" ", text)))
-    text = re.sub(r"\s*,\s*,+", ", ", text)
-    return text.strip(" ,;")
+    return html_text_with_line_breaks(value)
 
 
 def _slug(value: str) -> str:
-    text = re.sub(r"[^A-Za-z0-9]+", "-", value).strip("-").lower()
-    return text or "unnamed"
+    return source_key_slug(value)
 
 
 def _bounded_key(prefix: str, value: str, limit: int) -> str:
@@ -368,17 +360,6 @@ def classify_place(record: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
-def _access_class(record: dict[str, Any]) -> str:
-    fee = (clean_text(record.get("admission_fee")) or "").lower()
-    if not fee:
-        return "UNKNOWN"
-    if re.search(r"(?:php|p)\s*\d|\d+\s*(?:php|pesos?)", fee):
-        return "PUBLIC_PAID_OR_CONDITIONAL"
-    if "free" in fee:
-        return "PUBLIC_FREE"
-    return "UNKNOWN"
-
-
 class QuezonCityPlacesAdapter:
     source_code = "quezon-city-places"
     parser_version = "quezon-city-places-html-1.0.0"
@@ -609,24 +590,6 @@ class QuezonCityPlacesAdapter:
                 "admission_fee": fee or None,
                 "last_updated": payload.get("last_updated"),
             }
-            roles: list[RoleData] = []
-            role_entity = classification.get("role_entity")
-            role_type = classification.get("role_type")
-            if role_entity:
-                roles = [
-                    RoleData(
-                        role_type="OWNER",
-                        entity_name=role_entity,
-                        entity_type=role_type,
-                        evidence={"basis": "Official Quezon City Places to Visit page"},
-                    ),
-                    RoleData(
-                        role_type="OPERATOR",
-                        entity_name=role_entity,
-                        entity_type=role_type,
-                        evidence={"basis": "Official Quezon City Places to Visit page"},
-                    ),
-                ]
             candidates.append(
                 FacilityCandidate(
                     source_record_key=row.source_record_key,
@@ -644,7 +607,6 @@ class QuezonCityPlacesAdapter:
                     ),
                     ownership_type=classification.get("ownership_type", "UNKNOWN"),
                     operator_type=classification.get("operator_type", "UNKNOWN"),
-                    public_access_class=_access_class(payload),
                     access_conditions=" ".join(access_notes),
                     record_status="active_in_registry",
                     location=LocationData(
@@ -667,7 +629,6 @@ class QuezonCityPlacesAdapter:
                             evidence=evidence,
                         )
                     ],
-                    roles=roles,
                 )
             )
         return candidates

@@ -30,7 +30,8 @@ export default defineConfig({
     : {
         // CI starts the production build; local runs use the dev server for HMR.
         command: process.env.CI ? "pnpm start" : "pnpm dev",
-        url: baseURL,
+        // The app is served under basePath="/facilities"; probing "/" returns 404.
+        url: `${baseURL}/facilities`,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
       },

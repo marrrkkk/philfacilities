@@ -5,6 +5,9 @@ Split from ``services.py``; the package __init__ re-exports every name.
 
 from __future__ import annotations
 
+import uuid
+from typing import Literal
+
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -21,9 +24,9 @@ from ..schemas import (
     FacilityCompact,
     FacilityCompactListItem,
     FacilityFunctionOut,
+    FacilityParentOut,
     FacilityRelationshipOut,
-    FacilityRoleOut,
-    FacilityServiceOut,
+    FacilityRelativeOut,
     FacilitySummary,
     GeographyOut,
     LocationOut,
@@ -34,8 +37,6 @@ from .loaders import (
     load_current_locations,
     load_functions,
     load_geography,
-    load_roles,
-    load_services,
     load_source_evidence,
 )
 from .quality import quality_for
@@ -44,6 +45,43 @@ from .search import decimal_to_float
 # ``include=assertions`` is a convenience view, not a paginated endpoint.
 # Clients needing the complete claim set must use /assertions.
 ASSERTION_INCLUDE_LIMIT = 200
+
+
+def _load_parent_links(
+    session: Session, facility_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, FacilityParentOut]:
+    """Resolve the incoming ``PARENT_OF`` edge for a page of facilities.
+
+    This is deliberately a compact link, not the parent's full detail: list
+    cards need a name and URL, while inherited registry identifiers stay on the
+    child's detail response. A child with more than one parent is resolved
+    deterministically by parent name, matching the detail endpoint.
+    """
+
+    if not facility_ids:
+        return {}
+    rows = session.execute(
+        select(FacilityRelationship.object_facility_id, Facility)
+        .join(Facility, Facility.id == FacilityRelationship.subject_facility_id)
+        .where(
+            FacilityRelationship.object_facility_id.in_(facility_ids),
+            FacilityRelationship.relationship_type == "PARENT_OF",
+            public_source_record_condition(FacilityRelationship.source_record_id),
+            Facility.publication_status == "public",
+        )
+        .order_by(Facility.display_name.asc(), Facility.id.asc())
+    ).all()
+    parents: dict[uuid.UUID, FacilityParentOut] = {}
+    for child_id, parent in rows:
+        if child_id in parents:
+            continue
+        parents[child_id] = FacilityParentOut(
+            id=parent.id,
+            slug=parent.slug,
+            display_name=parent.display_name,
+            relationship_type="PARENT_OF",
+        )
+    return parents
 
 
 def build_summaries(
@@ -55,6 +93,7 @@ def build_summaries(
     locations = load_current_locations(session, ids)
     evidence = load_source_evidence(session, ids)
     functions = load_functions(session, ids)
+    parent_links = _load_parent_links(session, ids)
     geographies, _ = load_geography(session, locations, geography_release)
     summaries: list[FacilitySummary] = []
     for facility in facilities:
@@ -73,7 +112,6 @@ def build_summaries(
                 ownership=facility.ownership,  # type: ignore[arg-type]
                 ownership_type=facility.ownership_type,  # type: ignore[arg-type]
                 operator_type=facility.operator_type,  # type: ignore[arg-type]
-                public_access_class=facility.public_access_class,  # type: ignore[arg-type]
                 functions=sorted({row.function_code for row in functions.get(facility.id, [])}),
                 record_status=facility.record_status,  # type: ignore[arg-type]
                 publication_status=facility.publication_status,
@@ -98,6 +136,7 @@ def build_summaries(
                     )
                     for source in sources
                 ],
+                parent=parent_links.get(facility.id),
                 updated_at=facility.updated_at,
             )
         )
@@ -162,7 +201,6 @@ def build_facility_compact_extended(
     include: set[str],
     geography_release: str | None = None,
     *,
-    resources: list | None = None,
     licenses: list | None = None,
 ):
     """Attach only the explicitly requested sections to a compact card.
@@ -188,7 +226,6 @@ def build_facility_compact_extended(
         result.health = detail.health
         result.utility = detail.utility
         result.accreditations = detail.accreditations
-        result.resources = resources
         result.licenses = licenses
     return result
 
@@ -200,7 +237,6 @@ def build_facility_detail(
 ) -> FacilitySummary:
 
     from ..models import (
-        FacilityContact,
         HealthAccreditation,
         HealthProfile,
         SchoolProfile,
@@ -208,7 +244,6 @@ def build_facility_detail(
     )
     from ..schemas import (
         AccreditationOut,
-        ContactOut,
         FacilityDetail,
         HealthProfileOut,
         SchoolProfileOut,
@@ -324,7 +359,6 @@ def build_facility_detail(
                 connection_type=profile.connection_type,
                 grid=profile.grid,
                 owner_type=profile.owner_type,
-                contract_type=profile.contract_type,
                 installed_mw=decimal_to_float(profile.installed_mw),
                 dependable_mw=decimal_to_float(profile.dependable_mw),
                 number_of_units=profile.number_of_units,
@@ -332,31 +366,7 @@ def build_facility_detail(
                 source_record_id=profile.source_record_id,
             )
 
-    contacts = [
-        ContactOut(
-            id=row.id,
-            contact_type=row.contact_type,  # type: ignore[arg-type]
-            value=row.value,
-            label=row.label,
-            source_field=row.source_field,
-            source_record_id=row.source_record_id,
-            valid_from=row.valid_from,
-            valid_to=row.valid_to,
-            review_status=row.review_status,
-        )
-        for row in session.scalars(
-            select(FacilityContact)
-            .where(
-                FacilityContact.facility_id == facility.id,
-                public_source_record_condition(FacilityContact.source_record_id),
-            )
-            .order_by(FacilityContact.contact_type, FacilityContact.value)
-        ).all()
-    ]
-
     function_rows = load_functions(session, [facility.id]).get(facility.id, [])
-    service_rows = load_services(session, [facility.id]).get(facility.id, [])
-    role_rows = load_roles(session, [facility.id]).get(facility.id, [])
     relationship_rows = session.scalars(
         select(FacilityRelationship).where(
             or_(
@@ -367,11 +377,14 @@ def build_facility_detail(
         )
     ).all()
     relationships: list[FacilityRelationshipOut] = []
+    parent_edges: list[tuple[FacilityRelationship, Facility]] = []
+    child_edges: list[tuple[FacilityRelationship, Facility]] = []
+    related_facilities: dict[uuid.UUID, Facility] = {}
     for relationship in relationship_rows:
+        outgoing = relationship.subject_facility_id == facility.id
+        direction: Literal["outgoing", "incoming"] = "outgoing" if outgoing else "incoming"
         related_id = (
-            relationship.object_facility_id
-            if relationship.subject_facility_id == facility.id
-            else relationship.subject_facility_id
+            relationship.object_facility_id if outgoing else relationship.subject_facility_id
         )
         related = session.get(Facility, related_id)
         if related is not None and related.publication_status != "public":
@@ -381,22 +394,63 @@ def build_facility_detail(
         relationships.append(
             FacilityRelationshipOut(
                 relationship_type=relationship.relationship_type,
+                direction=direction,
                 related_facility_id=related_id,
                 related_facility_name=related.display_name if related else None,
                 related_facility_slug=related.slug if related else None,
             )
         )
+        if related is None or relationship.relationship_type != "PARENT_OF":
+            continue
+        related_facilities[related.id] = related
+        if outgoing:
+            # The current facility is the parent; the related facility is its
+            # child. Children keep their own map point and directory entry.
+            child_edges.append((relationship, related))
+        else:
+            parent_edges.append((relationship, related))
+    relationships.sort(key=lambda item: (item.relationship_type, item.related_facility_name or ""))
+    # Load the relatives' own public source refs once. On a child profile the
+    # parent's refs become inherited registry context (CHED, DepEd, and so on);
+    # they are never copied into the child's source links.
+    relative_evidence = load_source_evidence(session, list(related_facilities))
+
+    def _relative(relationship: FacilityRelationship, related: Facility) -> FacilityRelativeOut:
+        return FacilityRelativeOut(
+            id=related.id,
+            slug=related.slug,
+            display_name=related.display_name,
+            facility_type=related.facility_type,  # type: ignore[arg-type]
+            facility_kind=related.facility_kind,  # type: ignore[arg-type]
+            relationship_type=relationship.relationship_type,
+            source_refs=[
+                SourceRefOut(
+                    agency_code=source.agency_code,
+                    dataset_slug=source.dataset_slug,
+                    source_record_id=source.source_record_id,
+                )
+                for source in relative_evidence.get(related.id, [])
+            ],
+        )
+
+    parents = sorted(
+        (_relative(relationship, related) for relationship, related in parent_edges),
+        key=lambda item: item.display_name,
+    )
+    children = sorted(
+        (_relative(relationship, related) for relationship, related in child_edges),
+        key=lambda item: item.display_name,
+    )
 
     location = load_current_locations(session, [facility.id]).get(facility.id)
     return FacilityDetail(
-        **summary.model_dump(),
+        **summary.model_dump(exclude={"parent"}),
         official_name=facility.official_name,
         access_conditions=facility.access_conditions,
         school=school,
         health=health,
         utility=utility,
         accreditations=accreditations,
-        contacts=contacts,
         function_details=[
             FacilityFunctionOut(
                 function_code=row.function_code,
@@ -410,30 +464,9 @@ def build_facility_detail(
             )
             for row in function_rows
         ],
-        services=[
-            FacilityServiceOut(
-                service_code=row.service_code,
-                service_name=row.service_name,
-                source_field=row.source_field,
-                source_record_id=row.source_record_id,
-                valid_from=row.valid_from,
-                valid_to=row.valid_to,
-            )
-            for row in service_rows
-        ],
-        roles=[
-            FacilityRoleOut(
-                role_type=row.role_type,
-                entity_name=row.entity_name,
-                entity_type=row.entity_type,
-                source_record_id=row.source_record_id,
-                valid_from=row.valid_from,
-                valid_to=row.valid_to,
-                evidence=row.evidence,
-            )
-            for row in role_rows
-        ],
         relationships=relationships,
+        parent=parents[0] if parents else None,
+        children=children,
         sources=sources,
         quality=quality_for(facility, location, len(sources)),
         created_at=facility.created_at,

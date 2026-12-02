@@ -737,8 +737,7 @@ def build_schema_report(connection: Connection, generated_at: str) -> str:
             ),
             (
                 "BetterGov PSGC mirror",
-                "`correspondence_code`, `old_name`, `city_class`, "
-                "`income_classification`, `urban_rural`, `island_region`",
+                "`correspondence_code`, `urban_rural`, `island_region`",
                 "`geo.administrative_units` fields of the same names",
                 "Retained as published; previous geographic releases remain addressable.",
             ),

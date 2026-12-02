@@ -1,8 +1,13 @@
 import type { components } from "@philfacilities/api-client/schema";
 
+import { queryString, type QueryValue } from "@/lib/query";
+
 export type FacilitySummary = components["schemas"]["FacilitySummary"];
 export type FacilityDetail = components["schemas"]["FacilityDetail"];
 export type FacilityListResponse = components["schemas"]["FacilityListResponse"];
+export type SearchIntentOut = components["schemas"]["SearchIntentOut"];
+export type SearchSuggestResponse = components["schemas"]["SearchSuggestResponse"];
+export type SearchSuggestion = components["schemas"]["SearchSuggestion"];
 export type FacilityMapPoint = components["schemas"]["FacilityMapPoint"];
 export type FacilityMapCluster = components["schemas"]["FacilityMapCluster"];
 export type FacilityMapPointsResponse = components["schemas"]["FacilityMapPointsResponse"];
@@ -17,7 +22,6 @@ export type AttributeAssertionOut = components["schemas"]["AttributeAssertionOut
 export type SchoolProfileOut = components["schemas"]["SchoolProfileOut"];
 export type HealthProfileOut = components["schemas"]["HealthProfileOut"];
 export type AccreditationOut = components["schemas"]["AccreditationOut"];
-export type ResourceObservationOut = components["schemas"]["ResourceObservationOut"];
 export type LicenseOut = components["schemas"]["LicenseOut"];
 export type SchoolDetailResponse = components["schemas"]["SchoolDetailResponse"];
 export type HealthDetailResponse = components["schemas"]["HealthDetailResponse"];
@@ -27,10 +31,17 @@ export type SourceCheckOut = components["schemas"]["SourceCheckOut"];
 export type SourceMonitoringOut = components["schemas"]["SourceMonitoringOut"];
 export type TaxonomyResponse = components["schemas"]["TaxonomyResponse"];
 export type TaxonomyTermOut = components["schemas"]["TaxonomyTermOut"];
-export type ContactOut = components["schemas"]["ContactOut"];
 
-const API_BASE =
+const SERVER_API_BASE =
   process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8010";
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "/facilities";
+const BROWSER_API_BASE =
+  process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "") || `${BASE_PATH}/api`;
+
+// Server components reach the API directly. Browser components use the
+// same-origin proxy from next.config.ts unless a deployment sets a direct
+// public API origin, so a LAN client never calls its own loopback address.
+const API_BASE = typeof window === "undefined" ? SERVER_API_BASE : BROWSER_API_BASE;
 
 export class ApiError extends Error {
   constructor(
@@ -43,26 +54,14 @@ export class ApiError extends Error {
   }
 }
 
-type Query = Record<string, string | number | boolean | null | undefined>;
-
-function queryString(query?: Query): string {
-  if (!query) return "";
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query)) {
-    if (value !== undefined && value !== null && value !== "") {
-      params.set(key, String(value));
-    }
-  }
-  const value = params.toString();
-  return value ? `?${value}` : "";
-}
+type Query = Record<string, QueryValue>;
 
 export async function apiGet<T>(
   path: string,
   query?: Query,
   init?: { revalidate?: number; signal?: AbortSignal },
 ): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}${queryString(query)}`, {
+  const response = await fetch(`${API_BASE}${path}${queryString(query ?? {})}`, {
     headers: { Accept: "application/json" },
     next: init?.revalidate === undefined ? undefined : { revalidate: init.revalidate },
     cache: init?.revalidate === undefined ? "no-store" : undefined,
@@ -88,6 +87,14 @@ export function listFacilities(
   init?: { revalidate?: number; signal?: AbortSignal },
 ) {
   return apiGet<FacilityListResponse>("/v1/facilities", query, init);
+}
+
+export function suggestSearch(
+  q: string,
+  limit = 6,
+  init?: { signal?: AbortSignal },
+) {
+  return apiGet<SearchSuggestResponse>("/v1/search/suggest", { q, limit }, init);
 }
 
 export function getFacility(idOrSlug: string, init?: { revalidate?: number }) {
@@ -148,10 +155,6 @@ export function listMonitoring() {
   return apiGet<SourceMonitoringOut[]>("/v1/monitoring");
 }
 
-export function listSourceChecks(limit = 50) {
-  return apiGet<SourceCheckOut[]>("/v1/source-checks", { limit }, { revalidate: 60 });
-}
-
 export function getHealth() {
   return apiGet<{
     status: string;
@@ -191,36 +194,8 @@ export function getFacilityMap(
   });
 }
 
-/**
- * Read every page of an administrative-unit query. The API caps each response
- * at 500 rows, so callers must page when they need a complete lookup list.
- */
-export async function listAllGeographies(
-  query: Query,
-  options: { pageSize?: number; maxRows?: number } = {},
-) {
-  const pageSize = options.pageSize ?? 500;
-  const maxRows = options.maxRows ?? 5000;
-  const rows: AdministrativeUnitOut[] = [];
-  let offset = 0;
-  while (rows.length < maxRows) {
-    const page = await listGeographies({ ...query, limit: pageSize, offset });
-    rows.push(...page);
-    if (page.length < pageSize) break;
-    offset += pageSize;
-  }
-  return rows;
-}
-
 export function getTaxonomy() {
   return apiGet<TaxonomyResponse>("/v1/taxonomy", undefined, { revalidate: 86400 });
-}
-
-export function listMapFacilities(bbox: string, limit = 300) {
-  return apiGet<components["schemas"]["FacilityMapResponse"]>("/v1/facilities/within", {
-    bbox,
-    limit,
-  });
 }
 
 export function apiBaseUrl() {

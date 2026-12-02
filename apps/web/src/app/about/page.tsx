@@ -6,6 +6,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { isCorrectionIntakeEnabled } from "@/lib/intake";
 
 export const metadata: Metadata = {
   title: "About",
@@ -49,6 +50,7 @@ const principles = [
 ];
 
 export default function AboutPage() {
+  const intakeEnabled = isCorrectionIntakeEnabled();
   return (
     <div className="container-page py-10">
       <Breadcrumbs items={[{ label: "About" }]} />
@@ -119,14 +121,36 @@ export default function AboutPage() {
               supports the change. Do not send personal information about facility staff or
               learners.
             </p>
-            <div className="mt-4 border border-dashed border-[#b8c2d4] bg-[#f4f7fc] p-5 font-sans text-sm text-[#5a5a58]">
-              <p className="font-ui font-bold text-[#0a0a0a]">Correction intake is not yet public.</p>
-              <p className="mt-2">
-                The repository’s reviewed correction workflow is planned but not enabled. Until it
-                is, do not treat this demonstration site as a channel for official corrections. No
-                contact address is invented here.
-              </p>
-            </div>
+            {intakeEnabled ? (
+              <div className="mt-4 border border-[#d1d8e6] bg-white p-5 font-sans text-sm text-[#5a5a58]">
+                <p className="font-ui font-bold text-[#0a0a0a]">
+                  Anonymous correction intake is enabled.
+                </p>
+                <p className="mt-2">
+                  Open a facility profile and use <strong className="font-ui">Suggest a correction</strong>{" "}
+                  to report a published field value. The form asks only for the field, the proposed
+                  value, a reason, and an optional public https URL. No name, email address, or
+                  contact detail is collected. Do not include personal, patient, learner, or
+                  restricted source data.
+                </p>
+                <p className="mt-2">
+                  Every submission goes to human review and is checked against official evidence
+                  before any change is published. Submissions never edit public data directly, and
+                  a report is not proof of operational status.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-4 border border-dashed border-[#b8c2d4] bg-[#f4f7fc] p-5 font-sans text-sm text-[#5a5a58]">
+                <p className="font-ui font-bold text-[#0a0a0a]">
+                  Correction intake is not yet public.
+                </p>
+                <p className="mt-2">
+                  The reviewed correction workflow is configured but not enabled in this
+                  deployment. Until it is, do not treat this demonstration site as a channel for
+                  official corrections. No contact address is invented here.
+                </p>
+              </div>
+            )}
           </section>
 
           <section id="licensing">

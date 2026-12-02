@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     api_version: str = "v1"
     coverage_stale_after_days: int = 365
 
+    # Anonymous correction intake. Off by default: /v1 stays a read-only public
+    # contract and the intake route is a separate, separately rate-limited surface.
+    correction_intake_enabled: bool = False
+    correction_rate_limit_per_minute: int = 10
+    correction_turnstile_secret: str = ""
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

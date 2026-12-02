@@ -41,5 +41,6 @@ def test_one_failed_region_does_not_abort_remaining_regions(monkeypatch):
     acquired = releases[1]
     assert isinstance(acquired, AcquiredRelease)
     assert acquired.dataset_slug == "deped-ebeis-masterlist-region-ii"
+    assert "result set for" in (acquired.description or "")
     assert acquired.filename.endswith(".html")
     assert acquired.source_url == connector_module.EBEIS_MASTERLIST_URL

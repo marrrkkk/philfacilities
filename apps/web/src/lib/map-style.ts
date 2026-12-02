@@ -56,3 +56,45 @@ export const BASEMAP_STYLE: StyleSpecification = {
     },
   ],
 };
+
+const DEFAULT_SATELLITE_TILE_URL =
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+
+/**
+ * Satellite imagery for the dedicated satellite mode. The default is Esri
+ * World Imagery, which needs no key but requires visible attribution. Set
+ * `NEXT_PUBLIC_SATELLITE_TILE_URL` to a licensed provider in production and
+ * `NEXT_PUBLIC_SATELLITE_TILE_ATTRIBUTION` to its required credit.
+ */
+export const SATELLITE_TILE_URL =
+  envValue(process.env.NEXT_PUBLIC_SATELLITE_TILE_URL) ??
+  DEFAULT_SATELLITE_TILE_URL;
+
+export const SATELLITE_ATTRIBUTION =
+  envValue(process.env.NEXT_PUBLIC_SATELLITE_TILE_ATTRIBUTION) ??
+  "Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community";
+
+export function satelliteTileUrl(zoom: number, x: number, y: number): string {
+  const subdomain = "abc"[(x + y) % 3];
+  return SATELLITE_TILE_URL.replaceAll("{z}", String(zoom))
+    .replaceAll("{x}", String(x))
+    .replaceAll("{y}", String(y))
+    .replaceAll("{s}", subdomain);
+}
+
+const PREVIEW_CENTER = { longitude: 121.55, latitude: 12.85 };
+
+/**
+ * A country-level tile for the first paint. The server can preload it with a
+ * `Link` header before the browser has parsed the atlas bundle.
+ */
+export function satellitePreviewTileUrl(zoom: number): string {
+  const scale = 2 ** zoom;
+  const x = Math.floor(((PREVIEW_CENTER.longitude + 180) / 360) * scale);
+  const radians = (PREVIEW_CENTER.latitude * Math.PI) / 180;
+  const y = Math.floor(
+    ((1 - Math.log(Math.tan(radians) + 1 / Math.cos(radians)) / Math.PI) / 2) *
+      scale,
+  );
+  return satelliteTileUrl(zoom, x, y);
+}

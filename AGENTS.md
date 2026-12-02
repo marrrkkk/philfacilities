@@ -18,6 +18,7 @@ Open [`docs/README.md`](docs/README.md), then follow the relevant route:
 | Adding or fixing a source | [Adding a source](docs/adding-a-source.md) → [Ingestion](docs/ingestion.md) → [Sources](docs/sources.md) |
 | Rights, privacy, publication | [Data policy](docs/data-policy.md) |
 | Web UI, map, profiles | [Web app](docs/web.md) → [Design system](docs/design-system.md) |
+| Understanding the data methodology | [Methodology](docs/methodology.md) → [Ingestion](docs/ingestion.md) → [Data policy](docs/data-policy.md) |
 | Tests and quality gates | [Testing](docs/testing.md) |
 | Deployment, backups, incidents | [Operations](docs/operations.md) → [`docs/operations/`](docs/operations/) |
 | MCP adapter | [MCP](docs/mcp.md) |

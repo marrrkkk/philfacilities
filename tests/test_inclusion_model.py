@@ -13,15 +13,11 @@ from philfacilities_api.taxonomy import (
     derive_inclusion_class,
     ownership_type_from_legacy,
 )
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
+
+from conftest import get_json as _items
 
 pytestmark = pytest.mark.integration
-
-
-def _items(client, path: str, **params):
-    response = client.get(path, params=params)
-    assert response.status_code == 200, response.text
-    return response.json()
 
 
 def test_unknown_ownership_is_never_guessed_as_government() -> None:
@@ -71,9 +67,6 @@ def test_inclusion_and_access_filters_are_consistent(client):
     assert health["total"] > 0
     assert {item["facility_kind"] for item in health["items"]} == {"facility"}
 
-    free = _items(client, "/v1/facilities", public_access_class="PUBLIC_FREE", limit=100)
-    assert free["total"] == 0
-
 
 def test_facility_detail_exposes_functions_and_new_fields(client):
     item = _items(client, "/v1/facilities", limit=1)["items"][0]
@@ -81,11 +74,9 @@ def test_facility_detail_exposes_functions_and_new_fields(client):
     assert detail["inclusion_class"] == item["inclusion_class"]
     assert detail["ownership_type"] == item["ownership_type"]
     assert detail["facility_kind"] == item["facility_kind"]
-    assert "public_access_class" in detail
     assert isinstance(detail["functions"], list)
-    assert isinstance(detail["services"], list)
-    assert isinstance(detail["roles"], list)
     assert isinstance(detail["relationships"], list)
+    assert not {"contacts", "services", "roles"} & set(detail)
 
 
 def test_coverage_reports_source_scope_and_class_counts(client):
@@ -182,6 +173,87 @@ def test_facility_assertions_expose_field_level_provenance(client):
     )
     assert filtered
     assert {claim["attribute"] for claim in filtered} == {"display_name"}
+
+
+def test_removed_public_access_class_has_no_derived_rows_or_public_output(client, db_session):
+    from philfacilities_api.models import (
+        AttributeAssertion,
+        CorrectionSuggestion,
+        FacilityAttributeFusion,
+        FacilityChangeEvent,
+    )
+
+    for model in (
+        AttributeAssertion,
+        FacilityAttributeFusion,
+        FacilityChangeEvent,
+        CorrectionSuggestion,
+    ):
+        stale = db_session.scalar(
+            select(func.count())
+            .select_from(model)
+            .where(model.attribute_name == "public_access_class")
+        )
+        assert stale == 0, f"{model.__tablename__} still names the removed field"
+
+    items = _items(client, "/v1/facilities", limit=20)["items"]
+    exposed = {
+        claim["attribute"]
+        for item in items
+        for claim in _items(client, f"/v1/facilities/{item['id']}/assertions")
+    }
+    assert "public_access_class" not in exposed
+
+    changes = _items(client, "/v1/changes", limit=200)["items"]
+    assert all(event["attribute_name"] != "public_access_class" for event in changes)
+
+
+def test_removed_field_attributes_never_appear_in_assertions_or_fusion(client, db_session):
+    from philfacilities_api.models import (
+        AttributeAssertion,
+        CorrectionSuggestion,
+        FacilityAttributeFusion,
+        FacilityChangeEvent,
+    )
+    from philfacilities_ingest.fusion import fusion_report
+
+    exact = (
+        "public_access_class",
+        "school.resources[]",
+        "service_code",
+        "role_type",
+        "role_entity_name",
+        "utility.contract_type",
+    )
+
+    def _removed(model):
+        return or_(model.attribute_name.in_(exact), model.attribute_name.like("contact.%"))
+
+    for model in (
+        AttributeAssertion,
+        FacilityAttributeFusion,
+        FacilityChangeEvent,
+        CorrectionSuggestion,
+    ):
+        stale = db_session.scalar(select(func.count()).select_from(model).where(_removed(model)))
+        assert stale == 0, f"{model.__tablename__} still names a removed field"
+
+    report = fusion_report(db_session)
+    assert not set(report["by_attribute"]) & set(exact)
+    assert not any(name.startswith("contact.") for name in report["by_attribute"])
+
+    items = _items(client, "/v1/facilities", limit=20)["items"]
+    exposed = {
+        claim["attribute"]
+        for item in items
+        for claim in _items(client, f"/v1/facilities/{item['id']}/assertions")
+    }
+    assert not exposed & set(exact)
+    assert not any(name.startswith("contact.") for name in exposed)
+
+    changes = _items(client, "/v1/changes", limit=200)["items"]
+    assert not {event["attribute_name"] for event in changes} & set(exact)
+    assert not any((event["attribute_name"] or "").startswith("contact.") for event in changes)
 
 
 def test_internal_source_assertions_never_leak_through_a_public_facility(db_session):

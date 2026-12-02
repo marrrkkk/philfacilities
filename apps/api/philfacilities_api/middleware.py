@@ -14,6 +14,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from .config import get_settings
 from .errors import ApiError
+from .pagination import request_id as get_request_id
 
 settings = get_settings()
 access_logger = logging.getLogger("philfacilities.api.access")
@@ -74,7 +75,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         while window and now - window[0] > 60:
             window.popleft()
         if len(window) >= self.limit:
-            request_id = getattr(request.state, "request_id", "unknown")
+            request_id = get_request_id(request)
             return JSONResponse(
                 status_code=429,
                 content={
