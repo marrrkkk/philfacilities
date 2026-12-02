@@ -29,6 +29,10 @@ const SOURCE_RECORD_KEY = process.env.PHILFACILITIES_E2E_SOURCE_RECORD_KEY ?? "w
 const CONTACT_SLUG = process.env.PHILFACILITIES_E2E_CONTACT_SLUG ?? "";
 const CONTACT_NAME = process.env.PHILFACILITIES_E2E_CONTACT_NAME ?? "";
 const CONTACT_VALUE = process.env.PHILFACILITIES_E2E_CONTACT_VALUE ?? "";
+// A query that returns more than one directory page from the synthetic demo
+// (all demo records are labelled "Synthetic").
+const PAGINATION_QUERY =
+  process.env.PHILFACILITIES_E2E_PAGINATION_QUERY ?? "Synthetic";
 const API_ORIGIN = new URL(
   process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8010",
 ).origin;
@@ -198,7 +202,7 @@ test.describe("directory", () => {
 
   test("pagination keeps the sort that produced the cursor", async ({ page }) => {
     await gotoHydrated(page, "/directory");
-    await page.locator("#site-search").fill("Mulanay");
+    await page.locator("#site-search").fill(PAGINATION_QUERY);
     await page.getByRole("button", { name: "Search" }).click();
     await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
 
@@ -252,7 +256,7 @@ test.describe("directory", () => {
     request,
   }) => {
     const response = await request.get(
-      `${API_ORIGIN}/v1/facilities?sort=relevance&q=Mulanay&limit=20`,
+      `${API_ORIGIN}/v1/facilities?sort=relevance&q=${PAGINATION_QUERY}&limit=20`,
     );
     expect(response.ok()).toBeTruthy();
     const body = (await response.json()) as { next_cursor?: string | null };

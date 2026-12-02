@@ -265,12 +265,24 @@ export default function DataDictionaryPage() {
 
       <section className="mt-10" aria-labelledby="relationships">
         <h2 id="relationships" className="font-display text-2xl font-extrabold">
-          Relationships
+          Contacts, roles, services, and relationships
         </h2>
         <p className="mt-2 max-w-3xl font-sans text-sm leading-relaxed text-[#5a5a58]">
           <code>relationships[]</code> are explicit links to other canonical records. They do
-          not merge identities, and each linked facility keeps its own sources.
+          not merge identities, and each linked facility keeps its own sources. Source-supplied
+          contacts and opening hours are published as reported; they are not live availability.
         </p>
+        <div className="mt-4">
+          <FieldTable
+            caption="Contact, role, and service fields"
+            columns={["Field", "Type", "Meaning"]}
+            rows={[
+              ["opening_hours", "string or null", "Source-reported opening hours. Null means the source supplied none; it is not live availability."],
+              ["contacts[]", "array", "Source-supplied contact channels and addresses, kept verbatim with their source."],
+              ["functions[]", "string array", "Roles and services recorded from source evidence, with per-source detail."],
+            ]}
+          />
+        </div>
       </section>
 
       <section className="mt-10" aria-labelledby="provenance">

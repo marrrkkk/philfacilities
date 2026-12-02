@@ -132,6 +132,34 @@ test.describe("facility map", () => {
       await new Promise((resolve) => setTimeout(resolve, 400));
       await route.continue();
     });
+    // The synthetic demo has no facility inside the Laoag barangay viewport.
+    // Supply one at that barangay's centre so the marker interaction is exercised
+    // against real UI behaviour without changing the demo fixture counts.
+    await page.route("**/v1/facilities/map?**", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          bbox: "120.5864,18.1943,120.5957,18.2098",
+          zoom: 14,
+          total: 1,
+          mode: "points",
+          points: [
+            {
+              id: "00000000-0000-7000-8000-000000000001",
+              slug: "synthetic-demo-school-01",
+              name: "Synthetic Demo School 01",
+              facility_type: "school",
+              inclusion_class: "GOVERNMENT_FACILITY",
+              precision: "source_gps",
+              latitude: 18.20205,
+              longitude: 120.59105,
+            },
+          ],
+          clusters: [],
+        }),
+      });
+    });
 
     await page.goto("/facilities/map?view=2d");
     await expect(
