@@ -77,7 +77,7 @@ def test_ci_workflow_enforces_integration_and_required_jobs() -> None:
     config = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
     jobs = config["jobs"]
 
-    required = {"quality", "python-tests", "web", "e2e"}
+    required = {"quality", "python-tests", "native", "web", "e2e"}
     assert required <= set(jobs)
     assert set(jobs["ci-ok"]["needs"]) == required
 

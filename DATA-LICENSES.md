@@ -10,7 +10,7 @@ are exposed and provenance, attribution, and a takedown route are recorded. Expl
 FOI/agreement conditions, and personal or sensitive data still control.
 
 The technical publication gate in `apps/api/philfacilities_api/rights.py` and
-`apps/ingest/philfacilities_ingest/sources/registry.py` enforces the decisions recorded here.
+`apps/ingestion/philfacilities_ingest/sources/registry.py` enforces the decisions recorded here.
 
 **Register updated:** 15 November 2026.  
 **Scope:** this is a rights and engineering register, not a completed legal review. No agreement

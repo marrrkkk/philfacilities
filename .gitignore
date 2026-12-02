@@ -11,6 +11,7 @@ __pycache__/
 var/
 playwright-report/
 test-results/
+.playwright-cli/
 .DS_Store
 *.egg-info/
 coverage/

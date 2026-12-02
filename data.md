@@ -556,7 +556,7 @@ better than a larger unverified one.
 
 ## 9. Pipeline adjustment mandate
 
-The rebuild is allowed to change `apps/ingest/` — adapters, validators, canonical writes, matching,
+The rebuild is allowed to change `apps/ingestion/` — adapters, validators, canonical writes, matching,
 fusion, reports and CLI — when the current implementation cannot retain valid source data. Make the
 smallest change that recovers the data without weakening provenance, rights or identity guarantees.
 Structural refactoring is also in scope under section 9.4; it must preserve behavior.
@@ -638,7 +638,7 @@ release still reprocesses to the same or better verified output.
 
 ### 9.4 Refactor ingestion code and file layout
 
-Treat the rebuild as a cleanup pass as well. Refactor `apps/ingest/` so each module has one
+Treat the rebuild as a cleanup pass as well. Refactor `apps/ingestion/` so each module has one
 responsibility, files stay reviewable, and no source-specific logic leaks into the shared pipeline.
 Prefer moving code over rewriting behavior; a pure refactor must not change parser output, canonical
 data, CLI commands or API contracts.
@@ -646,7 +646,7 @@ data, CLI commands or API contracts.
 Suggested target boundaries (adapt names to the codebase, but keep the separation):
 
 ```text
-apps/ingest/philfacilities_ingest/
+apps/ingestion/philfacilities_ingest/
   pipeline/
     runner.py          # release lifecycle and stage orchestration only
     acceptance.py      # validation result -> publish/quarantine decision
@@ -718,7 +718,7 @@ uv run pytest
 uv run ruff check .
 uv run ruff format --check .
 uv run philfacilities-ingest source replay <manifest>
-uv run pytest apps/ingest/tests/test_golden_replay.py
+uv run pytest apps/ingestion/tests/test_golden_replay.py
 ```
 
 The refactor is complete only when the golden replay, parser fingerprints, CLI tests and API contract

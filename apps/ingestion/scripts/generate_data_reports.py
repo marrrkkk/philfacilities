@@ -747,7 +747,7 @@ def build_schema_report(connection: Connection, generated_at: str) -> str:
         "The tables below describe the original top-level keys actually stored in "
         "`source.records.raw_payload`. They are not an agency-published data dictionary. "
         "Normalization mappings are implemented in the source adapters under "
-        "`apps/ingest/philfacilities_ingest/sources/` and are versioned per release.\n\n"
+        "`apps/ingestion/philfacilities_ingest/sources/` and are versioned per release.\n\n"
         "Nested objects are reported as a JSON type rather than flattened. Counts are "
         "measured over every stored record for the dataset. No acquired real dataset is "
         "a spreadsheet, so original sheet names are not applicable to the stored data; "

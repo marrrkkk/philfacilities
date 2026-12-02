@@ -139,7 +139,7 @@ def extract_pbf_features(
     except ImportError as exc:  # pragma: no cover - environment-dependent
         raise RuntimeError(
             "PBF extraction requires pyosmium. Install it with "
-            "`uv add --project apps/ingest osmium`."
+            "`uv add --project apps/ingestion osmium`."
         ) from exc
 
     records: list[dict[str, Any]] = []

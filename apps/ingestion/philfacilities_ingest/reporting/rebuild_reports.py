@@ -1881,7 +1881,7 @@ and keeps the integrity guardrails in `data.md` section 9.2.
   `approved`/`manual`/`blocked`.
 - After: groups are `approved` and `skipped`. A skipped source returns `status=skipped`
   with `skip_reason`, `skip_detail`, `alternate_route` and `next_retry_at`.
-- Tests: `apps/ingest/tests/test_skip_reasons.py`.
+- Tests: `apps/ingestion/tests/test_skip_reasons.py`.
 - Rollback: remove the skip branch in `source_runner.run_source` and restore the old
   group mapping; raw releases and register evidence are untouched.
 
@@ -1907,7 +1907,7 @@ and keeps the integrity guardrails in `data.md` section 9.2.
   `precision=map_geocoded`, `method=openstreetmap_match`,
   `review_status=community_fallback`, with OSM id/snapshot and ODbL attribution.
 - Never overwrites an official point; ambiguous candidates remain unmapped.
-- Tests: `apps/ingest/tests/test_location_fill.py`.
+- Tests: `apps/ingestion/tests/test_location_fill.py`.
 - Rollback: remove the command call; no official data is changed by the fill.
 
 ## 4. Fresh probe and rebuild report commands
@@ -1919,7 +1919,7 @@ and keeps the integrity guardrails in `data.md` section 9.2.
   `source_inventory.parse_probes` and `probe-ledger.jsonl`.
 - The report command writes every file in `data.md` section 11.1 from the inventory,
   the database, the retained raw payloads and the OSM fill report.
-- Tests: `apps/ingest/tests/test_probe.py`, `apps/ingest/tests/test_source_report.py`.
+- Tests: `apps/ingestion/tests/test_probe.py`, `apps/ingestion/tests/test_source_report.py`.
 
 ## 5. Per-item skip isolation for multi-file catalogues
 
@@ -1934,7 +1934,7 @@ and keeps the integrity guardrails in `data.md` section 9.2.
   continues with the remaining PDFs.
 - Measured on 17 Nov 2026: `MCP_073126.pdf` returned HTTP 404 while the other
   catalogue entries remained independently acquirable.
-- Tests: `apps/ingest/tests/test_philhealth_connector.py`.
+- Tests: `apps/ingestion/tests/test_philhealth_connector.py`.
 - Rollback: remove the `SkippedRelease` branch in `source_runner.run_source` and
   restore the single `raise` in `PhilHealthConnector.discover`.
 
@@ -1983,7 +1983,7 @@ and keeps the integrity guardrails in `data.md` section 9.2.
 - Tests:
   `test_published_release_evidence_supersedes_stale_register_skip` and
   `test_release_evidence_matches_primary_and_unique_alternate_urls` in
-  `apps/ingest/tests/test_source_report.py`.
+  `apps/ingestion/tests/test_source_report.py`.
 - Rollback: remove the attach call; release rows and raw artifacts are unchanged.
 
 ## 8. Every parsed row is retained with its validation status
@@ -2069,7 +2069,7 @@ Modules above roughly 800 lines: {", ".join(large) if large else "none"}.
 - `uv run pytest` is the gate; the full suite passed after the move and after the
   rebuild changes. See `validation.txt` for the captured command output.
 - Parser and adapter tests run against the same fixtures
-  (`apps/ingest/tests/test_parsers.py`, `test_adapter_contract.py`).
+  (`apps/ingestion/tests/test_parsers.py`, `test_adapter_contract.py`).
 - The CLI keeps its public commands; the new commands (`probe-sources`,
   `fill-locations-from-osm`, `rebuild-report`) are additive.
 - Raw releases are content-addressed by SHA-256, so a move cannot rewrite evidence.

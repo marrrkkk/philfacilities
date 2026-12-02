@@ -28,7 +28,7 @@ The internal review in [`docs/operations/security-review.md`](docs/operations/se
 
 - The `/v1` API is read-only; public responses apply a single publication gate. The only write surface is the opt-in `POST /intake/corrections` endpoint (outside `/v1`): anonymous, off by default, POST only from configured web origins, with a dedicated rate cap and optional Turnstile. It creates an internal `pending` suggestion and never changes public data without review.
 - API middleware enforces request-ID validation, a consistent error envelope, bounded pagination and spatial queries, CORS allowlisting, and per-process rate limiting.
-- The web app sets baseline security headers and a per-request nonce-based Content Security Policy in `apps/web/src/proxy.ts`; do not add a second CSP header.
+- The web app sets baseline security headers and a per-request nonce-based Content Security Policy in `apps/website/src/proxy.ts`; do not add a second CSP header.
 - Bulk exports and the per-facility CSV export neutralize spreadsheet-formula prefixes.
 - CI runs `pip-audit` and `pnpm audit`.
 - No production TLS/HSTS, WAF, managed secret store, external penetration test, or on-call monitoring exists in this repository. Rate limiting is per API process; a reverse proxy needs documented trusted-proxy handling.

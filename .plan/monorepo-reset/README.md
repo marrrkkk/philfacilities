@@ -1,8 +1,8 @@
 # PhilFacilities monorepo reset
 
-> **Status** — Proposed plan. Nothing in this directory changes runtime code.
+> **Status** — Executed 2026-12-02. Structural commit `45fb666`; closeout commit follows in git log.
 > **Date** — 2026-12-02.
-> **Baseline** — commit `f1e16c8` plus a large uncommitted workspace refactor.
+> **Baseline** — commit `f1e16c8` plus a large uncommitted workspace refactor, checkpointed as `e5c3b835`.
 > **Tooling** — `rust-anything 5.1.0`, installed and registered with OpenCode.
 
 ## Objective
