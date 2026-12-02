@@ -27,6 +27,7 @@ lives in `var/reports/monorepo-reset/`; these are the curated results and links.
 | Vercel-style dry run | pass | `/` → `/facilities` (307), `/facilities` 200 |
 | E2E | formally accepted | 112 passed / 7 failed / 29 skipped on a fresh 22-facility demo with full CI env; same failures at baseline — see [e2e-acceptance.md](e2e-acceptance.md) |
 | `just check` | pass | `just 1.59.0` installed; full command facade green |
+| G7 fresh worktree | pass with documented deviation | `var/reports/monorepo-reset/phase-7/G7-CLEAN-CHECKOUT.md`: 665 passed / 0 skipped, cargo fmt/clippy/test, pnpm build, links, boundaries, layout all green; fresh `uv sync` blocked by registry timeouts and mypy differs under the reused venv |
 
 ## Rust decision
 
