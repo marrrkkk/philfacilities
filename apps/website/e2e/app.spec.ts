@@ -203,7 +203,9 @@ test.describe("directory", () => {
   test("pagination keeps the sort that produced the cursor", async ({ page }) => {
     await gotoHydrated(page, "/directory");
     await page.locator("#site-search").fill(PAGINATION_QUERY);
-    await page.getByRole("button", { name: "Search" }).click();
+    // Enter submits the same form without the typeahead popup intercepting a
+    // pointer click on the narrow mobile layout.
+    await page.locator("#site-search").press("Enter");
     await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
 
     const link = page.getByRole("link", { name: /Load next page/i });
