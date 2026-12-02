@@ -67,15 +67,15 @@ pub fn parse_first_table(content: &[u8]) -> Result<(Vec<String>, Vec<String>), S
                 .find('<')
                 .map(|offset| position + offset)
                 .unwrap_or(text.len());
-            if cell.is_some() {
-                cell.as_mut().expect("cell checked").push_str(&text[position..next]);
+            if let Some(cell) = cell.as_mut() {
+                cell.push_str(&text[position..next]);
             }
             position = next;
             continue;
         }
         let Some(end) = tag_end(&text, position + 1) else {
-            if cell.is_some() {
-                cell.as_mut().expect("cell checked").push_str(&text[position..]);
+            if let Some(cell) = cell.as_mut() {
+                cell.push_str(&text[position..]);
             }
             break;
         };
@@ -141,10 +141,7 @@ pub fn parse_first_table(content: &[u8]) -> Result<(Vec<String>, Vec<String>), S
                     .unwrap_or(serde_json::Value::Null),
             );
         }
-        object.insert(
-            "_table_row".to_owned(),
-            serde_json::Value::from(offset + 1),
-        );
+        object.insert("_table_row".to_owned(), serde_json::Value::from(offset + 1));
         encoded_rows.push(
             serde_json::to_string(&serde_json::Value::Object(object))
                 .expect("JSON serialization is infallible"),

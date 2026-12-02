@@ -38,10 +38,7 @@ pub fn pg_truncator<'py>(py: Python<'py>) -> Bound<'py, PyBytes> {
 }
 
 #[pyfunction]
-pub fn pg_copy_row<'py>(
-    py: Python<'py>,
-    fields: Vec<Option<Vec<u8>>>,
-) -> Bound<'py, PyBytes> {
+pub fn pg_copy_row<'py>(py: Python<'py>, fields: Vec<Option<Vec<u8>>>) -> Bound<'py, PyBytes> {
     let references: Vec<Option<Vec<u8>>> = fields;
     PyBytes::new(py, &pg_binary::copy_row(&references))
 }
@@ -137,11 +134,9 @@ pub fn html_table_rows(content: &[u8]) -> PyResult<(Vec<String>, Vec<String>)> {
 
 #[pyfunction]
 #[pyo3(signature = (content, rows_per_batch=2048))]
-pub fn bukas_rows(
-    content: &[u8],
-    rows_per_batch: usize,
-) -> PyResult<crate::PyCsvBatches> {
-    let stream = crate::parsers::csv_bukas::RowStream::new(content).map_err(PyValueError::new_err)?;
+pub fn bukas_rows(content: &[u8], rows_per_batch: usize) -> PyResult<crate::PyCsvBatches> {
+    let stream =
+        crate::parsers::csv_bukas::RowStream::new(content).map_err(PyValueError::new_err)?;
     Ok(crate::PyCsvBatches {
         inner: std::sync::Mutex::new(stream),
         rows_per_batch: rows_per_batch.max(1),

@@ -70,20 +70,24 @@ fn row_json(batch: &RecordBatch, row: usize, ordinal: usize, columns: &[String])
     let mut object = serde_json::Map::new();
     // Source-row ordinal is provenance, not a GeoParquet column: it lets the
     // adapter reproduce `row_reference=parquet_row:N` without a second pass.
-    object.insert("_source_row".to_owned(), serde_json::Value::from(ordinal + 1));
+    object.insert(
+        "_source_row".to_owned(),
+        serde_json::Value::from(ordinal + 1),
+    );
     for name in columns {
         if let Some(array) = batch.column_by_name(name) {
             object.insert(name.clone(), cell_value(array.as_ref(), row));
         }
     }
-    serde_json::to_string(&serde_json::Value::Object(object)).expect("JSON serialization is infallible")
+    serde_json::to_string(&serde_json::Value::Object(object))
+        .expect("JSON serialization is infallible")
 }
 
 /// Column names in file order (use this to verify required columns exist).
 pub fn column_names(path: &Path) -> Result<Vec<String>, String> {
     let file = File::open(path).map_err(|error| error.to_string())?;
-    let builder = ParquetRecordBatchReaderBuilder::try_new(file)
-        .map_err(|error| error.to_string())?;
+    let builder =
+        ParquetRecordBatchReaderBuilder::try_new(file).map_err(|error| error.to_string())?;
     Ok(builder
         .schema()
         .fields()
@@ -176,7 +180,7 @@ impl RowStream {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use arrow_array::{ArrayRef, Float64Array, StructArray, StringArray};
+    use arrow_array::{ArrayRef, Float64Array, StringArray, StructArray};
     use arrow_schema::{DataType, Field, Fields};
     use std::sync::Arc;
 
@@ -200,6 +204,9 @@ mod tests {
         // An explicit marker prevents a future column type from being dropped
         // silently during native ingestion.
         let values = arrow_array::Date32Array::from(vec![1]);
-        assert!(cell_value(&values, 0).as_str().unwrap().contains("unsupported"));
+        assert!(cell_value(&values, 0)
+            .as_str()
+            .unwrap()
+            .contains("unsupported"));
     }
 }

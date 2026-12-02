@@ -146,6 +146,9 @@ mod tests {
 
     #[test]
     fn header_names_are_trimmed() {
-        assert_eq!(header_name(&Data::String(" Bed Capacity ".to_owned())), "Bed Capacity");
+        assert_eq!(
+            header_name(&Data::String(" Bed Capacity ".to_owned())),
+            "Bed Capacity"
+        );
     }
 }

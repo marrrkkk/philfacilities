@@ -35,7 +35,9 @@ impl PyGeoParquetRows {
 
     fn __next__(slf: PyRefMut<'_, Self>) -> PyResult<Option<String>> {
         let mut stream = slf.inner.lock().expect("GeoParquet row stream poisoned");
-        stream.next_row().map_err(pyo3::exceptions::PyValueError::new_err)
+        stream
+            .next_row()
+            .map_err(pyo3::exceptions::PyValueError::new_err)
     }
 }
 
@@ -110,7 +112,9 @@ impl PyXlsxRows {
 
     fn __next__(slf: PyRefMut<'_, Self>) -> PyResult<Option<String>> {
         let mut stream = slf.inner.lock().expect("XLSX row stream poisoned");
-        stream.next_row().map_err(pyo3::exceptions::PyValueError::new_err)
+        stream
+            .next_row()
+            .map_err(pyo3::exceptions::PyValueError::new_err)
     }
 }
 
@@ -174,7 +178,10 @@ fn philfacilities_native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PyCsvBatches>()?;
 
     let py = module.py();
-    module.add("PG_COPY_HEADER", PyBytes::new(py, pg_binary::PG_COPY_HEADER))?;
+    module.add(
+        "PG_COPY_HEADER",
+        PyBytes::new(py, pg_binary::PG_COPY_HEADER),
+    )?;
     module.add("PG_TRUNCATOR", PyBytes::new(py, pg_binary::TRUNCATOR))?;
     Ok(())
 }

@@ -19,7 +19,9 @@ fn pdfium(lib_path: &str) -> Result<&'static Pdfium, String> {
         let bindings = Pdfium::bind_to_library(lib_path).map_err(|error| error.to_string())?;
         let _ = PDFIUM.set(Pdfium::new(bindings));
     }
-    PDFIUM.get().ok_or_else(|| "PDFium bindings unavailable".to_owned())
+    PDFIUM
+        .get()
+        .ok_or_else(|| "PDFium bindings unavailable".to_owned())
 }
 
 /// Extract axis-aligned path bounding boxes in top-left PDF coordinates.
@@ -102,10 +104,34 @@ pub fn table_rows(content: &[u8], lib_path: &str) -> Result<Vec<String>, String>
                 continue;
             }
             let (top, bottom) = (page_height - y1, page_height - y0);
-            edges.push(Edge { vertical: true, x0, x1: x0, top, bottom });
-            edges.push(Edge { vertical: true, x0: x1, x1, top, bottom });
-            edges.push(Edge { vertical: false, x0, x1, top, bottom: top });
-            edges.push(Edge { vertical: false, x0, x1, top: bottom, bottom });
+            edges.push(Edge {
+                vertical: true,
+                x0,
+                x1: x0,
+                top,
+                bottom,
+            });
+            edges.push(Edge {
+                vertical: true,
+                x0: x1,
+                x1,
+                top,
+                bottom,
+            });
+            edges.push(Edge {
+                vertical: false,
+                x0,
+                x1,
+                top,
+                bottom: top,
+            });
+            edges.push(Edge {
+                vertical: false,
+                x0,
+                x1,
+                top: bottom,
+                bottom,
+            });
         }
 
         let text = page.text().map_err(|error| error.to_string())?;
@@ -134,8 +160,10 @@ pub fn table_rows(content: &[u8], lib_path: &str) -> Result<Vec<String>, String>
         let rows = rows_from_geometry(edges, glyphs);
         for (row_index, row) in rows.into_iter().enumerate() {
             encoded.push(
-                serde_json::to_string(&serde_json::json!({"page": page_index + 1, "row": row_index, "cells": row}))
-                    .expect("JSON serialization is infallible"),
+                serde_json::to_string(
+                    &serde_json::json!({"page": page_index + 1, "row": row_index, "cells": row}),
+                )
+                .expect("JSON serialization is infallible"),
             );
         }
     }
@@ -215,10 +243,7 @@ fn join_line(characters: &[(f32, char)]) -> String {
         .filter(|delta| delta.is_finite() && *delta > 0.0)
         .collect();
     deltas.sort_by(|left, right| left.partial_cmp(right).unwrap_or(std::cmp::Ordering::Equal));
-    let median = deltas
-        .get(deltas.len() / 2)
-        .copied()
-        .unwrap_or(0.0);
+    let median = deltas.get(deltas.len() / 2).copied().unwrap_or(0.0);
     let mut line = String::new();
     for (index, (x, glyph)) in characters.iter().enumerate() {
         if index > 0 {

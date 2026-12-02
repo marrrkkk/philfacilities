@@ -46,7 +46,10 @@ impl RowStream {
         self.ordinal += 1;
         let mut object = serde_json::Map::new();
         for (header, value) in self.headers.iter().zip(record.iter()) {
-            object.insert(header.to_owned(), serde_json::Value::String(value.to_owned()));
+            object.insert(
+                header.to_owned(),
+                serde_json::Value::String(value.to_owned()),
+            );
         }
         object.insert(
             "_source_row".to_owned(),

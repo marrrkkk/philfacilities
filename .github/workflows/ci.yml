@@ -44,6 +44,12 @@ jobs:
       - name: Mypy (ingest core)
         run: uv run mypy
 
+      - name: Repository layout
+        run: uv run python scripts/check_repo_layout.py
+
+      - name: Import boundaries
+        run: uv run python scripts/check_import_boundaries.py
+
       - name: Markdown links
         run: uv run python scripts/check_markdown_links.py
 
@@ -129,6 +135,31 @@ jobs:
 
       - name: Next.js production build
         run: pnpm build
+
+  # The native extension is app-local: build and test it from apps/ingestion/rust.
+  native:
+    name: Native extension
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/ingestion/rust
+
+      - name: Cargo tests
+        run: cargo test --manifest-path apps/ingestion/rust/Cargo.toml --workspace
+
+      - name: Cargo fmt
+        run: cargo fmt --manifest-path apps/ingestion/rust/Cargo.toml --all -- --check
+
+      - name: Cargo clippy
+        run: cargo clippy --manifest-path apps/ingestion/rust/Cargo.toml --workspace --all-targets -- -D warnings
 
   # Runs against the deterministic synthetic demo: CI cannot download the
   # restricted or bulk real sources. Fixture values are supplied by env so the
@@ -242,7 +273,7 @@ jobs:
   ci-ok:
     name: CI passed
     if: always()
-    needs: [quality, python-tests, web, e2e]
+    needs: [quality, python-tests, native, web, e2e]
     runs-on: ubuntu-24.04
     steps:
       - name: Check required jobs

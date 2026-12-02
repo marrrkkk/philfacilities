@@ -7,6 +7,8 @@
 
 use std::collections::{HashMap, HashSet};
 
+type Intersections = HashMap<(i32, i32), HashSet<(i32, i32, i32, i32)>>;
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Edge {
     pub vertical: bool,
@@ -38,7 +40,10 @@ fn snap_and_join(edges: &mut Vec<Edge>, tolerance: f32) {
         let mut groups: Vec<(f32, Vec<Edge>)> = Vec::new();
         for edge in edges.iter().filter(|edge| edge.vertical == vertical) {
             let coordinate = if vertical { edge.x0 } else { edge.top };
-            if let Some(group) = groups.iter_mut().find(|(value, _)| (coordinate - *value).abs() < 3.0) {
+            if let Some(group) = groups
+                .iter_mut()
+                .find(|(value, _)| (coordinate - *value).abs() < 3.0)
+            {
                 group.1.push(*edge);
             } else {
                 groups.push((coordinate, vec![*edge]));
@@ -95,7 +100,9 @@ fn snap_and_join(edges: &mut Vec<Edge>, tolerance: f32) {
                 let last_end = if vertical { last.bottom } else { last.x1 };
                 let start = if vertical { edge.top } else { edge.x0 };
                 let end = if vertical { edge.bottom } else { edge.x1 };
-                if (coordinate(last) - coordinate(&edge)).abs() < 3.0 && start <= last_end + tolerance {
+                if (coordinate(last) - coordinate(&edge)).abs() < 3.0
+                    && start <= last_end + tolerance
+                {
                     if end > last_end {
                         if vertical {
                             last.bottom = end;
@@ -120,15 +127,24 @@ fn intersects(vertical: &Edge, horizontal: &Edge) -> bool {
         && vertical.x0 <= horizontal.x1 + 1.0
 }
 
-fn edge_connects(intersections: &HashMap<(i32, i32), HashSet<(i32, i32, i32, i32)>>, p1: (i32, i32), p2: (i32, i32), orientation: bool) -> bool {
-    let Some(a) = intersections.get(&p1) else { return false };
-    let Some(b) = intersections.get(&p2) else { return false };
+fn edge_connects(
+    intersections: &Intersections,
+    p1: (i32, i32),
+    p2: (i32, i32),
+    orientation: bool,
+) -> bool {
+    let Some(a) = intersections.get(&p1) else {
+        return false;
+    };
+    let Some(b) = intersections.get(&p2) else {
+        return false;
+    };
     a.iter()
         .filter(|edge| (edge.0 == edge.2) == orientation)
         .any(|edge| b.contains(edge))
 }
 
-fn cells_from_intersections(intersections: &HashMap<(i32, i32), HashSet<(i32, i32, i32, i32)>>) -> Vec<(i32, i32, i32, i32)> {
+fn cells_from_intersections(intersections: &Intersections) -> Vec<(i32, i32, i32, i32)> {
     let mut points: Vec<(i32, i32)> = intersections.keys().copied().collect();
     points.sort();
     let mut cells = Vec::new();
@@ -194,7 +210,13 @@ fn cells_to_tables(cells: &[(i32, i32, i32, i32)]) -> Vec<Vec<(i32, i32, i32, i3
         tables.push(current);
     }
     tables.retain(|table| table.len() > 1);
-    tables.sort_by_key(|table| table.iter().map(|cell| (cell.1, cell.0)).min().unwrap_or((0, 0)));
+    tables.sort_by_key(|table| {
+        table
+            .iter()
+            .map(|cell| (cell.1, cell.0))
+            .min()
+            .unwrap_or((0, 0))
+    });
     tables
 }
 
@@ -214,7 +236,11 @@ fn line_text(glyphs: &[Glyph]) -> String {
     let mut output = Vec::new();
     for mut line in lines {
         line.sort_by(|a, b| a.x.partial_cmp(&b.x).unwrap_or(std::cmp::Ordering::Equal));
-        let deltas: Vec<f32> = line.windows(2).map(|pair| pair[1].x - pair[0].x).filter(|d| *d > 0.0).collect();
+        let deltas: Vec<f32> = line
+            .windows(2)
+            .map(|pair| pair[1].x - pair[0].x)
+            .filter(|d| *d > 0.0)
+            .collect();
         let mut median = 0.0;
         if !deltas.is_empty() {
             let mut sorted_deltas = deltas.clone();
@@ -243,8 +269,12 @@ pub fn rows_from_geometry(edges: Vec<Edge>, glyphs: Vec<Glyph>) -> Vec<Vec<Optio
     let mut edges = edges;
     snap_and_join(&mut edges, 3.0);
     let vertical: Vec<Edge> = edges.iter().copied().filter(|edge| edge.vertical).collect();
-    let horizontal: Vec<Edge> = edges.iter().copied().filter(|edge| !edge.vertical).collect();
-    let mut intersections: HashMap<(i32, i32), HashSet<(i32, i32, i32, i32)>> = HashMap::new();
+    let horizontal: Vec<Edge> = edges
+        .iter()
+        .copied()
+        .filter(|edge| !edge.vertical)
+        .collect();
+    let mut intersections: Intersections = HashMap::new();
     for v in &vertical {
         for h in &horizontal {
             if intersects(v, h) {
@@ -320,7 +350,11 @@ pub fn rows_from_geometry(edges: Vec<Edge>, glyphs: Vec<Glyph>) -> Vec<Vec<Optio
     // Grid lines with no text in any row are decorative, not table columns.
     if let Some(width) = result.first().map(|row| row.len()) {
         let occupied: Vec<bool> = (0..width)
-            .map(|column| result.iter().any(|row| row.get(column).is_some_and(|cell| cell.is_some())))
+            .map(|column| {
+                result
+                    .iter()
+                    .any(|row| row.get(column).is_some_and(|cell| cell.is_some()))
+            })
             .collect();
         for row in &mut result {
             let retained: Vec<Option<String>> = row
@@ -340,7 +374,9 @@ pub fn rows_from_geometry(edges: Vec<Edge>, glyphs: Vec<Glyph>) -> Vec<Vec<Optio
         if width > 2 {
             let shift: Vec<bool> = (1..width)
                 .map(|column| {
-                    result.iter().any(|row| row.get(column).is_some_and(|cell| cell.is_some()))
+                    result
+                        .iter()
+                        .any(|row| row.get(column).is_some_and(|cell| cell.is_some()))
                         && !result.iter().any(|row| {
                             row.get(column).is_some_and(|cell| cell.is_some())
                                 && row.first().is_some_and(|cell| cell.is_some())
@@ -357,7 +393,12 @@ pub fn rows_from_geometry(edges: Vec<Edge>, glyphs: Vec<Glyph>) -> Vec<Vec<Optio
                     .iter()
                     .enumerate()
                     .filter(|(column, _)| {
-                        *column == 0 || column.checked_sub(1).and_then(|index| shift.get(index)).copied().unwrap_or(true) == false
+                        *column == 0
+                            || !column
+                                .checked_sub(1)
+                                .and_then(|index| shift.get(index))
+                                .copied()
+                                .unwrap_or(true)
                     })
                     .map(|(_, cell)| cell.clone())
                     .collect();
@@ -372,8 +413,13 @@ pub fn rows_from_geometry(edges: Vec<Edge>, glyphs: Vec<Glyph>) -> Vec<Vec<Optio
             .first()
             .and_then(|cell| cell.as_deref())
             .is_some_and(|value| !value.is_empty())
-            && row.get(1).and_then(|cell| cell.as_deref()).is_some_and(|value| !value.is_empty());
-        let header = row.iter().any(|cell| cell.as_deref() == Some("NAME OF HEALTH FACILITY"));
+            && row
+                .get(1)
+                .and_then(|cell| cell.as_deref())
+                .is_some_and(|value| !value.is_empty());
+        let header = row
+            .iter()
+            .any(|cell| cell.as_deref() == Some("NAME OF HEALTH FACILITY"));
         if numbered || header {
             for cell in row.iter_mut() {
                 if cell.is_none() {

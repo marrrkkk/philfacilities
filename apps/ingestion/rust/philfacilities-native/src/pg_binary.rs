@@ -65,7 +65,7 @@ pub fn encode_jsonb(json: &[u8]) -> Vec<u8> {
 pub fn ewkb_point_with_srid(longitude: f64, latitude: f64, srid: u32) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(25);
     bytes.push(1); // little endian
-    // WKB point type with the EWKB SRID-present flag (0x20000000) OR-ed in.
+                   // WKB point type with the EWKB SRID-present flag (0x20000000) OR-ed in.
     bytes.extend_from_slice(&0x2000_0001u32.to_le_bytes());
     bytes.extend_from_slice(&srid.to_le_bytes());
     bytes.extend_from_slice(&longitude.to_le_bytes());
@@ -91,11 +91,7 @@ mod tests {
 
     #[test]
     fn row_encodes_field_count_lengths_and_nulls() {
-        let row = copy_row(&[
-            Some(encode_int4(7)),
-            None,
-            Some(encode_text("ab")),
-        ]);
+        let row = copy_row(&[Some(encode_int4(7)), None, Some(encode_text("ab"))]);
         let mut expected = Vec::new();
         expected.extend_from_slice(&3i16.to_be_bytes());
         expected.extend_from_slice(&4i32.to_be_bytes());
@@ -124,7 +120,9 @@ mod tests {
 
     #[test]
     fn uuid_is_the_raw_sixteen_bytes() {
-        let bytes = [0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF, 0, 1, 2, 3, 4, 5, 6, 7];
+        let bytes = [
+            0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF, 0, 1, 2, 3, 4, 5, 6, 7,
+        ];
         assert_eq!(encode_uuid(&bytes), bytes);
     }
 }
