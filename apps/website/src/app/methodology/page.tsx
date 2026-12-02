@@ -20,7 +20,7 @@ import {
   Workflow,
 } from "lucide-react";
 
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { MethodologyNav } from "@/components/methodology/methodology-nav";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";

@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { AlertTriangle, ExternalLink, MapPin } from "lucide-react";
 
-import { Breadcrumbs } from "@/components/breadcrumbs";
-import { CorrectionForm } from "@/components/correction-form";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { CorrectionForm } from "@/components/facility/correction-form";
 import { LocationMap } from "@/components/map/location-map";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";

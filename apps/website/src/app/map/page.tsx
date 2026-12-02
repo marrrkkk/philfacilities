@@ -8,7 +8,7 @@ import {
   type AtlasFacilityFilters,
   type AtlasView,
 } from "@/lib/atlas";
-import { firstSearchParam } from "@/lib/query";
+import { firstSearchParam } from "@/lib/api/query";
 
 export const metadata: Metadata = {
   title: "Map",

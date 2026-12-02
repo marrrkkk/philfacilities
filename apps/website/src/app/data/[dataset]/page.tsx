@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Breadcrumbs } from "@/components/breadcrumbs";
-import { DatasetResources, type DatasetResource } from "@/components/dataset-resources";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { DatasetResources, type DatasetResource } from "@/components/data/dataset-resources";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import {

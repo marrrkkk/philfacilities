@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { Archivo, Inter, Inter_Tight } from "next/font/google";
 import { connection } from "next/server";
 
-import { HydrationMarker } from "@/components/hydration-marker";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
+import { HydrationMarker } from "@/components/layout/hydration-marker";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { SiteHeader } from "@/components/layout/site-header";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import "./globals.css";

@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
-import { API_ENDPOINT_FAMILIES, type ApiEndpoint } from "@/lib/api-endpoints";
+import { API_ENDPOINT_FAMILIES, type ApiEndpoint } from "@/lib/api/api-endpoints";
 import { cn } from "@/lib/utils";
 
 export function CopyButton({

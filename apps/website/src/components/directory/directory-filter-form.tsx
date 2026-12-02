@@ -6,7 +6,7 @@ import { type FormEvent, type ReactNode } from "react";
 import {
   useDirectorySearch,
   type DirectoryFilterParams,
-} from "@/components/directory-search";
+} from "@/components/directory/directory-search";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 

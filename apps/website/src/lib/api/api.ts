@@ -1,6 +1,6 @@
 import type { components } from "@philfacilities/api-client/schema";
 
-import { queryString, type QueryValue } from "@/lib/query";
+import { queryString, type QueryValue } from "@/lib/api/query";
 
 export type FacilitySummary = components["schemas"]["FacilitySummary"];
 export type FacilityDetail = components["schemas"]["FacilityDetail"];

@@ -20,7 +20,7 @@ import {
   type SearchIntentOut,
   type SearchSuggestion,
 } from "@/lib/api";
-import { queryString } from "@/lib/query";
+import { queryString } from "@/lib/api/query";
 
 export type DirectoryFilterParams = Record<string, string | undefined>;
 

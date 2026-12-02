@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { CorrectionForm } from "@/components/correction-form";
+import { CorrectionForm } from "@/components/facility/correction-form";
 import { isCorrectionIntakeEnabled } from "@/lib/intake";
 
 export const metadata: Metadata = {

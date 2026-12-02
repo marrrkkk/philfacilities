@@ -1,15 +1,15 @@
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import {
   DirectoryFilterActions,
   DirectoryFilterForm,
   DirectoryFilterSummary,
-} from "@/components/directory-filter-form";
-import { DirectoryIntro, type DirectoryStats } from "@/components/directory-intro";
-import { DirectoryResults } from "@/components/directory-results";
+} from "@/components/directory/directory-filter-form";
+import { DirectoryIntro, type DirectoryStats } from "@/components/directory/directory-intro";
+import { DirectoryResults } from "@/components/directory/directory-results";
 import {
   DirectorySearchBar,
   DirectorySearchProvider,
-} from "@/components/directory-search";
+} from "@/components/directory/directory-search";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Input, Label, Select } from "@/components/ui/input";
 import {
@@ -25,7 +25,7 @@ import {
   type StatisticsOut,
 } from "@/lib/api";
 import { INCLUSION_CLASS_LABELS, titleCase } from "@/lib/format";
-import { firstSearchParam } from "@/lib/query";
+import { firstSearchParam } from "@/lib/api/query";
 import { categoryLabels, subtypeOptions } from "@/lib/taxonomy";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { firstSearchParam } from "@/lib/query";
+import { firstSearchParam } from "@/lib/api/query";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

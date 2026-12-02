@@ -9,7 +9,7 @@ import {
   School,
 } from "lucide-react";
 
-import { SearchForm } from "@/components/search-form";
+import { SearchForm } from "@/components/directory/search-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";

@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 
-import { EmptyState, Pagination } from "@/components/breadcrumbs";
+import { EmptyState, Pagination } from "@/components/layout/breadcrumbs";
 import {
   DirectorySearchExtras,
   useDirectorySearch,
   type DirectoryFilterParams,
-} from "@/components/directory-search";
-import { FacilityCard } from "@/components/facility-card";
+} from "@/components/directory/directory-search";
+import { FacilityCard } from "@/components/directory/facility-card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -21,7 +21,7 @@ import {
   INCLUSION_CLASS_LABELS,
   titleCase,
 } from "@/lib/format";
-import { queryString } from "@/lib/query";
+import { queryString } from "@/lib/api/query";
 import { cn } from "@/lib/utils";
 
 /** Compact, dataset-portal-style row for the unfiltered landing state. */

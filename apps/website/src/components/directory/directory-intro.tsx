@@ -1,6 +1,6 @@
 "use client";
 
-import { useDirectorySearch } from "@/components/directory-search";
+import { useDirectorySearch } from "@/components/directory/directory-search";
 import { formatDate, formatNumber } from "@/lib/format";
 
 export type DirectoryStats = {
