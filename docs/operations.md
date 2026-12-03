@@ -152,3 +152,23 @@ Anonymous field-value reports take a separate, lower-risk path: `POST /intake/co
 ## 11. Launch gates
 
 The [Heroku + Vercel runbook](operations/hosting-heroku-vercel.md) describes a hosted API/web deployment and production URL; it is a procedure, not a provisioned environment in this checkout. Still not configured or verified: production rate-limit policy and external monitoring/paging; production backup schedule, off-host retention, encryption, and PITR; licensed production basemap; hosted scheduled-run evidence and alert destination; external security and legal/privacy review; and query-plan/caching work for unfiltered facility-list latency and bulk exports.
+
+## 12. Read API performance (2026-12-03)
+
+The API's trigram threshold for facility search is
+`PHILFACILITIES_SEARCH_TRIGRAM_THRESHOLD` (default `0.55`), applied
+transaction-locally; place lookup and did-you-mean keep `0.3`. The database
+settings used for the benchmark are `shared_buffers=1GB`, `work_mem=32MB`,
+`random_page_cost=1.1`, and `max_parallel_workers_per_gather=4` (from
+`infra/compose.yaml`). The duplicate full GiST index was removed by migration
+`0036`; the remaining full index and partial `WHERE is_current` index serve
+map, `/within`, and `/nearby`.
+
+To refresh projections manually after data changes, run
+`REFRESH MATERIALIZED VIEW CONCURRENTLY stats.api_map_cells` (and the
+statistics/coverage views) on an autocommit connection, then update
+`stats.api_read_state`. If a view is missing or unpopulated the API serves the
+live publication-gated query; no canonical data is rewritten. Rollback is
+`alembic downgrade` of `0041`, `0040`, `0039`, then `0038`; each downgrade drops
+only its own objects. See
+[the dated evidence](operations/evidence/2026-12-03-api-performance/README.md).

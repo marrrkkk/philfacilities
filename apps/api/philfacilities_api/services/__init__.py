@@ -89,6 +89,15 @@ from .loaders import (
 from .loaders import (
     load_source_evidence as load_source_evidence,
 )
+from .map_cells import (
+    choose_resolution as choose_resolution,
+)
+from .map_cells import (
+    map_cells_available as map_cells_available,
+)
+from .map_cells import (
+    read_map_cells as read_map_cells,
+)
 from .quality import (
     _urban_rural as _urban_rural,
 )
@@ -129,8 +138,32 @@ from .search_terms import (
     did_you_mean as did_you_mean,
 )
 from .search_terms import (
+    facility_trigram_threshold as facility_trigram_threshold,
+)
+from .search_terms import (
     lookup_places as lookup_places,
 )
 from .search_terms import (
     refresh_search_terms_mv as refresh_search_terms_mv,
+)
+from .search_terms import (
+    suggest_facilities_by_name as suggest_facilities_by_name,
+)
+from .stats_read import (
+    coverage_projections_available as coverage_projections_available,
+)
+from .stats_read import (
+    read_coverage_dimension_groups as read_coverage_dimension_groups,
+)
+from .stats_read import (
+    read_coverage_region_groups as read_coverage_region_groups,
+)
+from .stats_read import (
+    read_state_timestamp as read_state_timestamp,
+)
+from .stats_read import (
+    read_statistics_groups as read_statistics_groups,
+)
+from .stats_read import (
+    statistics_projection_available as statistics_projection_available,
 )

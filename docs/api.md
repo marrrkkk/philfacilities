@@ -223,7 +223,7 @@ Search is an uncorrelated `UNION ALL` of indexed branches for name, official nam
 
 Query understanding is deterministic and uses a dedicated `simple` text-search configuration (no stemming, no stop words — correct for names, places, and codes). Accent folding is portable: generated vectors apply SQL `translate()` with a shared one-character Latin map, and the query side applies Unicode NFKD; `unaccent` is added to the config only when the host can install it, and search works without it. Typo tolerance comes from `pg_trgm`; there is no Tagalog stemmer, so Filipino abbreviations (`brgy`, `bgy`) are expanded by a search-only alias map into canonical taxonomy values. High-confidence category words and place names become actual filters and are returned as `applied_intent` chips; ambiguous ones are `suggested_intent` only. Callers can remove an applied chip by sending `ignore_intent=<field>[,<field>]`. Explicit caller filters always win over detected intent. `did_you_mean` suggestions come from `stats.search_terms`, a materialized view built only from public facility names, rights-cleared source keys (migration `0029_search_terms_rights_gate`), and current geography; they are displayed, never applied automatically.
 
-`GET /v1/search/suggest?q=&limit=` returns up to `limit` typeahead entries (`facility` or `place`) from the same scored search plus a `did_you_mean` hint. It applies the same publication gate and cannot surface restricted records. The generated vectors and the vocabulary view are added by migration `0028_smart_search` and refreshed after publication like the field-coverage projection. Search never changes source values or identity matching.
+`GET /v1/search/suggest?q=&limit=` returns up to `limit` typeahead entries (`facility` or `place`) plus a `did_you_mean` hint. Suggestions are **name-first**: tokens of length 3 or more are matched against `display_name` with an escaped `ILIKE` substring, with a trigram fallback for typos, and the scored six-branch plan runs only when neither finds a facility. The results page (`/v1/facilities?sort=relevance`) still uses the full plan, so source-record and address matches remain available there but are no longer part of typeahead. Place suggestions and `did_you_mean` keep the default 0.3 trigram threshold; only facility-search statements use `PHILFACILITIES_SEARCH_TRIGRAM_THRESHOLD` (default `0.55`), set transaction-locally and restored afterwards. The response shape is unchanged and the publication gate still applies to every branch: no restricted record can surface. The generated vectors and the vocabulary view are added by migration `0028_smart_search` and refreshed after publication like the field-coverage projection. Search never changes source values or identity matching.
 
 ## 7. Reading results responsibly
 
@@ -356,3 +356,24 @@ Errors use the same flat envelope as `/v1` ([§8](#8-errors)): `{ "code", "messa
 ### What happens next
 
 The row lives in the internal `quality.correction_suggestions` table ([Data model](data-model.md)); reviewer name, review note, and evidence are private. Maintainers triage with `corrections list`, `corrections accept`, `corrections reject`, and `corrections apply`. Acceptance requires official evidence; application creates a reviewed, source-linked assertion plus a `history.facility_change_events` entry whose `changed_by` is the non-personal label `correction-review:<suggestion_id>`. Submissions are not authoritative evidence, the source itself is never overwritten (a discrepancy is recorded instead), and the publication gate is unchanged.
+
+## 13. Read-path performance options (2026-12-03)
+
+`GET /v1/facilities/within` accepts an additive `sort` parameter with values
+`updated` (default, unchanged newest-first order), `none` (unordered, not
+cursor-stable, served from numeric latitude/longitude bounds), and `distance`
+(ordered by distance from the bbox centre). Bbox validation, filters, limits,
+and the publication gate are identical for all three modes; no response field
+is added or removed.
+
+`as_of` on `/v1/statistics`, `/v1/coverage`, and `/v1/quality/summary` is the
+read-side projection refresh time (`stats.api_read_state.refreshed_at`), not the
+request time. It is stable between refreshes, so `If-None-Match` returns `304`
+with an empty body and `Content-Length: 0`. When the read-state row is absent
+the endpoints fall back to request time, preserving the older behaviour.
+
+`GET /v1/facilities/map` reads pre-aggregated cells for unfiltered viewports
+and falls back to the live cluster query when any non-bbox filter is present
+or no stored resolution is fine enough. Cluster centroids are weighted cell
+centres, accurate to half the stored cell; counts are derived from the
+publication-gated projection.

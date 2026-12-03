@@ -6,6 +6,7 @@ Split from ``services.py``; the package __init__ re-exports every name.
 from __future__ import annotations
 
 import uuid
+from dataclasses import dataclass
 from typing import Literal
 
 from philfacilities_core.db.models import (
@@ -84,17 +85,48 @@ def _load_parent_links(
     return parents
 
 
+@dataclass
+class DetailBundle:
+    """Request-scoped loader results shared by summaries and full detail."""
+
+    locations: dict
+    evidence: dict
+    functions: dict
+    parent_links: dict
+    geographies: dict
+
+
+def load_detail_bundle(
+    session: Session, facility_ids: list[uuid.UUID], geography_release: str | None = None
+) -> DetailBundle:
+    locations = load_current_locations(session, facility_ids)
+    evidence = load_source_evidence(session, facility_ids)
+    functions = load_functions(session, facility_ids)
+    parent_links = _load_parent_links(session, facility_ids)
+    geographies, _ = load_geography(session, locations, geography_release)
+    return DetailBundle(
+        locations=locations,
+        evidence=evidence,
+        functions=functions,
+        parent_links=parent_links,
+        geographies=geographies,
+    )
+
+
 def build_summaries(
     session: Session,
     facilities: list[Facility],
     geography_release: str | None = None,
+    *,
+    bundle: DetailBundle | None = None,
 ) -> list[FacilitySummary]:
-    ids = [facility.id for facility in facilities]
-    locations = load_current_locations(session, ids)
-    evidence = load_source_evidence(session, ids)
-    functions = load_functions(session, ids)
-    parent_links = _load_parent_links(session, ids)
-    geographies, _ = load_geography(session, locations, geography_release)
+    if bundle is None:
+        bundle = load_detail_bundle(session, [f.id for f in facilities], geography_release)
+    locations = bundle.locations
+    evidence = bundle.evidence
+    functions = bundle.functions
+    parent_links = bundle.parent_links
+    geographies = bundle.geographies
     summaries: list[FacilitySummary] = []
     for facility in facilities:
         location = locations.get(facility.id)
@@ -251,8 +283,9 @@ def build_facility_detail(
         UtilityProfileOut,
     )
 
-    summary = build_summaries(session, [facility], geography_release)[0]
-    sources = load_source_evidence(session, [facility.id]).get(facility.id, [])
+    bundle = load_detail_bundle(session, [facility.id], geography_release)
+    summary = build_summaries(session, [facility], geography_release, bundle=bundle)[0]
+    sources = bundle.evidence.get(facility.id, [])
 
     school = None
     health = None
@@ -367,7 +400,7 @@ def build_facility_detail(
                 source_record_id=profile.source_record_id,
             )
 
-    function_rows = load_functions(session, [facility.id]).get(facility.id, [])
+    function_rows = bundle.functions.get(facility.id, [])
     relationship_rows = session.scalars(
         select(FacilityRelationship).where(
             or_(
@@ -443,7 +476,7 @@ def build_facility_detail(
         key=lambda item: item.display_name,
     )
 
-    location = load_current_locations(session, [facility.id]).get(facility.id)
+    location = bundle.locations.get(facility.id)
     return FacilityDetail(
         **summary.model_dump(exclude={"parent"}),
         official_name=facility.official_name,

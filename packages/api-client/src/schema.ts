@@ -3240,6 +3240,8 @@ export interface operations {
                 reference_period_end?: string | null;
                 updated_since?: string | null;
                 limit?: number;
+                /** @description updated keeps newest-first ordering; none is unordered and not cursor-stable; distance orders from the bbox centre. */
+                sort?: "updated" | "none" | "distance";
             };
             header?: never;
             path?: never;

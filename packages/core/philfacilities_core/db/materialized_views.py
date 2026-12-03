@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from sqlalchemy import text
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import NullPool
 
 # Shared view names: the ingestion coverage-refresh hook and API migrations both
 # need them. The view builder itself stays in apps/api (it depends on API read models).
@@ -21,6 +22,12 @@ def refresh_materialized_view(session: Session, view_name: str, *, concurrent: b
     keyword = (
         "REFRESH MATERIALIZED VIEW CONCURRENTLY" if concurrent else "REFRESH MATERIALIZED VIEW"
     )
-    bind = session.get_bind()
-    with bind.execution_options(isolation_level="AUTOCOMMIT").connect() as connection:
-        connection.execute(text(f"{keyword} {view_name}"))
+    # A fresh engine avoids reusing a pooled connection that the caller's
+    # session still holds inside a transaction (AUTOCOMMIT cannot be changed
+    # mid-transaction).
+    engine = create_engine(session.get_bind().url, isolation_level="AUTOCOMMIT", poolclass=NullPool)
+    try:
+        with engine.connect() as connection:
+            connection.execute(text(f"{keyword} {view_name}"))
+    finally:
+        engine.dispose()

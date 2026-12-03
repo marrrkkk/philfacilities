@@ -19,6 +19,8 @@ record only by adding a new one that supersedes it.
 | [0011](0011-smart-search.md) | Native full-text and trigram search with deterministic intent | Accepted |
 | [0012](0012-repository-layout-and-shared-core.md) | Three apps, shared core, and app-local Rust | Accepted |
 | [0013](0013-rust-for-measured-hot-paths.md) | Rust only for measured hot paths | Accepted |
+| [0014](0014-api-read-performance-search.md) | Scoped trigram threshold, one-pass count, name-first suggest | Accepted |
+| [0015](0015-api-read-projections.md) | Read projections, additive geospatial options, single-pass serialization | Accepted |
 
 This directory satisfies the ADR list in
 [Architecture](../architecture.md#9-architecture-decisions).

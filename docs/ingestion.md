@@ -399,3 +399,15 @@ Operator procedures: [source monitoring](operations/source-monitoring-runbook.md
   set-based SQL inserts). The redundant GeoAlchemy spatial index on
   `core.facility_locations.geom` was dropped; `ix_core_facility_locations_geom`
   remains the single GiST index. See migration `0036_uuidv7_and_geom_index`.
+
+## 13. Read projection refresh (2026-12-03)
+
+After a successful publication the existing `refresh_coverage_after_publication`
+hook refreshes `api_field_coverage`, `stats.search_terms`, `api_map_cells`,
+`api_statistics`, `api_coverage_dimensions`, and `api_coverage_regions` on
+independent connections (two workers). Each refresh is best-effort: a failure
+is logged and never fails publication or rolls back canonical data. The shared
+`stats.api_read_state.refreshed_at` is advanced only when every refresh has
+succeeded, so a partial failure leaves a conservative old data version.
+Refreshes use a fresh autocommit connection because `REFRESH MATERIALIZED VIEW
+CONCURRENTLY` cannot run inside a transaction block.

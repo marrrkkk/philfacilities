@@ -102,7 +102,7 @@ def main() -> int:
         print(f"Conditional requests ({args.base_url})")
         for row in results:
             print(
-                f"{str(row['state']):<9} {row['first_status']} -> "
+                f"{row['state']!s:<9} {row['first_status']} -> "
                 f"{row['second_status']}  {row['path']}"
             )
     if args.require_304 and any(row["state"] != "working" for row in results):

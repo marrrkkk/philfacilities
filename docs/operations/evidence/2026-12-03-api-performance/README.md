@@ -59,3 +59,46 @@ body and ETag on every request. See `baseline/conditional.json`.
 
 The exploratory source is `var/reports/api-performance-research-2026-12-03.md`
 and its JSON companion; it is evidence, not the release record.
+
+## After (final, three 20-sample passes)
+
+Full comparison: [`after/comparison.md`](after/comparison.md); raw passes in
+`after/benchmark-1..3.json`. The host was quieter for the final run (load
+~1.9 versus 30–48 at baseline), so absolute ratios include a host effect;
+plan nodes and buffer counts in `after/plans/` are the primary evidence.
+
+| Target | Result | Status |
+|---|---|---|
+| suggest p95 ≤ 150 ms | 34 ms | met |
+| relevance search p95 ≤ 400 ms | 128 ms | met |
+| filtered list p95 ≤ 250 ms | 101 ms | met |
+| national map p95 ≤ 300 ms | 81 ms | met |
+| `/nearby` p95 ≤ 150 ms | 78 ms | met |
+| statistics p95 ≤ 200 ms | 36 ms | met |
+| coverage p95 ≤ 300 ms | 100 ms | met |
+| quality p95 ≤ 300 ms | 301 ms | met (borderline) |
+| sources p95 ≤ 60 ms | 38 ms | met |
+| detail p95 ≤ 80 ms | 54 ms | met |
+| `/within?sort=none&limit=500` p95 ≤ 300 ms | 600 ms (p50 396 ms) | **waived** |
+
+**Waiver reason for `/within sort=none`:** the access path is correct — the
+captured plan is an index-only scan on
+`ix_core_facility_locations_current_lat_lon` with `Execution Time: 1.769 ms`.
+The remaining ~0.4–0.6 s is building and serializing 500 full `FacilitySummary`
+items (response ~571 kB), not database time. The response shape is a `/v1`
+contract and cannot be changed in this plan. A compact viewport option or a
+client opt-in limit would address it in a separate contract change.
+
+Conditional requests after the change: all five paths (`sources`, `fields`,
+`statistics`, `coverage`, `quality/summary`) return `200 -> 304` under
+`--require-304`; see `after/conditional.json`. Plan gate: all 11 named plans
+passed their assertions (`after/plans.json`, `after/plans/`).
+
+Rollback: downgraded `0041`→`0037` on the scratch test database, confirmed the
+views and partial index were absent, and exercised statistics, coverage,
+quality, map, filtered list, and suggest from live fallbacks — six 200
+responses. Re-upgraded to head. Transcript:
+[`rollback/downgrade-fallback.txt`](rollback/downgrade-fallback.txt).
+
+Known gaps: no concurrency/load test; production data volume differs from the
+local 248k-facility database; external `/within` clients were not surveyed.

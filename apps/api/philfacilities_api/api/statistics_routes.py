@@ -41,7 +41,15 @@ from ..schemas import (
     SourceCoverageRow,
     StatisticsOut,
 )
-from ..services import public_facility_index_filter
+from ..services import (
+    coverage_projections_available,
+    public_facility_index_filter,
+    read_coverage_dimension_groups,
+    read_coverage_region_groups,
+    read_state_timestamp,
+    read_statistics_groups,
+    statistics_projection_available,
+)
 from .sources_common import _MATCH_STATUSES as _MATCH_STATUSES
 from .sources_common import router as router
 from .sources_common import settings as settings
@@ -60,11 +68,7 @@ def _ordered_counts_from_counts(counts, order: tuple[str, ...]) -> dict[str, int
     return ordered
 
 
-@router.get("/statistics", response_model=StatisticsOut, summary="Measured coverage statistics")
-def statistics(request: Request, db: Annotated[Session, Depends(get_db)]):
-    published = public_facility_index_filter()
-    # One grouped pass over the published facilities replaces five separate
-    # national scans (totals plus four dimension distributions).
+def _live_statistics_groups(db, published):
     dimension_rows = db.execute(
         select(
             Facility.inclusion_class,
@@ -82,24 +86,6 @@ def statistics(request: Request, db: Annotated[Session, Depends(get_db)]):
             Facility.is_synthetic,
         )
     ).all()
-    total = 0
-    schools = 0
-    health = 0
-    synthetic = 0
-    by_inclusion: Counter[str] = Counter()
-    by_ownership: Counter[str] = Counter()
-    by_category: Counter[str] = Counter()
-    for inclusion, ownership_type, category, is_synthetic, count in dimension_rows:
-        total += count
-        if category == "school":
-            schools += count
-        elif category == "health_facility":
-            health += count
-        if is_synthetic:
-            synthetic += count
-        by_inclusion[inclusion] += count
-        by_ownership[ownership_type] += count
-        by_category[category] += count
     # One pass over current locations yields the precision and region
     # distributions plus the coordinate count, instead of loading 256k rows.
     region_prefix = func.substr(FacilityLocation.psgc_code, 1, 2)
@@ -120,6 +106,36 @@ def statistics(request: Request, db: Annotated[Session, Depends(get_db)]):
         .where(*published, FacilityLocation.is_current.is_(True))
         .group_by(FacilityLocation.precision, region_prefix)
     ).all()
+    return dimension_rows, precision_region_rows
+
+
+@router.get("/statistics", response_model=StatisticsOut, summary="Measured coverage statistics")
+def statistics(request: Request, db: Annotated[Session, Depends(get_db)]):
+    published = public_facility_index_filter()
+    # One grouped pass over the published facilities replaces five separate
+    # national scans (totals plus four dimension distributions).
+    if statistics_projection_available(db):
+        dimension_rows, precision_region_rows = read_statistics_groups(db)
+    else:
+        dimension_rows, precision_region_rows = _live_statistics_groups(db, published)
+    total = 0
+    schools = 0
+    health = 0
+    synthetic = 0
+    by_inclusion: Counter[str] = Counter()
+    by_ownership: Counter[str] = Counter()
+    by_category: Counter[str] = Counter()
+    for inclusion, ownership_type, category, is_synthetic, count in dimension_rows:
+        total += count
+        if category == "school":
+            schools += count
+        elif category == "health_facility":
+            health += count
+        if is_synthetic:
+            synthetic += count
+        by_inclusion[inclusion] += count
+        by_ownership[ownership_type] += count
+        by_category[category] += count
     precision_counts: Counter[str] = Counter()
     region_counts: Counter[str | None] = Counter()
     with_coords = 0
@@ -139,7 +155,7 @@ def statistics(request: Request, db: Annotated[Session, Depends(get_db)]):
     }
     release_count = db.scalar(select(func.count()).select_from(Release)) or 0
     payload = StatisticsOut(
-        as_of=datetime.now(UTC),
+        as_of=read_state_timestamp(db) or datetime.now(UTC),
         facilities_total=total,
         published_facilities=total,
         schools=schools,
@@ -186,19 +202,7 @@ def statistics(request: Request, db: Annotated[Session, Depends(get_db)]):
     return conditional_json(request, payload.model_dump(mode="json"), max_age=60)
 
 
-@router.get(
-    "/coverage",
-    response_model=CoverageOut,
-    summary="Registry coverage by class and source",
-)
-def coverage(request: Request, db: Annotated[Session, Depends(get_db)]):
-    published = public_facility_index_filter()
-    coordinate_filter = and_(
-        FacilityLocation.latitude.is_not(None),
-        FacilityLocation.longitude.is_not(None),
-    )
-    # Aggregate the published set by its dimensions in one grouped pass. Loading
-    # 258k facility rows into Python took ~7s and produced the same counters.
+def _live_coverage_groups(db, published, coordinate_filter):
     dimension_rows = db.execute(
         select(
             Facility.inclusion_class,
@@ -224,6 +228,39 @@ def coverage(request: Request, db: Annotated[Session, Depends(get_db)]):
             Facility.facility_subtype,
         )
     ).all()
+    region_prefix = func.substr(FacilityLocation.psgc_code, 1, 2)
+    region_rows = db.execute(
+        select(
+            region_prefix,
+            func.count(),
+            func.count().filter(coordinate_filter),
+        )
+        .select_from(FacilityLocation)
+        .join(Facility, Facility.id == FacilityLocation.facility_id)
+        .where(*published, FacilityLocation.is_current.is_(True))
+        .group_by(region_prefix)
+    ).all()
+    return dimension_rows, region_rows
+
+
+@router.get(
+    "/coverage",
+    response_model=CoverageOut,
+    summary="Registry coverage by class and source",
+)
+def coverage(request: Request, db: Annotated[Session, Depends(get_db)]):
+    published = public_facility_index_filter()
+    coordinate_filter = and_(
+        FacilityLocation.latitude.is_not(None),
+        FacilityLocation.longitude.is_not(None),
+    )
+    # Aggregate the published set by its dimensions in one grouped pass. Loading
+    # 258k facility rows into Python took ~7s and produced the same counters.
+    if coverage_projections_available(db):
+        dimension_rows = read_coverage_dimension_groups(db)
+        region_rows = read_coverage_region_groups(db)
+    else:
+        dimension_rows, region_rows = _live_coverage_groups(db, published, coordinate_filter)
     counts: dict[str, Counter] = {
         "inclusion_class": Counter(),
         "ownership_type": Counter(),
@@ -273,18 +310,6 @@ def coverage(request: Request, db: Annotated[Session, Depends(get_db)]):
             if attribute_counts.get(key, 0)
         ]
 
-    region_prefix = func.substr(FacilityLocation.psgc_code, 1, 2)
-    region_rows = db.execute(
-        select(
-            region_prefix,
-            func.count(),
-            func.count().filter(coordinate_filter),
-        )
-        .select_from(FacilityLocation)
-        .join(Facility, Facility.id == FacilityLocation.facility_id)
-        .where(*published, FacilityLocation.is_current.is_(True))
-        .group_by(region_prefix)
-    ).all()
     region_counts: Counter[str] = Counter()
     region_coordinate_counts: Counter[str] = Counter()
     for prefix, count, coordinate_count in region_rows:
@@ -406,7 +431,7 @@ def coverage(request: Request, db: Annotated[Session, Depends(get_db)]):
     ]
     registry_total = db.scalar(select(func.count()).select_from(Facility)) or 0
     payload = CoverageOut(
-        as_of=datetime.now(UTC),
+        as_of=read_state_timestamp(db) or datetime.now(UTC),
         registry_records=registry_total,
         published_records=published_records,
         by_inclusion_class=rows_for(

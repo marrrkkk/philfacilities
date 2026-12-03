@@ -157,7 +157,17 @@ def install_error_handlers(app: FastAPI) -> None:
 
 def conditional_json(request: Request, payload, max_age: int = 60):
     """Return a JSON response with an ETag and optional 304 when unchanged."""
-    body = json.dumps(payload, default=str, separators=(",", ":"), sort_keys=True).encode()
+    # Encode once. JSONResponse previously re-encoded json.loads(body); using
+    # ensure_ascii=False here matches the bytes Starlette emits for non-ASCII
+    # names, and the ETag now hashes the exact body sent.
+    body = json.dumps(
+        payload,
+        default=str,
+        separators=(",", ":"),
+        sort_keys=True,
+        ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
     etag = '"' + hashlib.sha256(body).hexdigest()[:32] + '"'
     headers = {"ETag": etag, "Cache-Control": f"public, max-age={max_age}"}
     if request.headers.get("if-none-match") == etag:
@@ -169,4 +179,4 @@ def conditional_json(request: Request, payload, max_age: int = 60):
             content=b"",
             headers={**headers, "Content-Length": "0"},
         )
-    return JSONResponse(content=json.loads(body), headers=headers)
+    return Response(content=body, media_type="application/json", headers=headers)

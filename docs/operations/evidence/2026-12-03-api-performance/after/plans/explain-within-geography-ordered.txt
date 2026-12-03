@@ -1,0 +1,34 @@
+-- within-geography-ordered
+SET jit = off;
+SELECT set_config('pg_trgm.similarity_threshold', '0.55', false);
+EXPLAIN (ANALYZE, BUFFERS)
+
+SELECT f.id FROM core.facilities f
+JOIN core.facility_locations l ON l.facility_id = f.id
+WHERE f.publication_status = 'public' AND l.is_current AND l.geom IS NOT NULL
+  AND ST_Intersects(l.geom, ST_MakeEnvelope(120.9,14.4,121.1,14.7,4326)::geography)
+ORDER BY f.updated_at DESC
+LIMIT 201
+
+
+Limit  (cost=1000.90..13480.16 rows=201 width=24) (actual time=150.816..164.613 rows=201 loops=1)
+  Buffers: shared hit=45396 read=1
+  ->  Gather Merge  (cost=1000.90..816871.14 rows=13141 width=24) (actual time=150.813..164.568 rows=201 loops=1)
+        Workers Planned: 4
+        Workers Launched: 4
+        Buffers: shared hit=45396 read=1
+        ->  Nested Loop  (cost=0.84..814305.86 rows=3285 width=24) (actual time=23.385..94.644 rows=164 loops=5)
+              Buffers: shared hit=45396 read=1
+              ->  Parallel Index Only Scan using ix_core_facilities_public_feed on facilities f  (cost=0.42..5642.88 rows=62109 width=24) (actual time=0.143..4.149 rows=2182 loops=5)
+                    Index Cond: (publication_status = 'public'::text)
+                    Heap Fetches: 0
+                    Buffers: shared hit=95 read=1
+              ->  Index Scan using uq_core_facility_locations_current on facility_locations l  (cost=0.42..13.01 rows=1 width=16) (actual time=0.041..0.041 rows=0 loops=10911)
+                    Index Cond: (facility_id = f.id)
+                    Filter: ((geom IS NOT NULL) AND st_intersects(geom, '0103000020E610000001000000050000009A99999999395E40CDCCCCCCCCCC2C409A99999999395E406666666666662D406666666666465E406666666666662D406666666666465E40CDCCCCCCCCCC2C409A99999999395E40CDCCCCCCCCCC2C40'::geography))
+                    Rows Removed by Filter: 1
+                    Buffers: shared hit=45301
+Planning:
+  Buffers: shared hit=279
+Planning Time: 28.331 ms
+Execution Time: 164.809 ms

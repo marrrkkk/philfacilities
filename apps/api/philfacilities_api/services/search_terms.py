@@ -9,13 +9,16 @@ record because its definition starts from the publication gate.
 from __future__ import annotations
 
 import re
+from contextlib import contextmanager
 
 from philfacilities_core.db.materialized_views import refresh_materialized_view
-from philfacilities_core.db.models import AdministrativeUnit
+from philfacilities_core.db.models import AdministrativeUnit, Facility
 from philfacilities_core.db.search_terms import MV_NAME
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from ..config import get_settings
+from .filters import public_facility_index_filter
 from .loaders import latest_geographic_release_id
 from .search_query import ParsedQuery, PlaceMatch, normalize_query
 
@@ -38,6 +41,86 @@ def refresh_search_terms_mv(session: Session, *, concurrent: bool = True) -> Non
     """Best-effort refresh after a publication commit (see ingest coverage_refresh)."""
 
     refresh_materialized_view(session, MV_NAME, concurrent=concurrent)
+
+
+@contextmanager
+def facility_trigram_threshold(session: Session):
+    """Apply the configured trigram threshold only to facility-search statements.
+
+    Place lookup and did-you-mean rely on the default 0.3 recall, so the stricter
+    value is set with ``set_config(..., true)`` (transaction-local) and restored
+    before those helpers run. No session-level setting is left behind.
+    """
+
+    previous = (
+        session.execute(
+            text("SELECT current_setting('pg_trgm.similarity_threshold', true)")
+        ).scalar()
+        or "0.3"
+    )
+    session.execute(
+        text("SELECT set_config('pg_trgm.similarity_threshold', :value, true)"),
+        {"value": str(get_settings().search_trigram_threshold)},
+    )
+    try:
+        yield
+    finally:
+        session.execute(
+            text("SELECT set_config('pg_trgm.similarity_threshold', :value, true)"),
+            {"value": previous},
+        )
+
+
+def suggest_facilities_by_name(session: Session, parsed: ParsedQuery, limit: int) -> list:
+    """Name-first typeahead lookup.
+
+    Substring matching on ``display_name`` is backed by the trigram GIN index and
+    is far cheaper than the six-branch relevance plan. If no name matches, retry
+    with the trigram operator (the configured threshold) so typos still resolve.
+    An empty result is returned to the caller, which then uses the full plan.
+
+    Tokens are escaped before ILIKE; raw user text is never interpolated into SQL.
+    """
+
+    tokens = [token for token in parsed.tokens if len(token) >= 3]
+    if not tokens:
+        return []
+    conditions = list(public_facility_index_filter())
+    for token in tokens:
+        escaped = token.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        conditions.append(Facility.display_name.ilike(f"%{escaped}%", escape="\\"))
+    normalized = normalize_query(" ".join(parsed.tokens))
+    score = func.similarity(Facility.display_name, normalized)
+    columns = (
+        Facility.id,
+        Facility.slug,
+        Facility.display_name,
+        Facility.facility_type,
+        score,
+    )
+    rows = list(
+        session.execute(
+            select(*columns)
+            .where(*conditions)
+            .order_by(score.desc(), Facility.display_name.asc())
+            .limit(limit)
+        ).all()
+    )
+    if rows:
+        return rows
+    # Typo fallback: the % operator uses pg_trgm.similarity_threshold, applied
+    # on connection creation by db.py. Still publication-gated.
+    return list(
+        session.execute(
+            select(*columns)
+            .where(
+                *public_facility_index_filter(),
+                Facility.display_name.op("%")(normalized),
+            )
+            .order_by(score.desc(), Facility.display_name.asc())
+            .limit(limit)
+        ).all()
+    )
 
 
 def lookup_places(session: Session, parsed: ParsedQuery) -> tuple[PlaceMatch, ...]:

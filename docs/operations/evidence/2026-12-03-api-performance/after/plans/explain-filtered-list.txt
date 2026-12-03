@@ -1,0 +1,21 @@
+-- filtered-list
+SET jit = off;
+SELECT set_config('pg_trgm.similarity_threshold', '0.55', false);
+EXPLAIN (ANALYZE, BUFFERS)
+
+SELECT id FROM core.facilities
+WHERE publication_status = 'public' AND facility_type = 'school'
+ORDER BY updated_at DESC, id DESC
+LIMIT 21
+
+
+Limit  (cost=0.42..0.94 rows=21 width=24) (actual time=0.122..0.154 rows=21 loops=1)
+  Buffers: shared hit=5
+  ->  Index Only Scan using ix_core_facilities_public_type_feed on facilities  (cost=0.42..3062.57 rows=122620 width=24) (actual time=0.120..0.148 rows=21 loops=1)
+        Index Cond: (facility_type = 'school'::text)
+        Heap Fetches: 0
+        Buffers: shared hit=5
+Planning:
+  Buffers: shared hit=250
+Planning Time: 1.223 ms
+Execution Time: 0.181 ms

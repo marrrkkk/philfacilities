@@ -50,6 +50,8 @@ DATABASE_URL=postgresql+psycopg://philfacilities:philfacilities@localhost:54329/
 
 Alembic reads `DATABASE_URL`; the API, ingest, and MCP applications read `PHILFACILITIES_` prefixed variables. `.env.example` sets both. If you export only one, export the prefixed one for the apps and pass `DATABASE_URL` to Alembic as shown.
 
+`PHILFACILITIES_SEARCH_TRIGRAM_THRESHOLD` (default `0.55`, constrained to 0–1) tunes the typo tolerance of the facility search and suggest paths. It is applied with a transaction-local `set_config` only while facility matches run; place lookup and did-you-mean keep the PostgreSQL default of 0.3, because raising it globally measurably loses place candidates. No schema change is needed to adjust it.
+
 ## 5. Load data
 
 The working database uses rights-cleared real sources. Start with the approved group, excluding the large DepEd EBEIS acquisition:

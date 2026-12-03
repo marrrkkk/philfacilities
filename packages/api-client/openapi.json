@@ -1124,6 +1124,23 @@
               "default": 200,
               "title": "Limit"
             }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "updated",
+                "none",
+                "distance"
+              ],
+              "type": "string",
+              "description": "updated keeps newest-first ordering; none is unordered and not cursor-stable; distance orders from the bbox centre.",
+              "default": "updated",
+              "title": "Sort"
+            },
+            "description": "updated keeps newest-first ordering; none is unordered and not cursor-stable; distance orders from the bbox centre."
           }
         ],
         "responses": {

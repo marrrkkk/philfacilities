@@ -1,0 +1,43 @@
+-- nearby
+SET jit = off;
+SELECT set_config('pg_trgm.similarity_threshold', '0.55', false);
+EXPLAIN (ANALYZE, BUFFERS)
+
+SELECT f.id FROM core.facility_locations l
+JOIN core.facilities f ON f.id = l.facility_id
+WHERE f.publication_status = 'public' AND l.is_current AND l.geom IS NOT NULL
+  AND ST_DWithin(l.geom, ST_SetSRID(ST_MakePoint(121.0,14.6),4326)::geography, 5000)
+ORDER BY l.geom <-> ST_SetSRID(ST_MakePoint(121.0,14.6),4326)::geography
+LIMIT 51
+
+
+Limit  (cost=13253.28..13254.20 rows=8 width=24) (actual time=55.417..65.782 rows=51 loops=1)
+  Buffers: shared hit=15709
+  ->  Gather Merge  (cost=13253.28..13254.20 rows=8 width=24) (actual time=55.414..65.770 rows=51 loops=1)
+        Workers Planned: 1
+        Workers Launched: 1
+        Buffers: shared hit=15709
+        ->  Sort  (cost=12253.27..12253.29 rows=8 width=24) (actual time=38.521..38.530 rows=44 loops=2)
+              Sort Key: ((l.geom <-> '0101000020E61000000000000000405E403333333333332D40'::geography))
+              Sort Method: top-N heapsort  Memory: 31kB
+              Buffers: shared hit=15709
+              Worker 0:  Sort Method: quicksort  Memory: 27kB
+              ->  Nested Loop  (cost=38.82..12253.15 rows=8 width=24) (actual time=16.371..37.610 rows=1765 loops=2)
+                    Buffers: shared hit=15701
+                    ->  Parallel Bitmap Heap Scan on facility_locations l  (cost=38.40..12230.03 rows=8 width=48) (actual time=16.279..24.144 rows=1765 loops=2)
+                          Recheck Cond: ((geom IS NOT NULL) AND is_current)
+                          Filter: st_dwithin(geom, '0101000020E61000000000000000405E403333333333332D40'::geography, '5000'::double precision, true)
+                          Rows Removed by Filter: 569
+                          Heap Blocks: exact=1059
+                          Buffers: shared hit=1580
+                          ->  Bitmap Index Scan on ix_core_facility_locations_current_geom  (cost=0.00..38.39 rows=1455 width=0) (actual time=7.430..7.430 rows=4668 loops=1)
+                                Index Cond: ((geom IS NOT NULL) AND (geom && _st_expand('0101000020E61000000000000000405E403333333333332D40'::geography, '5000'::double precision)))
+                                Buffers: shared hit=147
+                    ->  Index Scan using pk_facilities on facilities f  (cost=0.42..2.64 rows=1 width=16) (actual time=0.005..0.005 rows=1 loops=3530)
+                          Index Cond: (id = l.facility_id)
+                          Filter: ((publication_status)::text = 'public'::text)
+                          Buffers: shared hit=14121
+Planning:
+  Buffers: shared hit=41
+Planning Time: 8.201 ms
+Execution Time: 65.974 ms

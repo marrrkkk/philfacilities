@@ -167,3 +167,23 @@ Allowed values: `gps_verified`, `field_verified`, `source_gps`, `map_geocoded`, 
 - Migration `0037_search_terms_fold` recreates `stats.search_terms` with case
   folding inside the accent `translate()` call. Roles, publication gating, and
   token shape are unchanged.
+
+## 12. Read-side projections and indexes (2026-12-03)
+
+All objects below are derived from publication-gated canonical tables, are
+never written by clients, and fall back to the live query when missing or
+unpopulated. Migration `0038_api_perf_indexes` adds the partial
+`ix_core_facilities_public_type_feed` on
+`(facility_type, updated_at DESC, id DESC) WHERE publication_status='public'`.
+Migration `0039_api_perf_map_cells` adds `stats.api_map_cells` with a unique
+`(resolution_deg, ix, iy)` index and 0.01°/0.05°/0.25°/1° resolutions.
+Migration `0040_api_perf_aggregates` adds `stats.api_statistics`,
+`stats.api_coverage_dimensions`, and `stats.api_coverage_regions`, each with a
+unique index suitable for `REFRESH CONCURRENTLY`.
+Migration `0041_api_perf_read_state` adds `stats.api_read_state`, a single row
+holding the shared data-version timestamp used by aggregate `as_of` values.
+
+Migration `0036` already dropped the duplicate GeoAlchemy GiST index on
+`core.facility_locations.geom`; the explicit full index and the partial
+current-location index remain. No second drop migration was added. Dropping
+any projection or index is reversible and leaves canonical data untouched.

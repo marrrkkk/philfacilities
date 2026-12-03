@@ -1,0 +1,80 @@
+[
+  {
+    "name": "filtered-list",
+    "chars": 464,
+    "assertions": [
+      "ix_core_facilities_public_type_feed"
+    ],
+    "missing": []
+  },
+  {
+    "name": "search-page",
+    "chars": 1700,
+    "assertions": [],
+    "missing": []
+  },
+  {
+    "name": "search-count",
+    "chars": 1328,
+    "assertions": [],
+    "missing": []
+  },
+  {
+    "name": "within-geography-ordered",
+    "chars": 1532,
+    "assertions": [],
+    "missing": []
+  },
+  {
+    "name": "within-geography-unordered",
+    "chars": 1367,
+    "assertions": [],
+    "missing": []
+  },
+  {
+    "name": "within-numeric-ordered",
+    "chars": 1352,
+    "assertions": [],
+    "missing": []
+  },
+  {
+    "name": "within-numeric-unordered",
+    "chars": 1047,
+    "assertions": [
+      "ix_core_facility_locations_current_lat_lon"
+    ],
+    "missing": []
+  },
+  {
+    "name": "nearby",
+    "chars": 2224,
+    "assertions": [
+      "ix_core_facility_locations_current_geom"
+    ],
+    "missing": []
+  },
+  {
+    "name": "map-national",
+    "chars": 1555,
+    "assertions": [
+      "api_map_cells"
+    ],
+    "missing": []
+  },
+  {
+    "name": "statistics",
+    "chars": 391,
+    "assertions": [
+      "api_statistics"
+    ],
+    "missing": []
+  },
+  {
+    "name": "coverage",
+    "chars": 471,
+    "assertions": [
+      "api_coverage_dimensions"
+    ],
+    "missing": []
+  }
+]
