@@ -177,3 +177,12 @@ def test_statistics_and_coverage_fall_back_when_read_state_is_absent(client, mon
         response = client.get(path)
         assert response.status_code == 200
         assert response.json()["as_of"]
+
+
+def test_etag_changes_after_refresh(client, db_session) -> None:
+    from philfacilities_ingest.pipeline.coverage_refresh import refresh_all_mvs
+
+    before = client.get("/v1/statistics").headers["ETag"]
+    refresh_all_mvs(db_session)
+    after = client.get("/v1/statistics").headers["ETag"]
+    assert after != before

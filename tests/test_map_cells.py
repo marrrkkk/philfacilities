@@ -80,3 +80,46 @@ def refreshed_projections(db_session):
     for view in VIEWS:
         db_session.execute(text(f"REFRESH MATERIALIZED VIEW stats.{view}"))
     db_session.commit()
+
+
+def test_cluster_centroids_within_half_cell(
+    client, refreshed_projections, db_session, monkeypatch
+) -> None:
+    import math
+
+    import philfacilities_api.api.facilities as route
+
+    monkeypatch.setattr(route.settings, "max_map_points", 1)
+    min_lon, min_lat, max_lon, max_lat = (float(part) for part in CITY.split(","))
+    payload = client.get("/v1/facilities/map", params={"bbox": CITY, "zoom": 12}).json()
+    assert payload["mode"] == "clusters"
+    cell = payload["cell_deg"]
+    live = db_session.execute(
+        text(
+            "SELECT latitude::float8, longitude::float8 FROM core.facility_locations l "
+            "JOIN core.facilities f ON f.id = l.facility_id "
+            "WHERE f.publication_status = 'public' AND l.is_current "
+            "AND l.latitude IS NOT NULL AND l.longitude IS NOT NULL "
+            "AND l.latitude BETWEEN :min_lat AND :max_lat "
+            "AND l.longitude BETWEEN :min_lon AND :max_lon"
+        ),
+        {"min_lat": min_lat, "max_lat": max_lat, "min_lon": min_lon, "max_lon": max_lon},
+    ).all()
+    for cluster in payload["clusters"]:
+        target = (
+            math.floor((cluster["longitude"] - min_lon) / cell),
+            math.floor((cluster["latitude"] - min_lat) / cell),
+        )
+        members = [
+            (lat, lon)
+            for lat, lon in live
+            if (
+                math.floor((lon - min_lon) / cell),
+                math.floor((lat - min_lat) / cell),
+            )
+            == target
+        ]
+        assert members, (cluster, target)
+        assert cluster["count"] == len(members)
+        assert abs(cluster["latitude"] - sum(lat for lat, _ in members) / len(members)) <= cell / 2
+        assert abs(cluster["longitude"] - sum(lon for _, lon in members) / len(members)) <= cell / 2

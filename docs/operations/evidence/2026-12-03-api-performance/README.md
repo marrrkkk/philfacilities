@@ -116,3 +116,19 @@ local 248k-facility database; external `/within` clients were not surveyed.
 
 The nearby plan tool reproduces the route's `SET LOCAL enable_bitmapscan=off`
 and now also asserts that no `Sort` node appears; all 11 assertions pass.
+
+## Deviations from the plan
+
+- Measurements were captured as one baseline (before any API change) and one
+  final set after all changes, rather than separate `var/reports/api-perf/phase1/`
+  … `phase4/` directories. Intermediate passes would have measured a partly
+  migrated database during a period of unrelated host load and would not have
+  been comparable. All raw passes, plans, and settings are retained under
+  `var/reports/api-perf/` and copied here.
+- Commits are `db50ddb` (Phase 0 tooling/evidence), `e266dd8` (Phases 1–5
+  implementation, tests, docs, generated contract, and evidence), and `d02ad03`
+  and later follow-ups (KNN lateral plan, refresh-hook and plan-gate tests).
+  The original checkout's unrelated uncommitted work was never staged; changes
+  landed on `perf/api-read-path` in a separate worktree.
+- `/within sort=none` p95 did not meet 300 ms; the measured waiver above
+  records why (response serialization, not SQL).
