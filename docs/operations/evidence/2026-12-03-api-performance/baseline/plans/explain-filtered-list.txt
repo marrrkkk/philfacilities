@@ -1,0 +1,20 @@
+-- filtered-list
+SET jit = off;
+EXPLAIN (ANALYZE, BUFFERS)
+
+SELECT id FROM core.facilities
+WHERE publication_status = 'public' AND facility_type = 'school'
+ORDER BY updated_at DESC, id DESC
+LIMIT 21
+
+
+Limit  (cost=0.42..4.26 rows=21 width=24) (actual time=0.392..8.690 rows=21 loops=1)
+  Buffers: shared hit=3882
+  ->  Index Scan using ix_core_facilities_updated_feed on facilities  (cost=0.42..22417.01 rows=122620 width=24) (actual time=0.388..8.671 rows=21 loops=1)
+        Filter: (((publication_status)::text = 'public'::text) AND ((facility_type)::text = 'school'::text))
+        Rows Removed by Filter: 7308
+        Buffers: shared hit=3882
+Planning:
+  Buffers: shared hit=231
+Planning Time: 1.210 ms
+Execution Time: 8.738 ms

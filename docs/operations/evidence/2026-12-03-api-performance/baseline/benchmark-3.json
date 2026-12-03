@@ -1,0 +1,182 @@
+[
+  {
+    "name": "health",
+    "path": "/healthz",
+    "samples": 20,
+    "p50_ms": 13,
+    "p95_ms": 20,
+    "max_ms": 21,
+    "mean_bytes": 102
+  },
+  {
+    "name": "statistics",
+    "path": "/v1/statistics",
+    "samples": 20,
+    "p50_ms": 801,
+    "p95_ms": 864,
+    "max_ms": 970,
+    "mean_bytes": 3144
+  },
+  {
+    "name": "facilities",
+    "path": "/v1/facilities?limit=20",
+    "samples": 20,
+    "p50_ms": 114,
+    "p95_ms": 139,
+    "max_ms": 180,
+    "mean_bytes": 21947
+  },
+  {
+    "name": "facility detail",
+    "path": "/v1/facilities/mandaluyong-legislative-building",
+    "samples": 20,
+    "p50_ms": 106,
+    "p95_ms": 117,
+    "max_ms": 118,
+    "mean_bytes": 2574
+  },
+  {
+    "name": "detail compact",
+    "path": "/v1/facilities/mandaluyong-legislative-building?view=compact",
+    "samples": 20,
+    "p50_ms": 58,
+    "p95_ms": 75,
+    "max_ms": 94,
+    "mean_bytes": 690
+  },
+  {
+    "name": "search exact",
+    "path": "/v1/facilities?q=Silliman%20University&sort=relevance&limit=20",
+    "samples": 20,
+    "p50_ms": 820,
+    "p95_ms": 893,
+    "max_ms": 939,
+    "mean_bytes": 9916
+  },
+  {
+    "name": "search typo",
+    "path": "/v1/facilities?q=Silliman%20Univesity&sort=relevance&limit=20",
+    "samples": 20,
+    "p50_ms": 430,
+    "p95_ms": 448,
+    "max_ms": 455,
+    "mean_bytes": 3701
+  },
+  {
+    "name": "search suggest",
+    "path": "/v1/search/suggest?q=Silliman&limit=6",
+    "samples": 20,
+    "p50_ms": 418,
+    "p95_ms": 531,
+    "max_ms": 554,
+    "mean_bytes": 685
+  },
+  {
+    "name": "search no total",
+    "path": "/v1/facilities?q=Silliman%20University&sort=relevance&limit=20&total=false",
+    "samples": 20,
+    "p50_ms": 446,
+    "p95_ms": 453,
+    "max_ms": 484,
+    "mean_bytes": 9919
+  },
+  {
+    "name": "list compact",
+    "path": "/v1/facilities?limit=100&view=compact",
+    "samples": 20,
+    "p50_ms": 163,
+    "p95_ms": 176,
+    "max_ms": 207,
+    "mean_bytes": 57521
+  },
+  {
+    "name": "list full",
+    "path": "/v1/facilities?limit=100",
+    "samples": 20,
+    "p50_ms": 151,
+    "p95_ms": 197,
+    "max_ms": 2658,
+    "mean_bytes": 110241
+  },
+  {
+    "name": "filtered list",
+    "path": "/v1/facilities?type=school&limit=20",
+    "samples": 20,
+    "p50_ms": 163,
+    "p95_ms": 175,
+    "max_ms": 184,
+    "mean_bytes": 23717
+  },
+  {
+    "name": "bbox query",
+    "path": "/v1/facilities/within?bbox=120.9,14.4,121.1,14.7&limit=500",
+    "samples": 20,
+    "p50_ms": 586,
+    "p95_ms": 796,
+    "max_ms": 834,
+    "mean_bytes": 558169
+  },
+  {
+    "name": "map national",
+    "path": "/v1/facilities/map?bbox=116.9,4.5,126.7,21.2&zoom=5",
+    "samples": 20,
+    "p50_ms": 1102,
+    "p95_ms": 1314,
+    "max_ms": 1396,
+    "mean_bytes": 7439
+  },
+  {
+    "name": "map city",
+    "path": "/v1/facilities/map?bbox=120.9,14.4,121.1,14.7&zoom=12",
+    "samples": 20,
+    "p50_ms": 306,
+    "p95_ms": 461,
+    "max_ms": 674,
+    "mean_bytes": 53889
+  },
+  {
+    "name": "nearby",
+    "path": "/v1/facilities/nearby?lat=14.6&lon=121.0&radius_m=5000&limit=50",
+    "samples": 20,
+    "p50_ms": 182,
+    "p95_ms": 202,
+    "max_ms": 214,
+    "mean_bytes": 56449
+  },
+  {
+    "name": "coverage",
+    "path": "/v1/coverage",
+    "samples": 20,
+    "p50_ms": 1541,
+    "p95_ms": 2012,
+    "max_ms": 2029,
+    "mean_bytes": 76809
+  },
+  {
+    "name": "quality",
+    "path": "/v1/quality/summary",
+    "samples": 20,
+    "p50_ms": 521,
+    "p95_ms": 623,
+    "max_ms": 712,
+    "mean_bytes": 13548
+  },
+  {
+    "name": "sources",
+    "path": "/v1/sources",
+    "samples": 20,
+    "p50_ms": 48,
+    "p95_ms": 59,
+    "max_ms": 60,
+    "mean_bytes": 145253
+  },
+  {
+    "name": "fields (cached)",
+    "path": "/v1/fields",
+    "samples": 20,
+    "p50_ms": 19,
+    "p95_ms": 21,
+    "max_ms": 22,
+    "mean_bytes": 4729
+  }
+]

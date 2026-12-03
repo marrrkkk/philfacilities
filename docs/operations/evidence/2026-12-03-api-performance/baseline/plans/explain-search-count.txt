@@ -1,0 +1,29 @@
+-- search-count
+SET jit = off;
+EXPLAIN (ANALYZE, BUFFERS)
+
+SELECT count(*) FROM core.facilities f
+WHERE f.publication_status = 'public'
+  AND (f.display_name ILIKE '%Silliman%' OR f.display_name % 'Silliman University')
+
+
+Aggregate  (cost=171.64..171.65 rows=1 width=8) (actual time=81.717..81.720 rows=1 loops=1)
+  Buffers: shared hit=1823
+  ->  Bitmap Heap Scan on facilities f  (cost=119.27..171.52 rows=47 width=0) (actual time=41.152..81.534 rows=579 loops=1)
+        Recheck Cond: (((display_name)::text ~~* '%Silliman%'::text) OR ((display_name)::text % 'Silliman University'::text))
+        Rows Removed by Index Recheck: 1905
+        Filter: ((publication_status)::text = 'public'::text)
+        Heap Blocks: exact=1582
+        Buffers: shared hit=1823
+        ->  BitmapOr  (cost=119.27..119.27 rows=47 width=0) (actual time=36.773..36.775 rows=0 loops=1)
+              Buffers: shared hit=241
+              ->  Bitmap Index Scan on ix_core_facilities_display_name_trgm  (cost=0.00..28.05 rows=24 width=0) (actual time=0.820..0.820 rows=11 loops=1)
+                    Index Cond: ((display_name)::text ~~* '%Silliman%'::text)
+                    Buffers: shared hit=35
+              ->  Bitmap Index Scan on ix_core_facilities_display_name_trgm  (cost=0.00..91.19 rows=24 width=0) (actual time=35.951..35.951 rows=2484 loops=1)
+                    Index Cond: ((display_name)::text % 'Silliman University'::text)
+                    Buffers: shared hit=206
+Planning:
+  Buffers: shared hit=8
+Planning Time: 3.204 ms
+Execution Time: 81.951 ms

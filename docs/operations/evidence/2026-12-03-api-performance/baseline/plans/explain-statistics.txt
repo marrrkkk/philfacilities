@@ -1,0 +1,69 @@
+-- statistics
+SET jit = off;
+EXPLAIN (ANALYZE, BUFFERS)
+
+SELECT 'dimension'::text AS kind, inclusion_class, ownership_type, facility_type, is_synthetic,
+       NULL::text AS precision, NULL::text AS region_prefix,
+       count(*)::bigint AS facility_count, NULL::bigint AS coordinate_count
+FROM core.facilities WHERE publication_status = 'public'
+GROUP BY inclusion_class, ownership_type, facility_type, is_synthetic
+UNION ALL
+SELECT 'location'::text, NULL, NULL, NULL, NULL,
+       l.precision, substr(l.psgc_code,1,2),
+       count(*)::bigint,
+       count(*) FILTER (WHERE l.latitude IS NOT NULL AND l.longitude IS NOT NULL)::bigint
+FROM core.facility_locations l JOIN core.facilities f ON f.id = l.facility_id
+WHERE f.publication_status = 'public' AND l.is_current
+GROUP BY l.precision, substr(l.psgc_code,1,2)
+
+
+Append  (cost=17079.66..52265.61 rows=43517 width=209) (actual time=226.456..2650.144 rows=95 loops=1)
+  Buffers: shared hit=31805
+  ->  Finalize GroupAggregate  (cost=17079.66..17543.34 rows=1152 width=160) (actual time=226.454..227.811 rows=58 loops=1)
+        Group Key: facilities.inclusion_class, facilities.ownership_type, facilities.facility_type, facilities.is_synthetic
+        Buffers: shared hit=14054
+        ->  Gather Merge  (cost=17079.66..17488.62 rows=3456 width=56) (actual time=226.427..227.651 rows=193 loops=1)
+              Workers Planned: 3
+              Workers Launched: 3
+              Buffers: shared hit=14054
+              ->  Sort  (cost=16079.62..16082.50 rows=1152 width=56) (actual time=169.810..169.819 rows=48 loops=4)
+                    Sort Key: facilities.inclusion_class, facilities.ownership_type, facilities.facility_type, facilities.is_synthetic
+                    Sort Method: quicksort  Memory: 29kB
+                    Buffers: shared hit=14054
+                    Worker 0:  Sort Method: quicksort  Memory: 28kB
+                    Worker 1:  Sort Method: quicksort  Memory: 28kB
+                    Worker 2:  Sort Method: quicksort  Memory: 28kB
+                    ->  Partial HashAggregate  (cost=16009.52..16021.04 rows=1152 width=56) (actual time=169.415..169.528 rows=48 loops=4)
+                          Group Key: facilities.inclusion_class, facilities.ownership_type, facilities.facility_type, facilities.is_synthetic
+                          Batches: 1  Memory Usage: 73kB
+                          Buffers: shared hit=14006
+                          Worker 0:  Batches: 1  Memory Usage: 73kB
+                          Worker 1:  Batches: 1  Memory Usage: 73kB
+                          Worker 2:  Batches: 1  Memory Usage: 73kB
+                          ->  Parallel Seq Scan on facilities  (cost=0.00..15007.76 rows=80141 width=48) (actual time=0.034..88.595 rows=62109 loops=4)
+                                Filter: ((publication_status)::text = 'public'::text)
+                                Buffers: shared hit=14006
+  ->  Subquery Scan on "*SELECT* 2"  (cost=33551.47..34504.68 rows=42365 width=209) (actual time=2421.931..2422.307 rows=37 loops=1)
+        Buffers: shared hit=17751
+        ->  HashAggregate  (cost=33551.47..34081.03 rows=42365 width=187) (actual time=2421.927..2422.289 rows=37 loops=1)
+              Group Key: l."precision", substr((l.psgc_code)::text, 1, 2)
+              Batches: 1  Memory Usage: 1561kB
+              Buffers: shared hit=17751
+              ->  Hash Join  (cost=10611.60..31087.55 rows=246392 width=58) (actual time=286.217..2178.187 rows=247569 loops=1)
+                    Hash Cond: (l.facility_id = f.id)
+                    Buffers: shared hit=17751
+                    ->  Seq Scan on facility_locations l  (cost=0.00..19213.18 rows=246392 width=53) (actual time=0.045..1464.417 rows=247569 loops=1)
+                          Filter: is_current
+                          Rows Removed by Filter: 176149
+                          Buffers: shared hit=14976
+                    ->  Hash  (cost=7506.15..7506.15 rows=248436 width=16) (actual time=283.276..283.279 rows=248436 loops=1)
+                          Buckets: 262144  Batches: 1  Memory Usage: 13694kB
+                          Buffers: shared hit=2775
+                          ->  Index Only Scan using ix_core_facilities_public_feed on facilities f  (cost=0.42..7506.15 rows=248436 width=16) (actual time=0.089..112.126 rows=248436 loops=1)
+                                Index Cond: (publication_status = 'public'::text)
+                                Heap Fetches: 0
+                                Buffers: shared hit=2775
+Planning:
+  Buffers: shared hit=48
+Planning Time: 2.699 ms
+Execution Time: 2657.521 ms

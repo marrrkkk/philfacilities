@@ -122,7 +122,11 @@ Current counts and open issues come from `/v1/statistics`, `/v1/quality/summary`
 
 ## 8. Performance
 
-`apps/api/scripts/api_benchmark.py` records p50/p95 latency and response sizes for health, statistics, facility list/detail, a bbox query, and the source catalogue against a running API — a smoke benchmark, not a load test. `apps/ingestion/scripts/ingest_benchmark.py` measures large ingestion workloads; store JSON evidence under `docs/operations/evidence/`. Known pre-launch gaps: unfiltered facility-list latency, bulk-export duration, and production caching.
+`apps/api/scripts/api_benchmark.py` records p50/p95 latency and response sizes against a running API — a serial smoke benchmark over loopback, **not** a load test. Its scenarios cover health, statistics, the unfiltered and type-filtered facility lists, full/compact list and detail views, relevance search (including `total=false`), suggest, the national and city map clusters, `/within`, `/nearby`, coverage, quality, the source catalogue, and field coverage. Run repeated passes with the same sample count and compare medians; absolute milliseconds are directional when the host is busy.
+
+`apps/api/scripts/api_conditional_probe.py` sends paired `GET`/`If-None-Match` requests and reports each path as `working` (`200 -> 304`), `unstable` (`200 -> 200`), or `error`. `--require-304` turns it into a gate. `apps/api/scripts/check_api_plans.py` captures `EXPLAIN (ANALYZE, BUFFERS)` for the hot read queries with `jit=off`; it is a manually run evidence tool (later wired to a nightly job), not a unit test, because plans depend on real table statistics. Plan assertions are added as each phase lands its intended access path.
+
+Generated JSON and plan files belong under `var/reports/api-perf/`; only the short dated summary is copied to `docs/operations/evidence/`. `apps/ingestion/scripts/ingest_benchmark.py` measures large ingestion workloads. Known pre-launch gaps: a concurrency/load test, bulk-export duration, and production caching.
 
 ## 9. Release gates
 

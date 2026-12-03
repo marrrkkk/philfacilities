@@ -1,0 +1,33 @@
+-- within-numeric-ordered
+SET jit = off;
+EXPLAIN (ANALYZE, BUFFERS)
+
+SELECT f.id FROM core.facilities f
+JOIN core.facility_locations l ON l.facility_id = f.id
+WHERE f.publication_status = 'public' AND l.is_current
+  AND l.latitude IS NOT NULL AND l.longitude IS NOT NULL
+  AND l.latitude BETWEEN 14.4 AND 14.7 AND l.longitude BETWEEN 120.9 AND 121.1
+ORDER BY f.updated_at DESC
+LIMIT 201
+
+
+Limit  (cost=932.87..933.37 rows=201 width=24) (actual time=449.160..449.229 rows=201 loops=1)
+  Buffers: shared hit=50953 read=204
+  ->  Sort  (cost=932.87..933.56 rows=278 width=24) (actual time=449.158..449.194 rows=201 loops=1)
+        Sort Key: f.updated_at DESC
+        Sort Method: top-N heapsort  Memory: 49kB
+        Buffers: shared hit=50953 read=204
+        ->  Nested Loop  (cost=0.84..921.58 rows=278 width=24) (actual time=5.757..441.741 rows=12738 loops=1)
+              Buffers: shared hit=50953 read=204
+              ->  Index Only Scan using ix_core_facility_locations_current_lat_lon on facility_locations l  (cost=0.42..220.66 rows=278 width=16) (actual time=5.709..306.500 rows=12738 loops=1)
+                    Index Cond: ((latitude IS NOT NULL) AND (latitude >= 14.4) AND (latitude <= 14.7) AND (longitude IS NOT NULL) AND (longitude >= 120.9) AND (longitude <= 121.1))
+                    Heap Fetches: 0
+                    Buffers: shared hit=1 read=204
+              ->  Index Scan using pk_facilities on facilities f  (cost=0.42..2.52 rows=1 width=24) (actual time=0.010..0.010 rows=1 loops=12738)
+                    Index Cond: (id = l.facility_id)
+                    Filter: ((publication_status)::text = 'public'::text)
+                    Buffers: shared hit=50952
+Planning:
+  Buffers: shared hit=29
+Planning Time: 0.744 ms
+Execution Time: 449.317 ms

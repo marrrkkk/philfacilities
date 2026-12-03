@@ -1,0 +1,42 @@
+[
+  {
+    "path": "/v1/sources",
+    "first_status": 200,
+    "second_status": 304,
+    "etag": "\"c6f3350024af7e139cef0654dc632a7c\"",
+    "second_etag": "\"c6f3350024af7e139cef0654dc632a7c\"",
+    "state": "working"
+  },
+  {
+    "path": "/v1/fields",
+    "first_status": 200,
+    "second_status": 304,
+    "etag": "\"316e441b999691b594d9c7d27309a5a1\"",
+    "second_etag": "\"316e441b999691b594d9c7d27309a5a1\"",
+    "state": "working"
+  },
+  {
+    "path": "/v1/statistics",
+    "first_status": 200,
+    "second_status": 200,
+    "etag": "\"a639fca0fafabfb489b14dab2c8a1fd2\"",
+    "second_etag": "\"d18b16e06c8f116fe285a36868e73e54\"",
+    "state": "unstable"
+  },
+  {
+    "path": "/v1/coverage",
+    "first_status": 200,
+    "second_status": 200,
+    "etag": "\"4941627386c979fb44bba89eab901cb9\"",
+    "second_etag": "\"16e4cc94c40c3d8d93cfd650ff0645d7\"",
+    "state": "unstable"
+  },
+  {
+    "path": "/v1/quality/summary",
+    "first_status": 200,
+    "second_status": 200,
+    "etag": "\"618a31f70f916203c33161d8aaa7ef28\"",
+    "second_etag": "\"c1862366baeb544efb7c48b339927d47\"",
+    "state": "unstable"
+  }
+]
