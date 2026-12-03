@@ -12,23 +12,23 @@ ORDER BY f.updated_at DESC
 LIMIT 201
 
 
-Limit  (cost=932.87..933.37 rows=201 width=24) (actual time=105.580..105.648 rows=201 loops=1)
+Limit  (cost=932.87..933.37 rows=201 width=24) (actual time=119.404..119.646 rows=201 loops=1)
   Buffers: shared hit=51157
-  ->  Sort  (cost=932.87..933.56 rows=278 width=24) (actual time=105.578..105.613 rows=201 loops=1)
+  ->  Sort  (cost=932.87..933.56 rows=278 width=24) (actual time=119.402..119.443 rows=201 loops=1)
         Sort Key: f.updated_at DESC
         Sort Method: top-N heapsort  Memory: 49kB
         Buffers: shared hit=51157
-        ->  Nested Loop  (cost=0.84..921.58 rows=278 width=24) (actual time=0.148..100.500 rows=12738 loops=1)
+        ->  Nested Loop  (cost=0.84..921.58 rows=278 width=24) (actual time=0.246..113.946 rows=12738 loops=1)
               Buffers: shared hit=51157
-              ->  Index Only Scan using ix_core_facility_locations_current_lat_lon on facility_locations l  (cost=0.42..220.66 rows=278 width=16) (actual time=0.104..16.611 rows=12738 loops=1)
+              ->  Index Only Scan using ix_core_facility_locations_current_lat_lon on facility_locations l  (cost=0.42..220.66 rows=278 width=16) (actual time=0.143..13.271 rows=12738 loops=1)
                     Index Cond: ((latitude IS NOT NULL) AND (latitude >= 14.4) AND (latitude <= 14.7) AND (longitude IS NOT NULL) AND (longitude >= 120.9) AND (longitude <= 121.1))
                     Heap Fetches: 0
                     Buffers: shared hit=205
-              ->  Index Scan using pk_facilities on facilities f  (cost=0.42..2.52 rows=1 width=24) (actual time=0.006..0.006 rows=1 loops=12738)
+              ->  Index Scan using pk_facilities on facilities f  (cost=0.42..2.52 rows=1 width=24) (actual time=0.007..0.007 rows=1 loops=12738)
                     Index Cond: (id = l.facility_id)
                     Filter: ((publication_status)::text = 'public'::text)
                     Buffers: shared hit=50952
 Planning:
   Buffers: shared hit=29
-Planning Time: 0.699 ms
-Execution Time: 105.724 ms
+Planning Time: 0.823 ms
+Execution Time: 119.757 ms

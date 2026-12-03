@@ -17,25 +17,25 @@ ORDER BY n DESC
 LIMIT 801
 
 
-Limit  (cost=403.21..403.22 rows=1 width=112) (actual time=5.992..6.016 rows=77 loops=1)
+Limit  (cost=403.21..403.22 rows=1 width=112) (actual time=8.258..8.285 rows=77 loops=1)
   Buffers: shared hit=776
-  ->  Sort  (cost=403.21..403.22 rows=1 width=112) (actual time=5.991..6.001 rows=77 loops=1)
+  ->  Sort  (cost=403.21..403.22 rows=1 width=112) (actual time=8.256..8.268 rows=77 loops=1)
         Sort Key: (sum(n)) DESC
         Sort Method: quicksort  Memory: 30kB
         Buffers: shared hit=776
-        ->  GroupAggregate  (cost=403.13..403.20 rows=1 width=112) (actual time=5.234..5.886 rows=77 loops=1)
+        ->  GroupAggregate  (cost=403.13..403.20 rows=1 width=112) (actual time=7.368..8.132 rows=77 loops=1)
               Group Key: (floor((((((ix)::numeric + 0.5) * 0.25) - 116.9) / 1.144))), (floor((((((iy)::numeric + 0.5) * 0.25) - 4.5) / 1.144)))
               Buffers: shared hit=773
-              ->  Sort  (cost=403.13..403.14 rows=1 width=88) (actual time=5.214..5.325 rows=767 loops=1)
+              ->  Sort  (cost=403.13..403.14 rows=1 width=88) (actual time=7.339..7.442 rows=767 loops=1)
                     Sort Key: (floor((((((ix)::numeric + 0.5) * 0.25) - 116.9) / 1.144))), (floor((((((iy)::numeric + 0.5) * 0.25) - 4.5) / 1.144)))
                     Sort Method: quicksort  Memory: 66kB
                     Buffers: shared hit=773
-                    ->  Index Scan using ux_api_map_cells_key on api_map_cells  (cost=0.42..403.12 rows=1 width=88) (actual time=0.162..4.130 rows=767 loops=1)
+                    ->  Index Scan using ux_api_map_cells_key on api_map_cells  (cost=0.42..403.12 rows=1 width=88) (actual time=0.963..6.140 rows=767 loops=1)
                           Index Cond: (resolution_deg = 0.25)
                           Filter: (((ix)::numeric >= '467'::numeric) AND ((ix)::numeric <= '506'::numeric) AND ((iy)::numeric >= '18'::numeric) AND ((iy)::numeric <= '84'::numeric))
                           Rows Removed by Filter: 1
                           Buffers: shared hit=773
 Planning:
   Buffers: shared hit=64
-Planning Time: 0.618 ms
-Execution Time: 6.092 ms
+Planning Time: 0.922 ms
+Execution Time: 8.377 ms

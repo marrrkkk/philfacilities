@@ -21,13 +21,13 @@
   },
   {
     "name": "within-geography-ordered",
-    "chars": 1532,
+    "chars": 1533,
     "assertions": [],
     "missing": []
   },
   {
     "name": "within-geography-unordered",
-    "chars": 1367,
+    "chars": 1368,
     "assertions": [],
     "missing": []
   },
@@ -47,7 +47,7 @@
   },
   {
     "name": "nearby",
-    "chars": 2224,
+    "chars": 1950,
     "assertions": [
       "ix_core_facility_locations_current_geom"
     ],

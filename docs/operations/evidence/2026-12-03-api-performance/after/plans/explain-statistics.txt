@@ -8,13 +8,13 @@ FROM stats.api_statistics
 GROUP BY kind
 
 
-HashAggregate  (cost=3.90..3.93 rows=2 width=81) (actual time=0.123..0.125 rows=2 loops=1)
+HashAggregate  (cost=3.90..3.93 rows=2 width=81) (actual time=0.124..0.127 rows=2 loops=1)
   Group Key: kind
   Batches: 1  Memory Usage: 24kB
   Buffers: shared hit=2
-  ->  Seq Scan on api_statistics  (cost=0.00..2.95 rows=95 width=25) (actual time=0.025..0.050 rows=95 loops=1)
+  ->  Seq Scan on api_statistics  (cost=0.00..2.95 rows=95 width=25) (actual time=0.030..0.054 rows=95 loops=1)
         Buffers: shared hit=2
 Planning:
   Buffers: shared hit=58
-Planning Time: 0.420 ms
-Execution Time: 0.169 ms
+Planning Time: 0.741 ms
+Execution Time: 0.178 ms

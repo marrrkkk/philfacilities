@@ -9,13 +9,13 @@ FROM stats.api_coverage_dimensions
 GROUP BY inclusion_class, ownership_type, facility_type, facility_subtype
 
 
-HashAggregate  (cost=15.63..17.43 rows=120 width=128) (actual time=0.585..0.812 rows=305 loops=1)
+HashAggregate  (cost=15.63..17.43 rows=120 width=128) (actual time=0.556..0.754 rows=305 loops=1)
   Group Key: inclusion_class, ownership_type, facility_type, facility_subtype
   Batches: 1  Memory Usage: 173kB
   Buffers: shared hit=8
-  ->  Seq Scan on api_coverage_dimensions  (cost=0.00..11.05 rows=305 width=80) (actual time=0.033..0.098 rows=305 loops=1)
+  ->  Seq Scan on api_coverage_dimensions  (cost=0.00..11.05 rows=305 width=80) (actual time=0.044..0.126 rows=305 loops=1)
         Buffers: shared hit=8
 Planning:
   Buffers: shared hit=52
-Planning Time: 0.542 ms
-Execution Time: 0.886 ms
+Planning Time: 0.847 ms
+Execution Time: 0.853 ms

@@ -731,25 +731,31 @@ def facilities_nearby(
         updated_since=updated_since,
     )
     point = cast(func.ST_SetSRID(func.ST_MakePoint(lon, lat), 4326), Geography)
-    # KNN (<->) can use the GiST index and stop after the limit; the planner
-    # otherwise picks a bitmap scan + exact ST_Distance sort. The setting is
-    # transaction-local and the read session is closed without committing.
+    # Lateral KNN: the inner ORDER BY <-> LIMIT lets the GiST KNN scan stop
+    # after the page, while the radius filter and publication gate stay inside
+    # the lateral so the limit counts only eligible rows. The scoped setting
+    # prevents the planner from choosing a bitmap scan + exact-distance sort.
     distance = FacilityLocation.geom.op("<->")(point)
-    db.execute(text("SET LOCAL enable_bitmapscan = off"))
-    facilities = list(
-        db.scalars(
-            select(Facility)
-            .join(FacilityLocation, FacilityLocation.facility_id == Facility.id)
-            .where(
-                *conditions,
-                FacilityLocation.is_current.is_(True),
-                FacilityLocation.geom.is_not(None),
-                func.ST_DWithin(FacilityLocation.geom, point, radius_m),
-            )
-            .order_by(distance)
-            .limit(selected_limit + 1)
-        ).all()
+    nearest = (
+        select(FacilityLocation.facility_id.label("facility_id"), distance.label("distance"))
+        .join(Facility, Facility.id == FacilityLocation.facility_id)
+        .where(
+            *conditions,
+            FacilityLocation.is_current.is_(True),
+            FacilityLocation.geom.is_not(None),
+            func.ST_DWithin(FacilityLocation.geom, point, radius_m),
+        )
+        .order_by(distance)
+        .limit(selected_limit + 1)
+        .lateral("nearest")
     )
+    db.execute(text("SET LOCAL enable_bitmapscan = off"))
+    query = (
+        select(Facility)
+        .join(nearest, nearest.c.facility_id == Facility.id)
+        .order_by(nearest.c.distance)
+    )
+    facilities = list(db.scalars(query).all())
     truncated = len(facilities) > selected_limit
     facilities = facilities[:selected_limit]
     return NearbyResponse(

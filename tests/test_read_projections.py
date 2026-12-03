@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from philfacilities_api.services import read_state_timestamp
 from sqlalchemy import text
 
 pytestmark = pytest.mark.integration
@@ -127,3 +128,52 @@ def refreshed_projections(db_session):
     for view in VIEWS:
         db_session.execute(text(f"REFRESH MATERIALIZED VIEW stats.{view}"))
     db_session.commit()
+
+
+def test_refresh_hook_updates_read_state(db_session) -> None:
+    from philfacilities_ingest.pipeline.coverage_refresh import refresh_all_mvs
+
+    db_session.execute(
+        text("UPDATE stats.api_read_state SET refreshed_at = now() - interval '1 day'")
+    )
+    db_session.commit()
+    before = read_state_timestamp(db_session)
+    refresh_all_mvs(db_session)
+    assert read_state_timestamp(db_session) > before
+
+
+def test_refresh_hook_failure_is_nonfatal_and_keeps_read_state(db_session, monkeypatch) -> None:
+    import philfacilities_ingest.pipeline.coverage_refresh as hook
+
+    db_session.execute(
+        text("UPDATE stats.api_read_state SET refreshed_at = now() - interval '2 days'")
+    )
+    db_session.commit()
+    before = read_state_timestamp(db_session)
+
+    def failing_refresh(_session, view_name, **_kwargs):
+        if view_name == "stats.api_statistics":
+            raise RuntimeError("simulated refresh failure")
+
+    monkeypatch.setattr(hook, "refresh_materialized_view", failing_refresh)
+    hook.refresh_all_mvs(db_session)  # must not raise: publication stays best-effort
+    assert read_state_timestamp(db_session) == before
+
+
+def test_quality_falls_back_when_read_state_is_absent(client, monkeypatch) -> None:
+    import philfacilities_api.api.quality_routes as quality
+
+    monkeypatch.setattr(quality, "read_state_timestamp", lambda _session: None)
+    response = client.get("/v1/quality/summary")
+    assert response.status_code == 200
+    assert response.json()["as_of"]
+
+
+def test_statistics_and_coverage_fall_back_when_read_state_is_absent(client, monkeypatch) -> None:
+    import philfacilities_api.api.statistics_routes as route
+
+    monkeypatch.setattr(route, "read_state_timestamp", lambda _session: None)
+    for path in ("/v1/statistics", "/v1/coverage"):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert response.json()["as_of"]

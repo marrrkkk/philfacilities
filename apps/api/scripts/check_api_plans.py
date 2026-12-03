@@ -78,12 +78,19 @@ WHERE f.publication_status = 'public' AND l.is_current
 LIMIT 201
 """,
     "nearby": """
-SELECT f.id FROM core.facility_locations l
-JOIN core.facilities f ON f.id = l.facility_id
-WHERE f.publication_status = 'public' AND l.is_current AND l.geom IS NOT NULL
-  AND ST_DWithin(l.geom, ST_SetSRID(ST_MakePoint(121.0,14.6),4326)::geography, 5000)
-ORDER BY l.geom <-> ST_SetSRID(ST_MakePoint(121.0,14.6),4326)::geography
-LIMIT 51
+SELECT f.id, nearest.distance
+FROM (VALUES (ST_SetSRID(ST_MakePoint(121.0, 14.6), 4326)::geography)) p(pt)
+CROSS JOIN LATERAL (
+    SELECT l.facility_id, l.geom <-> p.pt AS distance
+    FROM core.facility_locations l
+    JOIN core.facilities f2 ON f2.id = l.facility_id
+    WHERE f2.publication_status = 'public' AND l.is_current AND l.geom IS NOT NULL
+      AND ST_DWithin(l.geom, p.pt, 5000)
+    ORDER BY l.geom <-> p.pt
+    LIMIT 51
+) nearest
+JOIN core.facilities f ON f.id = nearest.facility_id
+ORDER BY nearest.distance
 """,
     "map-national": """
 SELECT floor(((ix + 0.5) * 0.25 - 116.9) / 1.144) AS cell_lon,
@@ -113,6 +120,8 @@ GROUP BY inclusion_class, ownership_type, facility_type, facility_subtype
 }
 
 # Phase 0 captures only. Phases 1-3 extend this mapping with required plan tokens.
+MUST_NOT: dict[str, tuple[str, ...]] = {"nearby": ("Sort",)}
+
 ASSERTIONS: dict[str, tuple[str, ...]] = {
     "filtered-list": ("ix_core_facilities_public_type_feed",),
     "within-numeric-unordered": ("ix_core_facility_locations_current_lat_lon",),
@@ -164,11 +173,16 @@ def main() -> int:
                 {"value": str(args.trigram_threshold)},
             )
             connection.commit()
+        connection.commit()
         for name, sql in QUERIES.items():
-            plan = "\n".join(
-                row[0] for row in connection.execute(text(f"EXPLAIN (ANALYZE, BUFFERS) {sql}"))
-            )
+            with connection.begin():
+                if name == "nearby":
+                    connection.execute(text("SET LOCAL enable_bitmapscan = off"))
+                plan = "\n".join(
+                    row[0] for row in connection.execute(text(f"EXPLAIN (ANALYZE, BUFFERS) {sql}"))
+                )
             missing = [token for token in ASSERTIONS.get(name, ()) if token not in plan]
+            missing += [token for token in MUST_NOT.get(name, ()) if token in plan]
             if missing:
                 failures.append(f"{name}: missing {missing}")
             if capture_dir:

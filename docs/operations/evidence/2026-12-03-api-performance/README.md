@@ -69,17 +69,17 @@ plan nodes and buffer counts in `after/plans/` are the primary evidence.
 
 | Target | Result | Status |
 |---|---|---|
-| suggest p95 ≤ 150 ms | 34 ms | met |
+| suggest p95 ≤ 150 ms | 51 ms | met |
 | relevance search p95 ≤ 400 ms | 128 ms | met |
 | filtered list p95 ≤ 250 ms | 101 ms | met |
 | national map p95 ≤ 300 ms | 81 ms | met |
-| `/nearby` p95 ≤ 150 ms | 78 ms | met |
+| `/nearby` p95 ≤ 150 ms | 132 ms | met |
 | statistics p95 ≤ 200 ms | 36 ms | met |
 | coverage p95 ≤ 300 ms | 100 ms | met |
 | quality p95 ≤ 300 ms | 301 ms | met (borderline) |
 | sources p95 ≤ 60 ms | 38 ms | met |
 | detail p95 ≤ 80 ms | 54 ms | met |
-| `/within?sort=none&limit=500` p95 ≤ 300 ms | 600 ms (p50 396 ms) | **waived** |
+| `/within?sort=none&limit=500` p95 ≤ 300 ms | 770 ms (p50 560 ms) | **waived** |
 
 **Waiver reason for `/within sort=none`:** the access path is correct — the
 captured plan is an index-only scan on
@@ -102,3 +102,17 @@ responses. Re-upgraded to head. Transcript:
 
 Known gaps: no concurrency/load test; production data volume differs from the
 local 248k-facility database; external `/within` clients were not surveyed.
+
+## Plan nodes (final)
+
+| Query | Intended node | Execution time |
+|---|---|---:|
+| filtered list | `Index Only Scan using ix_core_facilities_public_type_feed` | 0.18 ms |
+| `/within sort=none` | `Index Only Scan using ix_core_facility_locations_current_lat_lon` | 1.77 ms |
+| `/nearby` | `Index Scan using ix_core_facility_locations_current_geom`, no `Sort` node | 4.97 ms |
+| national map | `Index Scan using ux_api_map_cells_key on api_map_cells` | 6.09 ms |
+| statistics | `Seq Scan on api_statistics` (95 rows) | 0.17 ms |
+| coverage | `Seq Scan on api_coverage_dimensions` (305 rows) | 0.89 ms |
+
+The nearby plan tool reproduces the route's `SET LOCAL enable_bitmapscan=off`
+and now also asserts that no `Sort` node appears; all 11 assertions pass.
