@@ -8,7 +8,9 @@ import {
   type AtlasFacilityFilters,
   type AtlasView,
 } from "@/lib/atlas";
+import { getTaxonomy } from "@/lib/api";
 import { firstSearchParam } from "@/lib/api/query";
+import { categoryLabels } from "@/lib/taxonomy";
 
 export const metadata: Metadata = {
   title: "Map",
@@ -35,6 +37,8 @@ export default async function MapPage({ searchParams }: { searchParams: SearchPa
   const barangay =
     firstSearchParam(raw.b) || atlasIdFromPsgc(firstSearchParam(raw.barangay_code));
 
+  const taxonomy = await getTaxonomy().catch(() => null);
+
   const filters: AtlasFacilityFilters = {};
   for (const key of ATLAS_FILTER_KEYS) {
     const value = firstSearchParam(raw[key]);
@@ -49,6 +53,7 @@ export default async function MapPage({ searchParams }: { searchParams: SearchPa
       initialMunicipality={municipality}
       initialBarangay={barangay}
       initialFilters={filters}
+      categoryLabels={categoryLabels(taxonomy)}
     />
   );
 }

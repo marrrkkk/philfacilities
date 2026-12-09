@@ -35,11 +35,11 @@ export default async function StatusPage() {
   return (
     <div className="container-page py-10">
       <Breadcrumbs items={[{ label: "Status" }]} />
-      <p className="eyebrow rule-label text-[#0038a8]">Measured status</p>
+      <p className="eyebrow rule-label text-primary">Measured status</p>
       <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
         Service and data status
       </h1>
-      <p className="mt-3 max-w-3xl font-sans text-base leading-relaxed text-[#5a5a58]">
+      <p className="mt-3 max-w-3xl font-sans text-base leading-relaxed text-muted-foreground">
         Only measured service probes and ingestion records are shown. A successful API response is
         not a claim that source data is complete or current.
       </p>
@@ -54,37 +54,37 @@ export default async function StatusPage() {
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
         <Card>
           <CardContent>
-            <p className="eyebrow text-[#5a5a58]">API</p>
+            <p className="eyebrow text-muted-foreground">API</p>
             <p className="mt-2 flex items-center gap-2 font-display text-2xl font-bold">
               <span
                 aria-hidden="true"
-                className={`size-3 ${health?.status === "ok" ? "bg-[#1f6b3a]" : "bg-[#b42318]"}`}
+                className={`size-3 ${health?.status === "ok" ? "bg-success" : "bg-destructive"}`}
               />
               {health ? titleCase(health.status) : "Unavailable"}
             </p>
-            <p className="mt-1 font-sans text-xs text-[#5a5a58]">
+            <p className="mt-1 font-sans text-xs text-muted-foreground">
               {health ? `${health.service} v${health.version}` : "No health response"}
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardContent>
-            <p className="eyebrow text-[#5a5a58]">Database</p>
+            <p className="eyebrow text-muted-foreground">Database</p>
             <p className="mt-2 font-display text-2xl font-bold">
               {health ? titleCase(health.database) : "Unknown"}
             </p>
-            <p className="mt-1 font-sans text-xs text-[#5a5a58]">
+            <p className="mt-1 font-sans text-xs text-muted-foreground">
               Environment: {health?.environment ?? "Unknown"}
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardContent>
-            <p className="eyebrow text-[#5a5a58]">As of</p>
+            <p className="eyebrow text-muted-foreground">As of</p>
             <p className="mt-2 font-ui text-sm font-bold">
               {quality ? formatDateTime(quality.as_of) : "Unknown"}
             </p>
-            <p className="mt-1 font-sans text-xs text-[#5a5a58]">
+            <p className="mt-1 font-sans text-xs text-muted-foreground">
               {quality
                 ? `${formatNumber(quality.published_facility_count)} published facilities`
                 : "No quality summary"}
@@ -106,35 +106,35 @@ export default async function StatusPage() {
       <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_20rem]">
         <section className="min-w-0">
           <h2 className="font-display text-2xl font-extrabold">Latest ingestion runs</h2>
-          <p className="mt-2 font-sans text-sm text-[#5a5a58]">
+          <p className="mt-2 font-sans text-sm text-muted-foreground">
             Status describes the last measured pipeline run. A published run can still contain
             warnings, and a failed run does not publish partial records.
           </p>
-          <div className="mt-4 table-scroll min-w-0 border border-[#d1d8e6]" role="region" aria-label="Latest ingestion runs" tabIndex={0}>
+          <div className="mt-4 table-scroll min-w-0 border border-border" role="region" aria-label="Latest ingestion runs" tabIndex={0}>
             <table className="w-full min-w-[44rem] border-collapse text-left font-sans text-sm">
-              <thead className="bg-[#f4f7fc] font-ui text-xs uppercase tracking-wide text-[#5a5a58]">
+              <thead className="bg-secondary font-ui text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
-                  <th className="border-b border-[#d1d8e6] p-3">Dataset</th>
-                  <th className="border-b border-[#d1d8e6] p-3">Status</th>
-                  <th className="border-b border-[#d1d8e6] p-3">Finished</th>
-                  <th className="border-b border-[#d1d8e6] p-3">Report</th>
+                  <th className="border-b border-border p-3">Dataset</th>
+                  <th className="border-b border-border p-3">Status</th>
+                  <th className="border-b border-border p-3">Finished</th>
+                  <th className="border-b border-border p-3">Report</th>
                 </tr>
               </thead>
               <tbody>
                 {(quality?.last_successful_runs ?? []).map((run) => (
                   <tr key={run.dataset}>
-                    <td className="border-b border-[#d1d8e6] p-3 font-ui text-sm font-bold">
+                    <td className="border-b border-border p-3 font-ui text-sm font-bold">
                       {run.dataset}
                     </td>
-                    <td className="border-b border-[#d1d8e6] p-3">
+                    <td className="border-b border-border p-3">
                       <Badge tone={ingestionRunTone(run.status)}>
                         {titleCase(run.status)}
                       </Badge>
                     </td>
-                    <td className="border-b border-[#d1d8e6] p-3 text-xs">
+                    <td className="border-b border-border p-3 text-xs">
                       {formatDateTime(run.finished_at)}
                     </td>
-                    <td className="border-b border-[#d1d8e6] p-3 font-mono text-[10px]">
+                    <td className="border-b border-border p-3 font-mono text-[10px]">
                       <span className="block max-w-[18rem] truncate" title={run.report_path ?? undefined}>
                         {run.report_path}
                       </span>
@@ -144,37 +144,37 @@ export default async function StatusPage() {
               </tbody>
             </table>
             {!quality?.last_successful_runs?.length ? (
-              <p className="p-4 font-sans text-sm text-[#5a5a58]">No ingestion runs are recorded.</p>
+              <p className="p-4 font-sans text-sm text-muted-foreground">No ingestion runs are recorded.</p>
             ) : null}
           </div>
         </section>
 
         <section className="mt-10 min-w-0">
           <h2 className="font-display text-2xl font-extrabold">Source acquisition monitoring</h2>
-          <p className="mt-2 font-sans text-sm text-[#5a5a58]">
+          <p className="mt-2 font-sans text-sm text-muted-foreground">
             The latest append-only check per source. A blocked or failed check is preserved as
             evidence and does not remove the last published release.
           </p>
-          <div className="mt-4 table-scroll min-w-0 border border-[#d1d8e6]" role="region" aria-label="Source acquisition monitoring" tabIndex={0}>
+          <div className="mt-4 table-scroll min-w-0 border border-border" role="region" aria-label="Source acquisition monitoring" tabIndex={0}>
             <table className="w-full min-w-[46rem] border-collapse text-left font-sans text-sm">
-              <thead className="bg-[#f4f7fc] font-ui text-xs uppercase tracking-wide text-[#5a5a58]">
+              <thead className="bg-secondary font-ui text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
-                  <th className="border-b border-[#d1d8e6] p-3">Source</th>
-                  <th className="border-b border-[#d1d8e6] p-3">Last check</th>
-                  <th className="border-b border-[#d1d8e6] p-3">HTTP</th>
-                  <th className="border-b border-[#d1d8e6] p-3">Last success</th>
-                  <th className="border-b border-[#d1d8e6] p-3">Latest release</th>
-                  <th className="border-b border-[#d1d8e6] p-3">Latest run</th>
+                  <th className="border-b border-border p-3">Source</th>
+                  <th className="border-b border-border p-3">Last check</th>
+                  <th className="border-b border-border p-3">HTTP</th>
+                  <th className="border-b border-border p-3">Last success</th>
+                  <th className="border-b border-border p-3">Latest release</th>
+                  <th className="border-b border-border p-3">Latest run</th>
                 </tr>
               </thead>
               <tbody>
                 {monitoring.map((item) => (
                   <tr key={item.dataset_id}>
-                    <td className="border-b border-[#d1d8e6] p-3">
+                    <td className="border-b border-border p-3">
                       <span className="font-ui text-sm font-bold">{item.dataset_name}</span>
-                      <span className="mt-1 block text-xs text-[#5a5a58]">{item.agency}</span>
+                      <span className="mt-1 block text-xs text-muted-foreground">{item.agency}</span>
                     </td>
-                    <td className="border-b border-[#d1d8e6] p-3 text-xs">
+                    <td className="border-b border-border p-3 text-xs">
                       {formatDateTime(item.last_checked_at)}
                       <span className="mt-1 block">
                         <Badge
@@ -190,21 +190,21 @@ export default async function StatusPage() {
                         </Badge>
                       </span>
                     </td>
-                    <td className="border-b border-[#d1d8e6] p-3 text-xs">
+                    <td className="border-b border-border p-3 text-xs">
                       {item.http_status ?? "—"}
                     </td>
-                    <td className="border-b border-[#d1d8e6] p-3 text-xs">
+                    <td className="border-b border-border p-3 text-xs">
                       {formatDateTime(item.last_successful_at)}
                     </td>
-                    <td className="border-b border-[#d1d8e6] p-3 text-xs">
+                    <td className="border-b border-border p-3 text-xs">
                       {item.latest_release_label ?? "None"}
                       {item.latest_release_rows != null ? (
-                        <span className="mt-1 block text-[#5a5a58]">
+                        <span className="mt-1 block text-muted-foreground">
                           {formatNumber(item.latest_release_rows)} rows
                         </span>
                       ) : null}
                     </td>
-                    <td className="border-b border-[#d1d8e6] p-3 text-xs">
+                    <td className="border-b border-border p-3 text-xs">
                       {item.latest_run_status ? (
                         <>
                           <Badge
@@ -213,11 +213,11 @@ export default async function StatusPage() {
                             {titleCase(item.latest_run_status)}
                           </Badge>
                           {item.latest_run_at ? (
-                            <span className="mt-1 block text-[#5a5a58]">
+                            <span className="mt-1 block text-muted-foreground">
                               {formatDateTime(item.latest_run_at)}
                             </span>
                           ) : null}
-                          <span className="mt-1 block text-[#5a5a58]">
+                          <span className="mt-1 block text-muted-foreground">
                             {item.latest_run_acceptance_rate != null
                               ? `${(item.latest_run_acceptance_rate * 100).toFixed(1)}% accepted`
                               : "Acceptance unknown"}
@@ -239,7 +239,7 @@ export default async function StatusPage() {
               </tbody>
             </table>
             {monitoring.length === 0 ? (
-              <p className="p-4 font-sans text-sm text-[#5a5a58]">No source checks are recorded.</p>
+              <p className="p-4 font-sans text-sm text-muted-foreground">No source checks are recorded.</p>
             ) : null}
           </div>
         </section>
@@ -252,7 +252,7 @@ export default async function StatusPage() {
               <p className="font-display text-2xl font-bold">
                 {formatNumber(quality?.match_candidates_by_status?.pending ?? 0)} pending
               </p>
-              <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-[#5a5a58]">
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 {(["pending", "accepted", "rejected", "merged"] as const).map((status) => (
                   <div key={status} className="flex justify-between gap-2">
                     <dt>{titleCase(status)}</dt>
@@ -262,14 +262,14 @@ export default async function StatusPage() {
                   </div>
                 ))}
               </dl>
-              <p className="text-xs leading-relaxed text-[#5a5a58]">
+              <p className="text-xs leading-relaxed text-muted-foreground">
                 Cross-source identity candidates are never merged automatically. Review actions
                 are operator-only, and rejected pairs are retained so they are not re-queued for
                 the same algorithm version.
               </p>
               <a
                 href={`${apiBaseUrl()}/v1/quality/match-candidates?status=pending`}
-                className="block font-ui font-bold text-[#0038a8] underline"
+                className="block font-ui font-bold text-primary underline"
               >
                 Pending candidates JSON
               </a>
@@ -280,7 +280,7 @@ export default async function StatusPage() {
               <CardTitle>Data caveats</CardTitle>
             </CardHeader>
             <CardContent>
-              <ul className="list-disc space-y-2 pl-4 font-sans text-sm leading-relaxed text-[#5a5a58]">
+              <ul className="list-disc space-y-2 pl-4 font-sans text-sm leading-relaxed text-muted-foreground">
                 {(quality?.caveats ?? [
                   "No quality caveats are available because the summary could not be measured.",
                 ]).map((caveat) => (
@@ -296,17 +296,17 @@ export default async function StatusPage() {
             <CardContent className="space-y-2 font-sans text-sm">
               <a
                 href={`${apiBaseUrl()}/healthz`}
-                className="block font-ui font-bold text-[#0038a8] underline"
+                className="block font-ui font-bold text-primary underline"
               >
                 API health JSON
               </a>
               <a
                 href={`${apiBaseUrl()}/v1/quality/summary`}
-                className="block font-ui font-bold text-[#0038a8] underline"
+                className="block font-ui font-bold text-primary underline"
               >
                 Quality summary JSON
               </a>
-              <p className="text-xs text-[#5a5a58]">
+              <p className="text-xs text-muted-foreground">
                 These probes are read-only and may be rate-limited.
               </p>
             </CardContent>

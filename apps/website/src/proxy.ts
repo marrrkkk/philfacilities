@@ -91,19 +91,21 @@ function buildPolicy(nonce: string, request: NextRequest): string {
   return directives.join("; ");
 }
 
-function addSatelliteHints(response: NextResponse, request: NextRequest) {
+function addMapHints(response: NextResponse, request: NextRequest) {
   if (!request.nextUrl.pathname.endsWith("/map")) return;
+  // Start the connection and the country underlay with the response headers,
+  // before the browser parses the atlas bundle and mounts the canvas. The
+  // zoom-4 tile covers the whole archipelago, so it is the first thing the
+  // satellite canvas draws even when the user switches modes client-side.
+  response.headers.append("Link", `<${SATELLITE_ORIGIN}>; rel=preconnect`);
+  response.headers.append("Link", `<${SATELLITE_ORIGIN}>; rel=dns-prefetch`);
+  response.headers.append(
+    "Link",
+    `<${satellitePreviewTileUrl(4)}>; rel=preload; as=image`,
+  );
   if (request.nextUrl.searchParams.get("view") !== "satellite") return;
-  // Start the connection and the first country tile with the response headers,
-  // before the browser parses the atlas bundle and mounts the canvas.
-  response.headers.append(
-    "Link",
-    `<${SATELLITE_ORIGIN}>; rel=preconnect`,
-  );
-  response.headers.append(
-    "Link",
-    `<${SATELLITE_ORIGIN}>; rel=dns-prefetch`,
-  );
+  // A satellite deep link also preloads the first sharp level that the initial
+  // fit requests, so the blur has a head start on a single connection.
   response.headers.append(
     "Link",
     `<${satellitePreviewTileUrl(6)}>; rel=preload; as=image; media="(min-width: 768px)"`,
@@ -124,7 +126,7 @@ export function proxy(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", policy);
-  addSatelliteHints(response, request);
+  addMapHints(response, request);
   return response;
 }
 

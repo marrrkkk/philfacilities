@@ -190,13 +190,13 @@ function CorrectionFormFields({ facilityId, currentValues }: Required<Correction
       ref={formRef}
       noValidate
       onSubmit={handleSubmit}
-      className="mt-5 border-t border-[#d1d8e6] pt-5"
+      className="mt-5 border-t border-border pt-5"
       aria-labelledby="correction-form-title"
     >
       <h3 id="correction-form-title" className="font-display text-xl font-bold">
         Suggest a correction
       </h3>
-      <p className="mt-2 font-sans text-sm leading-relaxed text-[#5a5a58]">
+      <p className="mt-2 font-sans text-sm leading-relaxed text-muted-foreground">
         Anonymous intake for a published field value. Nothing you enter here edits the registry.
       </p>
 
@@ -233,19 +233,19 @@ function CorrectionFormFields({ facilityId, currentValues }: Required<Correction
               </option>
             ))}
           </Select>
-          <p id="correction-attribute-help" className="mt-1 font-sans text-xs text-[#5a5a58]">
+          <p id="correction-attribute-help" className="mt-1 font-sans text-xs text-muted-foreground">
             These are field names on this record, not a list of valid values.
           </p>
           {fieldErrors.attribute_name ? (
-            <p className="mt-1 font-sans text-sm font-bold text-[#b42318]">
+            <p className="mt-1 font-sans text-sm font-bold text-destructive">
               {fieldErrors.attribute_name}
             </p>
           ) : null}
         </div>
 
         {selected ? (
-          <div className="border border-[#d1d8e6] bg-[#f4f7fc] p-3">
-            <p className="font-ui text-[12px] font-bold uppercase tracking-[0.08em] text-[#5a5a58]">
+          <div className="border border-border bg-secondary p-3">
+            <p className="font-ui text-[12px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
               Currently published value
             </p>
             <p className="mt-1 break-words font-sans text-sm">
@@ -271,12 +271,12 @@ function CorrectionFormFields({ facilityId, currentValues }: Required<Correction
           />
           <p
             id="correction-proposed-value-help"
-            className="mt-1 font-sans text-xs text-[#5a5a58]"
+            className="mt-1 font-sans text-xs text-muted-foreground"
           >
             Maximum {CORRECTION_PROPOSED_MAX} characters. Use the official value, not a guess.
           </p>
           {fieldErrors.proposed_value ? (
-            <p className="mt-1 font-sans text-sm font-bold text-[#b42318]">
+            <p className="mt-1 font-sans text-sm font-bold text-destructive">
               {fieldErrors.proposed_value}
             </p>
           ) : null}
@@ -296,14 +296,14 @@ function CorrectionFormFields({ facilityId, currentValues }: Required<Correction
             }}
             aria-describedby="correction-reason-help"
             aria-invalid={Boolean(fieldErrors.reason)}
-            className="mt-0 block min-h-24 w-full border border-[#d1d8e6] bg-white px-3 py-2 font-sans text-base text-[#0a0a0a] placeholder:text-[#6e6e6b]"
+            className="mt-0 block min-h-24 w-full border border-border bg-white px-3 py-2 font-sans text-base text-foreground placeholder:text-slate-dim"
           />
-          <p id="correction-reason-help" className="mt-1 font-sans text-xs text-[#5a5a58]">
+          <p id="correction-reason-help" className="mt-1 font-sans text-xs text-muted-foreground">
             Maximum {CORRECTION_REASON_MAX} characters. Name the source release or official
             document you rely on, without pasting restricted text.
           </p>
           {fieldErrors.reason ? (
-            <p className="mt-1 font-sans text-sm font-bold text-[#b42318]">{fieldErrors.reason}</p>
+            <p className="mt-1 font-sans text-sm font-bold text-destructive">{fieldErrors.reason}</p>
           ) : null}
         </div>
 
@@ -326,12 +326,12 @@ function CorrectionFormFields({ facilityId, currentValues }: Required<Correction
           />
           <p
             id="correction-evidence-url-help"
-            className="mt-1 font-sans text-xs text-[#5a5a58]"
+            className="mt-1 font-sans text-xs text-muted-foreground"
           >
             A public https:// official document. Leave blank if you have none.
           </p>
           {fieldErrors.evidence_url ? (
-            <p className="mt-1 font-sans text-sm font-bold text-[#b42318]">
+            <p className="mt-1 font-sans text-sm font-bold text-destructive">
               {fieldErrors.evidence_url}
             </p>
           ) : null}
@@ -339,7 +339,7 @@ function CorrectionFormFields({ facilityId, currentValues }: Required<Correction
 
         {TURNSTILE_SITEKEY ? (
           <div>
-            <p className="mb-1 font-ui text-[12px] font-bold uppercase tracking-[0.08em] text-[#0a0a0a]">
+            <p className="mb-1 font-ui text-[12px] font-bold uppercase tracking-[0.08em] text-foreground">
               Verification
             </p>
             {/* Turnstile replaces this host with an iframe from challenges.cloudflare.com. */}
@@ -351,7 +351,7 @@ function CorrectionFormFields({ facilityId, currentValues }: Required<Correction
       {/* One polite live region covers pending, success, and every flat error code. */}
       <div aria-live="polite" aria-atomic="true" className="mt-4 min-h-6 font-sans text-sm">
         {status.kind === "pending" ? (
-          <p className="text-[#5a5a58]">{status.message}</p>
+          <p className="text-muted-foreground">{status.message}</p>
         ) : status.kind === "success" ? (
           <Alert tone="success">
             <AlertDescription>{status.message}</AlertDescription>

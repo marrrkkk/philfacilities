@@ -10,11 +10,11 @@ Next.js App Router client for the public facility directory, atlas, facility pro
 
 ## Layout
 
-- `src/app/` — routes only
-- `src/components/<feature>/` — feature components (`ui/` holds generic primitives)
-- `src/lib/api/` — base URL, endpoint builders, query helpers; no component builds a URL by hand
-- `src/lib/format/` — display formatting
-- `e2e/` — Playwright specs
+- `src/app/`: routes only
+- `src/components/<feature>/`: feature components (`ui/` holds generic primitives)
+- `src/lib/api/`: base URL, endpoint builders, query helpers; no component builds a URL by hand
+- `src/lib/format/`: display formatting
+- `e2e/`: Playwright specs
 
 ## Rules
 

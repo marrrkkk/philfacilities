@@ -23,7 +23,7 @@ export function SearchForm({
       action="/directory"
       method="get"
       role="search"
-      className="border border-[#d1d8e6] bg-white p-3 shadow-[6px_6px_0_0_#fcd116]"
+      className="border border-border bg-white p-3 shadow-sun"
     >
       <input type="hidden" name="sort" value="relevance" />
       {compact && defaultType ? <input type="hidden" name="type" value={defaultType} /> : null}
@@ -69,9 +69,9 @@ export function SearchForm({
         </Button>
       </div>
       {!compact ? (
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-ui text-xs text-[#5a5a58]">
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-ui text-xs text-muted-foreground">
           <span>Try a facility name, barangay, agency identifier, or a phrase like “hospital in Manila”.</span>
-          <Link href="/directory" className="inline-flex items-center gap-1 text-[#0038a8]">
+          <Link href="/directory" className="inline-flex items-center gap-1 text-primary">
             Browse all records <ArrowRight aria-hidden="true" className="size-3" />
           </Link>
         </p>

@@ -106,6 +106,50 @@ export const pipelineStages: PipelineStage[] = [
   },
 ];
 
+export type CardCopy = { title: string; body: string };
+
+export const layerFlow = [
+  "Official release",
+  "Raw store",
+  "Staging",
+  "Canonical",
+  "Publication gate",
+  "Read API",
+  "Web & MCP",
+];
+
+export const connectorCards: CardCopy[] = [
+  { title: "Single file connector", body: "A bounded public download with conditional headers, retries and a size ceiling. Most agency files, PDFs and CSVs use this shape." },
+  { title: "PDF index connector", body: "A provider-category index, such as PhilHealth accreditation files, where each category is its own release and parser." },
+  { title: "Paging connector", body: "Server-rendered result sets, such as EBEIS region groups, where every region is a separate release with its own row count." },
+  { title: "Spatial and bulk connector", body: "OSM Parquet/PBF layers and Geofabrik extracts for named public-service points and reference boundaries." },
+  { title: "Geography and population", body: "BetterGov PSGC releases and PSA population observations ingested separately from facility records." },
+  { title: "Unavailable connector", body: "No automated public route exists; the source is registered as skipped with a reason and alternate route." },
+];
+
+export const preservationCards: CardCopy[] = [
+  { title: "Checksum and manifest", body: "A SHA-256 is recorded with URL, retrieval time, HTTP metadata, source/reference dates, parser version and release label. Reads verify the manifest." },
+  { title: "Atomic writes", body: "Files are written to a temporary path, fsynced, then renamed. A killed run cannot leave a half-written artifact." },
+  { title: "Original payloads", body: "Source column names and values survive in source.records.raw_payload, including rows that were rejected or excluded." },
+  { title: "Replayable releases", body: "A release is keyed by (dataset, sha256). Replay verifies the stored bytes and passes them through current parsers without re-downloading." },
+];
+
+export const geographyCards: CardCopy[] = [
+  { title: "Versioned PSGC", body: "Administrative units belong to a release with its own checksum and reference date. Crosswalks carry codes from one release to the next; a code from last year is not assumed to still apply." },
+  { title: "OSM reference boundaries", body: "A saved Geofabrik PBF gives us administrative polygons and their raw ref values. We resolve a PSGC code where we can and leave it blank where we cannot." },
+  { title: "Point-in-polygon fill", body: "If a source gives us a point but no PSGC code, a reference polygon can supply one. A code in the official file always wins." },
+  { title: "Population is separate", body: "PSA population figures live in a statistics table with their own indicator, unit, period and URL. They are not a field on a facility." },
+];
+
+export const deliveryCards: CardCopy[] = [
+  { title: "Public read API", body: "OpenAPI is the contract. Pagination, error shapes, source evidence, quality warnings, map bounds and ETags are defined once and checked for drift." },
+  { title: "Directory and map", body: "The site reads the API. Anything on the map also appears as text, and a rough point is labelled as rough." },
+  { title: "Downloads", body: "CSV and Parquet contain cleared records only, with provenance fields next to the data." },
+  { title: "MCP adapter", body: "AI clients get a small set of read-only tools over the same API. Blanks stay blank and errors are cleaned up before they are returned." },
+  { title: "Hosted public projection", body: "The hosted database is a copy of public rows. Assertions, raw payloads, internal evidence and history stay in the main database." },
+  { title: "Statistics and monitoring", body: "Counts and freshness come from the published rows, with caveats attached so a number is not mistaken for a complete census." },
+];
+
 export type KeyValue = { term: string; value: string };
 
 export const evidenceLabels: KeyValue[] = [

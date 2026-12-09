@@ -54,11 +54,11 @@ export default function AboutPage() {
   return (
     <div className="container-page py-10">
       <Breadcrumbs items={[{ label: "About" }]} />
-      <p className="eyebrow rule-label text-[#0038a8]">About the project</p>
+      <p className="eyebrow rule-label text-primary">About the project</p>
       <h1 className="mt-4 max-w-4xl font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
         Public data infrastructure should show its work.
       </h1>
-      <p className="mt-4 max-w-3xl font-sans text-lg leading-relaxed text-[#3f434a]">
+      <p className="mt-4 max-w-3xl font-sans text-lg leading-relaxed text-slate-alt">
         PhilFacilities is an independent registry of Philippine schools and health facilities built
         around source evidence, versioned geography, and measured data quality. The product is a
         directory and map; the durable output is the dataset, provenance model, and public API.
@@ -90,7 +90,7 @@ export default function AboutPage() {
                 <Card key={title}>
                   <CardContent>
                     <p className="font-display text-xl font-bold">{title}</p>
-                    <p className="mt-2 font-sans text-sm leading-relaxed text-[#5a5a58]">{body}</p>
+                    <p className="mt-2 font-sans text-sm leading-relaxed text-muted-foreground">{body}</p>
                   </CardContent>
                 </Card>
               ))}
@@ -101,11 +101,11 @@ export default function AboutPage() {
             <h2 className="font-display text-2xl font-extrabold">Non-negotiable principles</h2>
             <ol className="mt-4 grid gap-4 sm:grid-cols-2">
               {principles.map((principle, index) => (
-                <li key={principle.title} className="border-l-2 border-[#fcd116] pl-4">
+                <li key={principle.title} className="border-l-2 border-accent pl-4">
                   <p className="font-ui text-sm font-bold">
                     {String(index + 1).padStart(2, "0")}. {principle.title}
                   </p>
-                  <p className="mt-1 font-sans text-sm leading-relaxed text-[#5a5a58]">
+                  <p className="mt-1 font-sans text-sm leading-relaxed text-muted-foreground">
                     {principle.body}
                   </p>
                 </li>
@@ -115,15 +115,15 @@ export default function AboutPage() {
 
           <section id="corrections">
             <h2 className="font-display text-2xl font-extrabold">Report a correction</h2>
-            <p className="mt-3 max-w-3xl font-sans text-sm leading-relaxed text-[#5a5a58]">
+            <p className="mt-3 max-w-3xl font-sans text-sm leading-relaxed text-muted-foreground">
               A correction should identify the canonical facility, the field at issue, the source
               release you are relying on, and (where possible) a public official document that
               supports the change. Do not send personal information about facility staff or
               learners.
             </p>
             {intakeEnabled ? (
-              <div className="mt-4 border border-[#d1d8e6] bg-white p-5 font-sans text-sm text-[#5a5a58]">
-                <p className="font-ui font-bold text-[#0a0a0a]">
+              <div className="mt-4 border border-border bg-white p-5 font-sans text-sm text-muted-foreground">
+                <p className="font-ui font-bold text-foreground">
                   Anonymous correction intake is enabled.
                 </p>
                 <p className="mt-2">
@@ -140,8 +140,8 @@ export default function AboutPage() {
                 </p>
               </div>
             ) : (
-              <div className="mt-4 border border-dashed border-[#b8c2d4] bg-[#f4f7fc] p-5 font-sans text-sm text-[#5a5a58]">
-                <p className="font-ui font-bold text-[#0a0a0a]">
+              <div className="mt-4 border border-dashed border-line-strong bg-secondary p-5 font-sans text-sm text-muted-foreground">
+                <p className="font-ui font-bold text-foreground">
                   Correction intake is not yet public.
                 </p>
                 <p className="mt-2">
@@ -155,26 +155,26 @@ export default function AboutPage() {
 
           <section id="licensing">
             <h2 className="font-display text-2xl font-extrabold">Licensing and reuse</h2>
-            <div className="mt-4 space-y-4 font-sans text-sm leading-relaxed text-[#5a5a58]">
+            <div className="mt-4 space-y-4 font-sans text-sm leading-relaxed text-muted-foreground">
               <p className="flex gap-3">
-                <Scale aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#0038a8]" />
+                <Scale aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
                 <span>
-                  <strong className="font-ui text-[#0a0a0a]">Code:</strong> Apache-2.0. You may
+                  <strong className="font-ui text-foreground">Code:</strong> Apache-2.0. You may
                   reuse, modify, and distribute the implementation under that license.
                 </span>
               </p>
               <p className="flex gap-3">
-                <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#0038a8]" />
+                <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
                 <span>
-                  <strong className="font-ui text-[#0a0a0a]">Data:</strong> rights vary by source
+                  <strong className="font-ui text-foreground">Data:</strong> rights vary by source
                   and release. A public API or download endpoint is not a blanket open-data
                   license. Check the dataset’s redistribution status and terms review before reuse.
                 </span>
               </p>
               <p className="flex gap-3">
-                <GitPullRequest aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#0038a8]" />
+                <GitPullRequest aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
                 <span>
-                  <strong className="font-ui text-[#0a0a0a]">Contributions:</strong> source adapters
+                  <strong className="font-ui text-foreground">Contributions:</strong> source adapters
                   must preserve raw payloads, record parser/schema versions, validate before
                   publishing, and include fixture-based tests.
                 </span>
@@ -190,7 +190,7 @@ export default function AboutPage() {
 
           <section>
             <h2 className="font-display text-2xl font-extrabold">What is deliberately not claimed</h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 font-sans text-sm leading-relaxed text-[#5a5a58]">
+            <ul className="mt-3 list-disc space-y-2 pl-5 font-sans text-sm leading-relaxed text-muted-foreground">
               <li>Completeness of the national facility universe.</li>
               <li>Real-time operational availability of any school or health facility.</li>
               <li>Building-level precision for centroid or geocoded coordinates.</li>
@@ -205,7 +205,7 @@ export default function AboutPage() {
             <CardHeader>
               <CardTitle>Architecture</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 font-sans text-sm text-[#5a5a58]">
+            <CardContent className="space-y-2 font-sans text-sm text-muted-foreground">
               <p>Next.js App Router + Tailwind + MapLibre for the web client.</p>
               <p>FastAPI + Pydantic + SQLAlchemy for the public read API.</p>
               <p>PostgreSQL + PostGIS for canonical records and spatial queries.</p>
@@ -216,11 +216,11 @@ export default function AboutPage() {
             <CardHeader>
               <CardTitle>Project status</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 font-sans text-sm text-[#5a5a58]">
+            <CardContent className="space-y-2 font-sans text-sm text-muted-foreground">
               <p>Planning baseline implemented as a working MVP in this environment.</p>
               <p>Real-source publication is blocked pending terms review and acquisition.</p>
               <p>
-                <Link href="/status" className="font-ui font-bold text-[#0038a8] underline">
+                <Link href="/status" className="font-ui font-bold text-primary underline">
                   View measured service status
                 </Link>
               </p>

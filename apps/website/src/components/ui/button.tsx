@@ -8,14 +8,14 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "border-[#fcd116] bg-[#fcd116] text-[#0a0a0a] hover:bg-[#ffe066]",
-        blue: "border-[#0038a8] bg-[#0038a8] text-white hover:bg-[#002b82]",
-        outline: "border-[#d1d8e6] bg-white text-[#0a0a0a] hover:border-[#0038a8] hover:text-[#0038a8]",
+        primary: "border-accent bg-accent text-foreground hover:bg-gold-soft",
+        blue: "border-primary bg-primary text-white hover:bg-primary-hover",
+        outline: "border-border bg-white text-foreground hover:border-primary hover:text-primary",
         ghost: "border-transparent bg-transparent text-current hover:bg-black/5",
-        light: "border-white bg-white text-[#00226e] hover:bg-[#f4f7fc]",
+        light: "border-white bg-white text-blue-dark hover:bg-secondary",
         headerGhost: "border-white/40 bg-transparent text-white hover:border-white hover:bg-white/10",
-        destructive: "border-[#b42318] bg-[#b42318] text-white hover:bg-[#8f1c13]",
-        link: "h-auto border-transparent bg-transparent p-0 font-sans text-[#0038a8] underline underline-offset-4 hover:text-[#002b82]",
+        destructive: "border-destructive bg-destructive text-white hover:bg-danger-ink",
+        link: "h-auto border-transparent bg-transparent p-0 font-sans text-primary underline underline-offset-4 hover:text-primary-hover",
       },
       size: {
         default: "h-10 px-4",

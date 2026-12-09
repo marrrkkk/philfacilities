@@ -16,7 +16,7 @@ function Highlighted({ text, terms }: { text: string; terms: string[] }) {
     <>
       {text.split(pattern).map((part, index) =>
         escaped.some((term) => new RegExp(`^${term}$`, "i").test(part)) ? (
-          <mark key={index} className="bg-[#fcd116] px-0.5">
+          <mark key={index} className="bg-accent px-0.5">
             {part}
           </mark>
         ) : (
@@ -62,7 +62,7 @@ export function FacilityCard({
     .filter((entry, index, all) => all.findIndex((item) => item.label === entry.label) === index);
 
   return (
-    <article className="group border-b border-[#d1d8e6] bg-white">
+    <article className="group border-b border-border bg-white">
       <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="mb-2 flex flex-wrap gap-1.5">
@@ -79,7 +79,7 @@ export function FacilityCard({
             {facility.is_synthetic ? <Badge tone="sun">Synthetic demo</Badge> : null}
           </div>
           {(facility.functions ?? []).length > 0 ? (
-            <p className="mb-2 font-ui text-xs font-semibold uppercase tracking-wide text-[#5a5a58]">
+            <p className="mb-2 font-ui text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {(facility.functions ?? []).map((value) => titleCase(value)).join(" · ")}
             </p>
           ) : null}
@@ -92,19 +92,19 @@ export function FacilityCard({
             </Link>
           </h3>
           {facility.parent ? (
-            <p className="mt-1 font-sans text-sm text-[#5a5a58]">
+            <p className="mt-1 font-sans text-sm text-muted-foreground">
               Part of{" "}
               <Link
                 href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
-                className="font-medium text-[#0038a8] underline-offset-4 hover:underline"
+                className="font-medium text-primary underline-offset-4 hover:underline"
               >
                 {facility.parent.display_name}
               </Link>
             </p>
           ) : null}
-          <div className="mt-3 grid gap-2 font-sans text-sm text-[#5a5a58]">
+          <div className="mt-3 grid gap-2 font-sans text-sm text-muted-foreground">
             <p className="flex items-start gap-2">
-              <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#0038a8]" />
+              <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
               <span>
                 {place ? `${place} · ` : "Geography not linked · "}
                 {latitude != null && longitude != null
@@ -133,7 +133,7 @@ export function FacilityCard({
         </div>
         <Link
           href={`/facilities/${facility.slug ?? facility.id}`}
-          className="inline-flex shrink-0 items-center gap-1 font-ui text-sm font-bold text-[#0038a8] no-underline hover:underline"
+          className="inline-flex shrink-0 items-center gap-1 font-ui text-sm font-bold text-primary no-underline hover:underline"
           aria-label={`View profile for ${facility.display_name}`}
         >
           View profile

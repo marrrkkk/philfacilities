@@ -87,10 +87,16 @@ export function satelliteTileUrl(zoom: number, x: number, y: number): string {
 const PREVIEW_CENTER = { longitude: 121.55, latitude: 12.85 };
 
 /**
- * A country-level tile for the first paint. The server can preload it with a
- * `Link` header before the browser has parsed the atlas bundle.
+ * The tile containing the country centre at `zoom`. Zoom 4 is the whole
+ * Philippine archipelago in a single tile, which the canvas uses as an
+ * always-available low-resolution underlay while sharper tiles load.
  */
-export function satellitePreviewTileUrl(zoom: number): string {
+export function satellitePreviewTile(zoom: number): {
+  z: number;
+  x: number;
+  y: number;
+  url: string;
+} {
   const scale = 2 ** zoom;
   const x = Math.floor(((PREVIEW_CENTER.longitude + 180) / 360) * scale);
   const radians = (PREVIEW_CENTER.latitude * Math.PI) / 180;
@@ -98,5 +104,13 @@ export function satellitePreviewTileUrl(zoom: number): string {
     ((1 - Math.log(Math.tan(radians) + 1 / Math.cos(radians)) / Math.PI) / 2) *
       scale,
   );
-  return satelliteTileUrl(zoom, x, y);
+  return { z: zoom, x, y, url: satelliteTileUrl(zoom, x, y) };
+}
+
+/**
+ * A country-level tile for the first paint. The server preloads it with a
+ * `Link` header before the browser has parsed the atlas bundle.
+ */
+export function satellitePreviewTileUrl(zoom: number): string {
+  return satellitePreviewTile(zoom).url;
 }

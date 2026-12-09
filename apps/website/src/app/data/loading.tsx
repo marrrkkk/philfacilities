@@ -16,7 +16,7 @@ export default function Loading() {
           <Skeleton key={index} className="h-28 w-full" />
         ))}
       </div>
-      <p className="mt-6 font-ui text-sm font-semibold text-[#0038a8]">Loading datasets…</p>
+      <p className="mt-6 font-ui text-sm font-semibold text-primary">Loading datasets…</p>
       <div className="mt-4 space-y-3">
         {[0, 1, 2, 3].map((index) => (
           <Skeleton key={index} className="h-20 w-full" />

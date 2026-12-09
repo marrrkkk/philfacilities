@@ -7,21 +7,21 @@ import { cn } from "@/lib/utils";
 export function Breadcrumbs({ items }: { items: { href?: string; label: string }[] }) {
   return (
     <nav aria-label="Breadcrumb" className="mb-6">
-      <ol className="flex flex-wrap items-center gap-1 font-ui text-xs text-[#5a5a58]">
+      <ol className="flex flex-wrap items-center gap-1 font-ui text-xs text-muted-foreground">
         <li>
-          <Link href="/" className="text-[#5a5a58] hover:text-[#0038a8]">
+          <Link href="/" className="text-muted-foreground hover:text-primary">
             Home
           </Link>
         </li>
         {items.map((item) => (
           <li key={`${item.href ?? "current"}-${item.label}`} className="flex items-center gap-1">
-            <ChevronRight aria-hidden="true" className="size-3 text-[#8a919e]" />
+            <ChevronRight aria-hidden="true" className="size-3 text-surface-mid" />
             {item.href ? (
-              <Link href={item.href} className="text-[#5a5a58] hover:text-[#0038a8]">
+              <Link href={item.href} className="text-muted-foreground hover:text-primary">
                 {item.label}
               </Link>
             ) : (
-              <span aria-current="page" className="text-[#0a0a0a]">
+              <span aria-current="page" className="text-foreground">
                 {item.label}
               </span>
             )}
@@ -64,9 +64,9 @@ export function EmptyState({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="border border-dashed border-[#b8c2d4] bg-[#f4f7fc] p-8 text-center">
+    <div className="border border-dashed border-line-strong bg-secondary p-8 text-center">
       <p className="font-display text-xl font-bold">{title}</p>
-      <div className="mx-auto mt-2 max-w-xl font-sans text-sm leading-relaxed text-[#5a5a58]">
+      <div className="mx-auto mt-2 max-w-xl font-sans text-sm leading-relaxed text-muted-foreground">
         {children}
       </div>
     </div>

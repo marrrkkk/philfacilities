@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 
+import { MAP_UI_COLORS } from "@/lib/atlas-colors";
 import { isPreciseLocation, PRECISION_DESCRIPTIONS } from "@/lib/format";
 import { configureMapLibreWorker } from "@/lib/maplibre";
 import { BASEMAP_STYLE } from "@/lib/map-style";
@@ -43,7 +44,7 @@ export function LocationMap({
         map.on("error", () => setFailed(true));
 
         if (precise) {
-          new maplibregl.Marker({ color: "#0038a8" })
+          new maplibregl.Marker({ color: MAP_UI_COLORS.primary })
             .setLngLat([longitude, latitude])
             .addTo(map);
         } else {
@@ -63,8 +64,8 @@ export function LocationMap({
               source: "area",
               paint: {
                 "circle-radius": 46,
-                "circle-color": "rgba(0,56,168,0.16)",
-                "circle-stroke-color": "#0038a8",
+                "circle-color": MAP_UI_COLORS.halo,
+                "circle-stroke-color": MAP_UI_COLORS.primary,
                 "circle-stroke-width": 2,
                 "circle-stroke-opacity": 0.8,
               },
@@ -87,10 +88,10 @@ export function LocationMap({
   if (failed) {
     return (
       <div
-        className="flex h-80 flex-col items-center justify-center border border-[#d1d8e6] bg-[#f4f7fc] p-6 text-center"
+        className="flex h-80 flex-col items-center justify-center border border-border bg-secondary p-6 text-center"
       >
         <p className="font-ui text-sm font-bold">The map could not be loaded</p>
-        <p className="mt-2 max-w-md font-sans text-sm text-[#5a5a58]">
+        <p className="mt-2 max-w-md font-sans text-sm text-muted-foreground">
           Location: {latitude.toFixed(5)}, {longitude.toFixed(5)}. Use the text coordinates and the
           directory list instead; no location detail is map-only.
         </p>
@@ -104,9 +105,9 @@ export function LocationMap({
         ref={containerRef}
         role="region"
         aria-label={`${precise ? "Map" : "Area-level map"} showing ${name} at ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`}
-        className="h-80 border border-[#d1d8e6] bg-[#e6ebf4]"
+        className="h-80 border border-border bg-surface-muted"
       />
-      <p className="mt-2 font-sans text-xs leading-relaxed text-[#5a5a58]">
+      <p className="mt-2 font-sans text-xs leading-relaxed text-muted-foreground">
         {precise ? "Point location. " : "Area-level centroid, not a building pin. "}
         {PRECISION_DESCRIPTIONS[precision] ?? PRECISION_DESCRIPTIONS.unknown}
       </p>

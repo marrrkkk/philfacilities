@@ -20,9 +20,9 @@ const links = [
 
 function BrandMark() {
   return (
-    <span className="relative inline-flex size-10 shrink-0 items-center justify-center border border-white/70 bg-white text-[#00226e]">
+    <span className="relative inline-flex size-10 shrink-0 items-center justify-center border border-white/70 bg-white text-blue-dark">
       <span className="font-display text-[15px] font-extrabold leading-none tracking-tight">PF</span>
-      <span aria-hidden="true" className="absolute -right-1 -top-1 size-2 bg-[#fcd116]" />
+      <span aria-hidden="true" className="absolute -right-1 -top-1 size-2 bg-accent" />
     </span>
   );
 }
@@ -50,7 +50,7 @@ export function SiteHeader() {
     pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/15 bg-[rgba(0,34,110,0.94)] text-white backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-white/15 bg-header/94 text-white backdrop-blur-md">
       <div className="container-page flex h-[var(--header-height)] items-center gap-3">
         <Link
           href="/"
@@ -60,7 +60,7 @@ export function SiteHeader() {
           <span className="hidden items-center gap-3 sm:flex">
             <span aria-hidden="true" className="h-8 w-px bg-white/30" />
             <span className="font-display text-lg font-bold leading-none tracking-tight">
-              Phil<span className="text-[#fcd116]">Facilities</span>
+              Phil<span className="text-accent">Facilities</span>
             </span>
           </span>
         </Link>
@@ -73,7 +73,7 @@ export function SiteHeader() {
               aria-current={isActive(link.href) ? "page" : undefined}
               className={cn(
                 "font-ui text-[15px] font-semibold leading-none text-white/80 no-underline transition-colors hover:text-white",
-                isActive(link.href) && "text-white underline decoration-[#fcd116] decoration-2 underline-offset-8",
+                isActive(link.href) && "text-white underline decoration-accent decoration-2 underline-offset-8",
               )}
             >
               {link.label}
@@ -103,7 +103,7 @@ export function SiteHeader() {
       </div>
 
       {open ? (
-        <div id={panelId} className="border-t border-white/15 bg-[#00226e] nav:hidden">
+        <div id={panelId} className="border-t border-white/15 bg-blue-dark nav:hidden">
           <nav aria-label="Mobile navigation" className="container-page flex flex-col">
             {links.map((link) => (
               <Link
@@ -120,7 +120,7 @@ export function SiteHeader() {
             <Link
               href="/directory"
               onClick={() => setOpen(false)}
-              className="my-4 inline-flex h-10 items-center justify-center border border-[#fcd116] bg-[#fcd116] px-4 font-ui text-[15px] font-bold text-[#0a0a0a] no-underline"
+              className="my-4 inline-flex h-10 items-center justify-center border border-accent bg-accent px-4 font-ui text-[15px] font-bold text-foreground no-underline"
             >
               Browse facilities
             </Link>

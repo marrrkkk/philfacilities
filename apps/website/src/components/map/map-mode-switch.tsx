@@ -32,7 +32,7 @@ export function MapModeSwitch({
       role="group"
       aria-label="Map mode"
       className={cn(
-        "flex overflow-hidden border border-[#d1d8e6] bg-white shadow-[4px_4px_0_0_rgba(0,56,168,0.18)]",
+        "flex overflow-hidden border border-border bg-white shadow-hard",
         className,
       )}
     >
@@ -50,8 +50,8 @@ export function MapModeSwitch({
               "flex min-w-0 flex-1 items-center justify-center gap-1.5 font-ui font-bold transition-colors",
               compact ? "h-9 px-2 text-[12px]" : "h-9 px-3 text-[13px]",
               active
-                ? "bg-[#0038a8] text-white"
-                : "text-[#3f4756] hover:bg-[#eef4ff] hover:text-[#0038a8]",
+                ? "bg-primary text-white"
+                : "text-slate-ink hover:bg-atlas-soft hover:text-primary",
             )}
           >
             <Icon aria-hidden="true" className="size-4 shrink-0" />

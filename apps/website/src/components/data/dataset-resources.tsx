@@ -37,7 +37,7 @@ export function DatasetResources({ resources }: { resources: DatasetResource[] }
     <section className="mt-6">
       <h2 className="font-display text-2xl font-extrabold">Resources</h2>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 font-sans text-sm text-[#5a5a58]">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 font-sans text-sm text-muted-foreground">
         <p>
           Showing {start}–{end} of {total} resources
         </p>
@@ -65,7 +65,7 @@ export function DatasetResources({ resources }: { resources: DatasetResource[] }
 
       <Alert tone="info" className="mt-4">
         <AlertDescription className="flex items-start gap-2">
-          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#0038a8]" />
+          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
           <span>
             New to these file formats?{" "}
             <Link href="/data/dictionary" className="font-bold underline">
@@ -79,39 +79,39 @@ export function DatasetResources({ resources }: { resources: DatasetResource[] }
         role="region"
         aria-label="Dataset resources"
         tabIndex={0}
-        className="table-scroll mt-4 border border-[#d1d8e6] bg-white"
+        className="table-scroll mt-4 border border-border bg-white"
       >
         <table className="w-full min-w-[52rem] border-collapse text-left font-sans text-sm">
           <caption className="sr-only">Files and releases recorded for this dataset</caption>
-          <thead className="bg-[#f4f7fc] font-ui text-xs uppercase tracking-wide text-[#5a5a58]">
+          <thead className="bg-secondary font-ui text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
-              <th scope="col" className="border-b border-[#d1d8e6] p-3">
+              <th scope="col" className="border-b border-border p-3">
                 Name
               </th>
-              <th scope="col" className="border-b border-[#d1d8e6] p-3">
+              <th scope="col" className="border-b border-border p-3">
                 Format
               </th>
-              <th scope="col" className="border-b border-[#d1d8e6] p-3">
+              <th scope="col" className="border-b border-border p-3">
                 Size
               </th>
-              <th scope="col" className="border-b border-[#d1d8e6] p-3">
+              <th scope="col" className="border-b border-border p-3">
                 Description
               </th>
-              <th scope="col" className="border-b border-[#d1d8e6] p-3 text-right">
+              <th scope="col" className="border-b border-border p-3 text-right">
                 Actions
               </th>
             </tr>
           </thead>
           <tbody>
             {visible.map((resource) => (
-              <tr key={resource.id} className="align-top hover:bg-[#f9fbff]">
-                <td className="border-b border-[#d1d8e6] p-3">
+              <tr key={resource.id} className="align-top hover:bg-surface-soft">
+                <td className="border-b border-border p-3">
                   {resource.sourceUrl ? (
                     <a
                       href={resource.sourceUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="font-ui text-sm font-bold text-[#0038a8] underline"
+                      className="font-ui text-sm font-bold text-primary underline"
                     >
                       {resource.name}
                     </a>
@@ -119,25 +119,25 @@ export function DatasetResources({ resources }: { resources: DatasetResource[] }
                     <span className="font-ui text-sm font-bold">{resource.name}</span>
                   )}
                 </td>
-                <td className="border-b border-[#d1d8e6] p-3 font-ui text-xs font-bold uppercase">
+                <td className="border-b border-border p-3 font-ui text-xs font-bold uppercase">
                   {resource.format}
                 </td>
-                <td className="border-b border-[#d1d8e6] p-3 font-ui text-xs">
+                <td className="border-b border-border p-3 font-ui text-xs">
                   {formatFileSize(resource.sizeBytes)}
                 </td>
-                <td className="border-b border-[#d1d8e6] p-3">
-                  <span className="line-clamp-2 block max-w-md text-xs text-[#5a5a58]" title={resource.description}>
+                <td className="border-b border-border p-3">
+                  <span className="line-clamp-2 block max-w-md text-xs text-muted-foreground" title={resource.description}>
                     {resource.description}
                   </span>
                 </td>
-                <td className="border-b border-[#d1d8e6] p-3">
+                <td className="border-b border-border p-3">
                   <div className="flex items-center justify-end gap-2">
                     {resource.sourceUrl && resource.downloadable ? (
                       <a
                         href={resource.sourceUrl}
                         aria-label={`Download ${resource.name}`}
                         title="Download source file"
-                        className="text-[#0038a8] hover:underline"
+                        className="text-primary hover:underline"
                       >
                         <Download aria-hidden="true" className="size-4" />
                       </a>
@@ -149,12 +149,12 @@ export function DatasetResources({ resources }: { resources: DatasetResource[] }
                         rel="noreferrer"
                         aria-label={`Open ${resource.name} at the source`}
                         title="Open at the source"
-                        className="text-[#0038a8] hover:underline"
+                        className="text-primary hover:underline"
                       >
                         <ExternalLink aria-hidden="true" className="size-4" />
                       </a>
                     ) : (
-                      <span className="text-xs text-[#5a5a58]">No public URL</span>
+                      <span className="text-xs text-muted-foreground">No public URL</span>
                     )}
                   </div>
                 </td>
@@ -163,7 +163,7 @@ export function DatasetResources({ resources }: { resources: DatasetResource[] }
           </tbody>
         </table>
         {total === 0 ? (
-          <p className="p-4 font-sans text-sm text-[#5a5a58]">
+          <p className="p-4 font-sans text-sm text-muted-foreground">
             No release files are recorded for this dataset.
           </p>
         ) : null}
@@ -174,18 +174,18 @@ export function DatasetResources({ resources }: { resources: DatasetResource[] }
           type="button"
           disabled={current === 1}
           onClick={() => setPage(current - 1)}
-          className="inline-flex h-9 items-center gap-1 border border-[#d1d8e6] px-3 font-bold text-[#0038a8] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-9 items-center gap-1 border border-border px-3 font-bold text-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ChevronLeft aria-hidden="true" className="size-4" /> Prev
         </button>
-        <p className="text-[#5a5a58]">
+        <p className="text-muted-foreground">
           Page {current} of {pageCount}
         </p>
         <button
           type="button"
           disabled={current === pageCount}
           onClick={() => setPage(current + 1)}
-          className="inline-flex h-9 items-center gap-1 border border-[#d1d8e6] px-3 font-bold text-[#0038a8] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-9 items-center gap-1 border border-border px-3 font-bold text-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
           Next <ChevronRight aria-hidden="true" className="size-4" />
         </button>

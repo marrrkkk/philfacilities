@@ -34,24 +34,24 @@ export function MethodologyNav({ sections }: { sections: MethodologySection[] })
   }, [sections]);
 
   return (
-    <nav aria-label="On this page" className="border border-[#d1d8e6] bg-white p-4 lg:sticky lg:top-24">
-      <p className="eyebrow text-[#5a5a58]">On this page</p>
+    <nav aria-label="On this page" className="border border-border bg-white p-4 lg:sticky lg:top-24">
+      <p className="eyebrow text-muted-foreground">On this page</p>
       <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1 lg:flex-col lg:gap-0">
         {sections.map((section, index) => {
           const isActive = active === section.id;
           return (
-            <li key={section.id} className="lg:border-l-2 lg:border-[#d1d8e6]" data-active={isActive}>
+            <li key={section.id} className="lg:border-l-2 lg:border-border" data-active={isActive}>
               <Link
                 href={`#${section.id}`}
                 aria-current={isActive ? "location" : undefined}
                 className={cn(
                   "flex gap-2 py-1.5 font-ui text-[13px] leading-snug no-underline lg:pl-3",
                   isActive
-                    ? "-ml-px border-l-2 border-[#0038a8] font-bold text-[#0038a8] lg:ml-[-2px]"
-                    : "text-[#5a5a58] hover:text-[#0038a8]",
+                    ? "-ml-px border-l-2 border-primary font-bold text-primary lg:ml-[-2px]"
+                    : "text-muted-foreground hover:text-primary",
                 )}
               >
-                <span aria-hidden="true" className="font-mono text-[11px] text-[#5a5a58]">
+                <span aria-hidden="true" className="font-mono text-[11px] text-muted-foreground">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <span>{section.label}</span>
@@ -60,9 +60,9 @@ export function MethodologyNav({ sections }: { sections: MethodologySection[] })
           );
         })}
       </ol>
-      <p className="mt-4 border-t border-[#d1d8e6] pt-3 font-sans text-xs leading-relaxed text-[#5a5a58]">
+      <p className="mt-4 border-t border-border pt-3 font-sans text-xs leading-relaxed text-muted-foreground">
         The code map below links each step to its module. The
-        <Link href="/data/dictionary" className="ml-1 font-ui font-bold text-[#0038a8]">
+        <Link href="/data/dictionary" className="ml-1 font-ui font-bold text-primary">
           data dictionary
         </Link>{" "}
         defines the fields you will see.

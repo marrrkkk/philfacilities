@@ -32,19 +32,19 @@ const groups = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-white/20 bg-[#0a0a0a] text-white">
+    <footer className="mt-auto border-t border-white/20 bg-foreground text-white">
       <div className="container-page py-12">
         <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
           <div>
             <p className="font-display text-2xl font-extrabold tracking-tight">
-              Phil<span className="text-[#fcd116]">Facilities</span>
+              Phil<span className="text-accent">Facilities</span>
             </p>
             <p className="mt-3 max-w-sm font-sans text-sm leading-relaxed text-white/70">
               An open, source-linked registry of Philippine schools and health facilities.
               Canonical records keep their source evidence, reference periods, and quality
               caveats attached.
             </p>
-            <p className="mt-4 border-l-2 border-[#fcd116] pl-3 font-sans text-xs leading-relaxed text-white/60">
+            <p className="mt-4 border-l-2 border-accent pl-3 font-sans text-xs leading-relaxed text-white/60">
               Coverage is partial and source-specific. Check each record&apos;s provenance and
               publication status. A crowd-sourced or generated record is never an official
               government record.

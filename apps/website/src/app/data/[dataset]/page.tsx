@@ -40,10 +40,10 @@ function pointsAtFile(url: string | null): boolean {
 function MetadataRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-      <dt className="w-28 shrink-0 font-ui text-xs font-bold uppercase tracking-wide text-[#5a5a58]">
+      <dt className="w-28 shrink-0 font-ui text-xs font-bold uppercase tracking-wide text-muted-foreground">
         {label}
       </dt>
-      <dd className="min-w-0 break-words font-sans text-sm text-[#0a0a0a]">{children}</dd>
+      <dd className="min-w-0 break-words font-sans text-sm text-foreground">{children}</dd>
     </div>
   );
 }
@@ -141,7 +141,7 @@ export default async function DatasetPage({ params }: { params: Params }) {
       />
       <Link
         href="/data"
-        className="inline-flex items-center gap-1 font-ui text-sm font-bold text-[#0038a8]"
+        className="inline-flex items-center gap-1 font-ui text-sm font-bold text-primary"
       >
         <ArrowLeft aria-hidden="true" className="size-4" /> Back to catalogue
       </Link>
@@ -150,7 +150,7 @@ export default async function DatasetPage({ params }: { params: Params }) {
         <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
           {source.name}
         </h1>
-        <p className="mt-4 max-w-4xl font-sans text-base leading-relaxed text-[#5a5a58]">
+        <p className="mt-4 max-w-4xl font-sans text-base leading-relaxed text-muted-foreground">
           {source.description ?? "No description is recorded for this dataset."}
         </p>
 
@@ -161,7 +161,7 @@ export default async function DatasetPage({ params }: { params: Params }) {
                 href={source.source_url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-[#0038a8] underline"
+                className="inline-flex items-center gap-1 text-primary underline"
               >
                 {source.agency} <ExternalLink aria-hidden="true" className="size-3" />
               </a>
@@ -182,7 +182,7 @@ export default async function DatasetPage({ params }: { params: Params }) {
               {tags.map((tag) => (
                 <span
                   key={tag}
-                  className="border border-[#d1d8e6] bg-[#f4f7fc] px-2 py-1 font-ui text-[11px] font-bold text-[#0a0a0a]"
+                  className="border border-border bg-secondary px-2 py-1 font-ui text-[11px] font-bold text-foreground"
                 >
                   {tag}
                 </span>
@@ -195,7 +195,7 @@ export default async function DatasetPage({ params }: { params: Params }) {
                 href={source.terms_url ?? source.source_url ?? "#"}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 border border-[#d1d8e6] bg-[#f4f7fc] px-2 py-1 font-ui text-xs font-bold text-[#0038a8]"
+                className="inline-flex items-center gap-1 border border-border bg-secondary px-2 py-1 font-ui text-xs font-bold text-primary"
               >
                 {source.license_identifier}
                 <ExternalLink aria-hidden="true" className="size-3" />
@@ -252,7 +252,7 @@ export default async function DatasetPage({ params }: { params: Params }) {
                   href={source.terms_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 break-all text-[#0038a8] underline"
+                  className="inline-flex items-center gap-1 break-all text-primary underline"
                 >
                   {source.terms_url} <ExternalLink aria-hidden="true" className="size-3" />
                 </a>
@@ -266,7 +266,7 @@ export default async function DatasetPage({ params }: { params: Params }) {
 
       <section className="mt-10">
         <h2 className="font-display text-2xl font-extrabold">Known limitations</h2>
-        <ul className="mt-3 list-disc space-y-2 pl-5 font-sans text-sm leading-relaxed text-[#5a5a58]">
+        <ul className="mt-3 list-disc space-y-2 pl-5 font-sans text-sm leading-relaxed text-muted-foreground">
           <li>
             The catalogue describes processed source records, not the complete real-world facility
             universe.
@@ -286,33 +286,33 @@ export default async function DatasetPage({ params }: { params: Params }) {
         </ul>
       </section>
 
-      <section className="mt-10 border-t border-[#d1d8e6] pt-8">
+      <section className="mt-10 border-t border-border pt-8">
         <h2 className="font-display text-xl font-extrabold">Use the data</h2>
-        <p className="mt-2 font-sans text-sm text-[#5a5a58]">
+        <p className="mt-2 font-sans text-sm text-muted-foreground">
           Public API records and bulk exports include only publication-approved facilities.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link
             href="/api"
-            className="inline-flex h-10 items-center border border-[#0038a8] bg-[#0038a8] px-4 font-ui text-sm font-bold text-white no-underline"
+            className="inline-flex h-10 items-center border border-primary bg-primary px-4 font-ui text-sm font-bold text-white no-underline"
           >
             API documentation
           </Link>
           <a
             href={`${apiBaseUrl()}/v1/downloads/facilities.csv`}
-            className="inline-flex h-10 items-center border border-[#d1d8e6] bg-white px-4 font-ui text-sm font-bold text-[#0a0a0a] no-underline"
+            className="inline-flex h-10 items-center border border-border bg-white px-4 font-ui text-sm font-bold text-foreground no-underline"
           >
             Facility CSV
           </a>
           <a
             href={`${apiBaseUrl()}/v1/downloads/facilities.parquet`}
-            className="inline-flex h-10 items-center border border-[#d1d8e6] bg-white px-4 font-ui text-sm font-bold text-[#0a0a0a] no-underline"
+            className="inline-flex h-10 items-center border border-border bg-white px-4 font-ui text-sm font-bold text-foreground no-underline"
           >
             Facility Parquet
           </a>
           <a
             href={`${apiBaseUrl()}/openapi.json`}
-            className="inline-flex h-10 items-center gap-1 font-ui text-sm font-bold text-[#0038a8]"
+            className="inline-flex h-10 items-center gap-1 font-ui text-sm font-bold text-primary"
           >
             OpenAPI contract <ExternalLink aria-hidden="true" className="size-3" />
           </a>
