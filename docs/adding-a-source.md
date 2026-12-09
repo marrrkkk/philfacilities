@@ -1,7 +1,7 @@
 # Adding a source
 
-> **Purpose** — The end-to-end checklist for adding a source adapter without special-casing the CLI or pipeline.
-> **See also** — [Ingestion](ingestion.md) for pipeline mechanics · [Sources](sources.md) for the research register · [Data policy](data-policy.md) for the publication decision
+> **Purpose**: The end-to-end checklist for adding a source adapter without special-casing the CLI or pipeline.
+> **See also**: [Ingestion](ingestion.md) for pipeline mechanics · [Sources](sources.md) for the research register · [Data policy](data-policy.md) for the publication decision
 
 A new source needs a rights/access decision, one adapter module, one registry entry, and one connector registration. The CLI, runner, and pipeline are generic: **do not add a `load-<source>` command or a source-specific branch to `pipeline/`.** The [source register](sources.md) records what was researched; the [data policy](data-policy.md) decides whether the exact release may be acquired and published. Code registration is not a publication decision.
 
@@ -171,7 +171,7 @@ At minimum, test that:
 - normalization does not invent a coordinate, PSGC code, ownership, or status;
 - `source validate <key> --fixture <path>` succeeds.
 
-Put tests in `apps/ingestion/tests/` (usually `test_parsers.py` or a source-specific module), using deterministic fixtures — never live downloads:
+Put tests in `apps/ingestion/tests/` (usually `test_parsers.py` or a source-specific module), using deterministic fixtures; never live downloads:
 
 ```bash
 uv run pytest apps/ingestion/tests/test_parsers.py -q
@@ -208,11 +208,11 @@ If the source is skipped, record the controlled reason, detail, official alterna
 
 ## 9. Common mistakes
 
-- Adding a `load-foo` CLI command — the generic `source run foo` already exists.
-- Putting acquisition in the adapter — the connector owns URLs, retries, bounds, and signatures.
-- Creating a separate registry/catalog table — `REAL_SOURCES` plus `sources/catalog.py` is the single registry.
+- Adding a `load-foo` CLI command; the generic `source run foo` already exists.
+- Putting acquisition in the adapter; the connector owns URLs, retries, bounds, and signatures.
+- Creating a separate registry/catalog table; `REAL_SOURCES` plus `sources/catalog.py` is the single registry.
 - Coercing an unknown PSGC code or coordinate into a plausible value.
 - Treating an empty value as zero or `false`.
-- Publishing because a file is public — publication requires the recorded decision in [Data policy](data-policy.md).
+- Publishing because a file is public; publication requires the recorded decision in [Data policy](data-policy.md).
 - Publishing personal contact fields because they are present.
 - Using the source publisher as the facility owner or operator without evidence.

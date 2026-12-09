@@ -1,8 +1,8 @@
-# Appendix — File move map
+# Appendix: File move map
 
-> **Purpose** — One old-path to new-path table for the whole reset.
-> **Rule** — `git mv` every tracked file. Paths in this table are relative to the repository root.
-> **Note** — Python import package names do not change when only the workspace folder changes.
+> **Purpose**: One old-path to new-path table for the whole reset.
+> **Rule**: `git mv` every tracked file. Paths in this table are relative to the repository root.
+> **Note**: Python import package names do not change when only the workspace folder changes.
 
 ## 1. Apps and packages
 
@@ -12,7 +12,7 @@
 | `apps/ingest/` | `apps/ingestion/` | Import package stays `philfacilities_ingest` |
 | `apps/mcp/` | `packages/mcp/` | Import package stays `philfacilities_mcp` |
 | `packages/api-client/` | `packages/api-client/` | No move |
-| — | `packages/core/` | New shared package |
+| none | `packages/core/` | New shared package |
 
 ## 2. Shared core
 
@@ -148,7 +148,7 @@ wikipedia_campus.py
 | `Cargo.lock` (root) | `apps/ingestion/rust/Cargo.lock` |
 | `crates/philfacilities-native/` | `apps/ingestion/rust/philfacilities-native/` |
 | `target/` (root) | Delete; each app-local workspace has its own `target/` |
-| — | `apps/ingestion/rust/Cargo.toml` (new workspace) |
+| none | `apps/ingestion/rust/Cargo.toml` (new workspace) |
 
 Future rust-anything crates:
 

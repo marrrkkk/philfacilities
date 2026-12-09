@@ -1,4 +1,4 @@
-# 0008 — Include verified, publicly available data with no explicit prohibition
+# 0008: Include verified, publicly available data with no explicit prohibition
 
 - **Status:** Accepted
 - **Date:** 2026-11-15
@@ -26,7 +26,7 @@ following rule:
 
 > A dataset may be included and published when its exact release is verified, it is
 > publicly available through an open public route, and no explicit prohibition applies to
-> the intended storage, transformation, and publication — provided that only reviewed
+> the intended storage, transformation, and publication; provided that only reviewed
 > non-personal, non-sensitive fields are published and provenance, attribution, and a
 > takedown route are recorded.
 
@@ -66,6 +66,6 @@ are in [`docs/data-policy.md`](../data-policy.md).
 
 - [`docs/data-policy.md`](../data-policy.md)
 - [`DATA-LICENSES.md`](../../DATA-LICENSES.md)
-- `apps/api/philfacilities_api/rights.py`
+- `packages/core/philfacilities_core/domain/rights.py`
 - `tests/test_rights.py`
 - [`docs/decisions/0004-data-licensing-and-publication-gates.md`](0004-data-licensing-and-publication-gates.md)

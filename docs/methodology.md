@@ -1,9 +1,9 @@
 # Methodology
 
-> **Purpose** — Explain how PhilFacilities gathers, checks, links and publishes facility data, and how a reader can trace a published value back to its source.
-> **Audience** — Contributors, reviewers, researchers and anyone checking what a record does and does not mean.
-> **Authoritative sources** — [Ingestion](ingestion.md), [Sources](sources.md), [Data policy](data-policy.md), [Data model](data-model.md), [Adding a source](adding-a-source.md), [Data dictionary](data-dictionary.md). Where this guide disagrees with those documents or the code, they win.
-> **Public page** — `/facilities/methodology`, built from `apps/website/src/app/methodology/page.tsx` and `apps/website/src/lib/methodology.ts`.
+> **Purpose**: Explain how PhilFacilities gathers, checks, links and publishes facility data, and how a reader can trace a published value back to its source.
+> **Audience**: Contributors, reviewers, researchers and anyone checking what a record does and does not mean.
+> **Authoritative sources**: [Ingestion](ingestion.md), [Sources](sources.md), [Data policy](data-policy.md), [Data model](data-model.md), [Adding a source](adding-a-source.md), [Data dictionary](data-dictionary.md). Where this guide disagrees with those documents or the code, they win.
+> **Public page**: `/facilities/methodology`, built from `apps/website/src/app/methodology/page.tsx` and `apps/website/src/lib/methodology.ts`.
 
 ## 1. The shape of the method
 
@@ -80,6 +80,8 @@ One canonical facility stands for one real site; each source row remains as evid
 Name folding (case, punctuation, connector words, legal forms, school-type abbreviations) is only for comparison. `aggregation.py` merges a group when every pair qualifies and a strong link joins them: a shared official ID, the same barangay, a shared address token, or points within 250 m. Cross-type pairs wait for a person. `pending` candidates are deterministic, not an approval queue; `match-candidates-resolve` checks them against current evidence. A retired duplicate becomes an internal `merged` tombstone with moved evidence and change events; its old slug still resolves and the merge can be undone.
 
 `fusion.py` stores one derived value per facility and attribute, plus every competing claim. Only the latest published, cleared release from each dataset takes part; blank claims are skipped. Ranking is authority first, then independent support, then recency. `agreed` needs the same value from two distinct agencies; one publisher gives `single_source`; disagreements give `conflict` with the alternatives kept. `--apply` writes only the allowlist (`facility_subtype`, `ownership`, `ownership_type`, `operator_type`, `record_status`). Names are not overwritten.
+
+**Verification.** Provenance is checked by census, accuracy by probability sample, and coverage by a candidate census — three separate claims, reported separately. The provenance census (`audit provenance`, invariants P1–P10) must return zero violations before publication. Accuracy uses a stratified probability sample (`facility_type × island group`, proportional with a per-stratum minimum, PPS within strata) with recorded seed, frame hash, and design weights; two reviewers label each pilot record independently, a third adjudicates, and per-field agreement (Cohen's kappa / Krippendorff's alpha, target α ≥ 0.80) is reported with weighted estimates and 95% confidence intervals. Subgroups with fewer than 30 observations are flagged insufficient, not reported as precise. An LLM may propose labels or extract candidate unit lists for human verification, but it is never ground truth: scale use requires calibration against the human gold set (ECE ≤ 0.10, sensitivity and specificity ≥ 0.90 per field, abstentions reported), otherwise it is triage-only. See [Testing](testing.md) for the commands and gates.
 
 ## 7. Rights, privacy and the gate
 

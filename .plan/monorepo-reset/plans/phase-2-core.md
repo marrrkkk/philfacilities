@@ -1,10 +1,10 @@
-# Phase 2 — Shared core: models, vocabularies, publication predicates
+# Phase 2: Shared core: models, vocabularies, publication predicates
 
-> **Goal** — Break the ingestion -> API dependency by moving genuinely shared facts into
+> **Goal**: Break the ingestion -> API dependency by moving genuinely shared facts into
 > `packages/core`.
-> **Change type** — Ownership and import changes. No schema, API contract, or data behavior changes.
-> **Depends on** — Phase 1 exit gate.
-> **Exit gate** — `apps/ingestion` has zero `philfacilities_api` imports; API and ingestion both use
+> **Change type**: Ownership and import changes. No schema, API contract, or data behavior changes.
+> **Depends on**: Phase 1 exit gate.
+> **Exit gate**: `apps/ingestion` has zero `philfacilities_api` imports; API and ingestion both use
 > `philfacilities_core`; migrations still run; OpenAPI is unchanged.
 
 ## 1. Preconditions

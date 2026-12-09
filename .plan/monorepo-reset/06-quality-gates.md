@@ -1,7 +1,7 @@
-# 06 — Quality gates
+# 06: Quality gates
 
-> **Purpose** — Define the evidence required to call a phase complete.
-> **Rule** — A phase is not complete because tests "mostly" pass. Integration tests must run, not
+> **Purpose**: Define the evidence required to call a phase complete.
+> **Rule**: A phase is not complete because tests "mostly" pass. Integration tests must run, not
 > skip. A Rust port is not complete until `rust-anything gate` passes.
 
 ## 1. Gate matrix
@@ -126,7 +126,7 @@ The public contract must not change during structural phases.
 just openapi-export
 git diff --exit-code -- packages/api-client/openapi.json packages/api-client/src/schema.ts
 
-uv run pytest tests/test_api_contract.py -q
+uv run pytest apps/api/tests/contract/test_api_contract.py -q
 uv run pytest --require-integration -q
 ```
 
@@ -236,7 +236,7 @@ Required jobs after the reset:
 | `python-tests` | Full suite with `--require-integration` on Python 3.12 and 3.14; coverage floor on 3.12 |
 | `native` | `cargo test --manifest-path apps/ingestion/rust/Cargo.toml --workspace`; maturin build |
 | `web` | Generated client drift, ESLint, TypeScript, production build |
-| `e2e` | Migrations from `packages/core`, synthetic demo, Playwright |
+| `e2e` | Migrations from `apps/api/alembic.ini`, synthetic demo, Playwright |
 | `ci-ok` | Aggregate required check |
 
 Caching:
@@ -261,7 +261,7 @@ Heroku:
 
 Vercel:
 
-- Project root directory is `apps/website`.
+- Vercel project root stays `/`; the root build filters `@philfacilities/website`.
 - Build command and output directory still work.
 - The `/facilities` mount and API proxy are unchanged.
 
@@ -294,7 +294,8 @@ Plus:
 
 ```bash
 uv run pytest --require-integration -q                    # native enabled
-PHILFACILITIES_DISABLE_NATIVE=1 uv run pytest -q          # fallback path
+# Fallback: run with the extension absent so HAS_NATIVE=False.
+uv run pytest -q
 uv run python apps/ingestion/scripts/parser_parity.py --parser all --limit 2
 ```
 

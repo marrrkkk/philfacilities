@@ -1,15 +1,15 @@
 # Data inclusion and publication policy
 
-> **Status** — binding product and engineering policy.
-> **Applies to** — source discovery, acquisition, storage, transformation, canonical records, API, directory, map, statistics, exports, generated reports, and public claims.
-> **Decision records** — [ADR 0004](decisions/0004-data-licensing-and-publication-gates.md), [ADR 0008](decisions/0008-publicly-available-data-inclusion.md).
-> **Related** — [`DATA-LICENSES.md`](../DATA-LICENSES.md) · [Sources](sources.md) · [Data model](data-model.md)
+> **Status**: binding product and engineering policy.
+> **Applies to**: source discovery, acquisition, storage, transformation, canonical records, API, directory, map, statistics, exports, generated reports, and public claims.
+> **Decision records**: [ADR 0004](decisions/0004-data-licensing-and-publication-gates.md), [ADR 0008](decisions/0008-publicly-available-data-inclusion.md).
+> **Related**: [`DATA-LICENSES.md`](../DATA-LICENSES.md) · [Sources](sources.md) · [Data model](data-model.md)
 
 ## 1. What may be published
 
 PhilFacilities publishes qualifying facility records, not every public web page. A dataset may be published when every applicable condition is met:
 
-1. the exact release is **verified** — the file, API response, directory result set, or GIS layer was actually acquired or inspected;
+1. the exact release is **verified**: the file, API response, directory result set, or GIS layer was actually acquired or inspected;
 2. it is **publicly available** through an open public route;
 3. **no explicit prohibition** applies to the intended storage, transformation, and publication;
 4. only non-personal, non-sensitive fields are published;
@@ -61,10 +61,10 @@ Publication is gated by rights, privacy, safety, and source verification, not by
 
 ### Mandatory inclusion test
 
-1. **Physical facility or service location** — a place, site, campus, compound, building, branch, counter, station, centre, venue, or locatable unit. An organization, company, agency, route, project, licence without a physical location, or statistical aggregate is not itself a facility.
-2. **Qualifying public-interest function** — government/service, education, health, social welfare, emergency/DRRM, community/civic/sports/public space, library/museum/culture, market/food-safety, transport, utilities, environment/agriculture, justice/corrections, or another documented public service approved under the taxonomy.
-3. **Authoritative facility-level evidence** — official inventory, public directory of individual facilities, licence/accreditation directory identifying a site, LGU inventory or designation, authoritative GIS layer, FOI-supplied facility dataset, institutional directory with site information, or documented data-sharing release. A company registration, generic map listing, user submission, or organization-only list is insufficient.
-4. **Rights, privacy, and safety permit publication** — reviewed separately; explicit restrictions or missing decisions keep records internal or quarantined.
+1. **Physical facility or service location**: a place, site, campus, compound, building, branch, counter, station, centre, venue, or locatable unit. An organization, company, agency, route, project, licence without a physical location, or statistical aggregate is not itself a facility.
+2. **Qualifying public-interest function**: government/service, education, health, social welfare, emergency/DRRM, community/civic/sports/public space, library/museum/culture, market/food-safety, transport, utilities, environment/agriculture, justice/corrections, or another documented public service approved under the taxonomy.
+3. **Authoritative facility-level evidence**: official inventory, public directory of individual facilities, licence/accreditation directory identifying a site, LGU inventory or designation, authoritative GIS layer, FOI-supplied facility dataset, institutional directory with site information, or documented data-sharing release. A company registration, generic map listing, user submission, or organization-only list is insufficient.
+4. **Rights, privacy, and safety permit publication**: reviewed separately; explicit restrictions or missing decisions keep records internal or quarantined.
 
 ### Explicit exclusions
 
@@ -82,7 +82,7 @@ Do not infer owner or operator from regulator, publisher, funder, accreditor, or
 
 ## 6. Excluded and restricted data
 
-The following remain excluded unless a separate, explicit, documented basis permits the specific field and use: personal data (employee, school-head, librarian, patient, student, beneficiary, resident names or contacts); private mobile numbers, personal emails, home addresses; patient/student/beneficiary/personnel/security records; security-sensitive layouts, staffing, patrol, surveillance, access-control, or critical-infrastructure details; data obtained through authentication, payment, FOI, agreement, token, CAPTCHA, or bypass; data under an agreement or FOI condition that does not permit redistribution; explicit "do not redistribute"/"internal use only"/"no scraping" prohibitions; unverified records and uninspected schemas; expressive content, photographs, logos, or substantial copied text; raw source files where terms do not permit re-hosting (publish derived fields instead); and records creating unacceptable risk. A negative finding is retained — a blocked source is not deleted merely because it cannot be published.
+The following remain excluded unless a separate, explicit, documented basis permits the specific field and use: personal data (employee, school-head, librarian, patient, student, beneficiary, resident names or contacts); private mobile numbers, personal emails, home addresses; patient/student/beneficiary/personnel/security records; security-sensitive layouts, staffing, patrol, surveillance, access-control, or critical-infrastructure details; data obtained through authentication, payment, FOI, agreement, token, CAPTCHA, or bypass; data under an agreement or FOI condition that does not permit redistribution; explicit "do not redistribute"/"internal use only"/"no scraping" prohibitions; unverified records and uninspected schemas; expressive content, photographs, logos, or substantial copied text; raw source files where terms do not permit re-hosting (publish derived fields instead); and records creating unacceptable risk. A negative finding is retained; a blocked source is not deleted merely because it cannot be published.
 
 ## 7. Evidence record
 
@@ -119,6 +119,20 @@ When correction intake is enabled, an anonymous user may report a wrong field va
 - Reviewer name, review note, and evidence stay private, as with `quality.match_candidates`; the public change event uses the non-personal label `correction-review:<suggestion_id>`. The suggestion table is never exposed through a public endpoint.
 - Intake is **disabled by default** and becomes available only when explicitly enabled through `PHILFACILITIES_CORRECTION_INTAKE_ENABLED` and the corresponding web build flag. See [Public API](api.md) §12, [Data model](data-model.md), and [ADR 0010](decisions/0010-correction-intake-and-safe-application.md).
 
+### Curated corrections
+
+Maintainer-reviewed corrections live in `data/curated/corrections/` and are applied with `philfacilities-ingest curated apply`. They are not anonymous intake: each record names an exact source reference, a reviewed old and new value, a reason, at least one evidence URL with a short quote and retrieval date, a role-based reviewer, and a review date.
+
+- The curated dataset is an **internal review record** approved for public redistribution (`approved_public_redistribution`). Store evidence URLs and the minimum supporting quote only; do not copy a full page, restricted content, or personal data.
+- Evidence must be the official or primary page that states the value, not another aggregator. A generic home page is not enough for a specific value.
+- A second reviewer is required for an ownership or record-status change, a conflict with another source, a campus parent or child, or PDF/image-only evidence. A reviewer never approves their own correction as the second reviewer.
+- The source value is never overwritten. The correction writes a confirmed assertion and a public change event, and `curated` authority ranks above `official` only for the reviewed field. It is not a general claim that the rest of the record is verified.
+- A correction is reversed by a new record with `supersedes`, not by deleting the assertion or editing an applied file. The files are part of the build manifest, so a clean rebuild reapplies the reviewed decision.
+
+Reviewed identity decisions live in `data/curated/identity/`. They are the only reviewed path that may choose a survivor for a duplicate pair. Each decision names one survivor and one or more duplicates by exact `(agency_code, source_entity_id)`, with the same evidence, role-based reviewer, and review date as a correction. A second reviewer is required when the decision merges a campus parent or child, changes the only source link for a published facility, or resolves a ref that another source treats as a different institution. The merge uses the audited path: source links and typed relationships move to the survivor, the duplicate becomes an internal tombstone, and undo restores the recorded state. Never delete a tombstone or rewrite the links by hand. The identity file is part of the build manifest, so a clean rebuild replays the same merge.
+
+Reviewed campus manifests live in `data/curated/campuses/`. They are the only reviewed source of a campus hierarchy. Each manifest names the parent and every child by exact `(agency_code, source_entity_id)` refs and cites an official unit list; a unit that is not on that list is not linked. Children remain ordinary published facilities with their own slug, location, source links, and publication state. The hierarchy is one level: a child has at most one `PARENT_OF` parent in this program. A child may inherit the parent's PSGC as a location code when it has none of its own; it never inherits the parent's coordinates, licenses, or registry identifiers. A merged tombstone or internal record is not a valid manifest ref. The manifest is part of the build manifest, so a clean rebuild applies the same hierarchy.
+
 ## 10. Decision examples
 
 | Situation | Decision | Basis |
@@ -148,4 +162,4 @@ When correction intake is enabled, an anonymous user may report a wrong field va
 - Tests cover the vocabulary, public state, gate requirement, latest-release membership, internal-write protection, and reviewer-recorded decisions.
 - No migration is needed for a new `redistribution_status` string; existing releases retain their state until reviewed re-ingestion or explicit update.
 
-This document and [ADR 0008](decisions/0008-publicly-available-data-inclusion.md) amend the restrictive reading of [ADR 0004](decisions/0004-data-licensing-and-publication-gates.md) for verified, publicly available datasets with no explicit prohibition. The rest of ADR 0004 remains in force. Any expansion into a new private-sector facility class requires a documented public-interest rationale, authoritative source, facility-level identity evidence, facility/provider/site/host boundary, ownership and access semantics, privacy and safety risks, publication rights, and the effect on category counts and API clients — update this policy, the data model, the source catalog, and the rights register together.
+This document and [ADR 0008](decisions/0008-publicly-available-data-inclusion.md) amend the restrictive reading of [ADR 0004](decisions/0004-data-licensing-and-publication-gates.md) for verified, publicly available datasets with no explicit prohibition. The rest of ADR 0004 remains in force. Any expansion into a new private-sector facility class requires a documented public-interest rationale, authoritative source, facility-level identity evidence, facility/provider/site/host boundary, ownership and access semantics, privacy and safety risks, publication rights, and the effect on category counts and API clients; update this policy, the data model, the source catalog, and the rights register together.

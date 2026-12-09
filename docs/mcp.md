@@ -1,8 +1,8 @@
 # MCP server
 
-> **Implementation** — `packages/mcp/philfacilities_mcp/`
-> **Decision** — [ADR 0009](decisions/0009-mcp-server-boundary.md)
-> **See also** — [Public API](api.md) · [Data dictionary](data-dictionary.md) · [Operations](operations.md)
+> **Implementation**: `packages/mcp/philfacilities_mcp/`
+> **Decision**: [ADR 0009](decisions/0009-mcp-server-boundary.md)
+> **See also**: [Public API](api.md) · [Data dictionary](data-dictionary.md) · [Operations](operations.md)
 
 The Model Context Protocol (MCP) server lets AI clients ask about published facilities, their provenance, coverage, and downloads. It is a **read-only adapter over the public `/v1` API**, not a second data store. It has no database credentials and no independent rights logic: a facility the API will not publish cannot be reached through MCP.
 
@@ -105,7 +105,7 @@ endpoints at the root.
 
 Input schemas enforce the API's real bounds so invalid calls fail fast with a clear schema error: `search_facilities.limit` is capped at 100 (API `max_page_size`), `find_nearby_facilities.limit` at 500 (`max_map_features`), and `find_nearby_facilities.radius_m` at 50,000 m (`max_nearby_radius_m`). The `location_precision` filter lists its valid values in the tool description; a contract test checks them against `openapi.json` so the two cannot drift.
 
-Internal review endpoints (match candidates, source checks, monitoring, quality issues) are intentionally not tools. Tools are marked read-only and idempotent in their MCP annotations. Every result is an object with one `result` key whose value is the API payload passed through unchanged — preserving `null`, `is_synthetic`, precision/method, reference periods, rights, licence, and attribution. Deferred: school/health profiles, accreditations, change history, and recent changes.
+Internal review endpoints (match candidates, source checks, monitoring, quality issues) are intentionally not tools. Tools are marked read-only and idempotent in their MCP annotations. Every result is an object with one `result` key whose value is the API payload passed through unchanged; preserving `null`, `is_synthetic`, precision/method, reference periods, rights, licence, and attribution. Deferred: school/health profiles, accreditations, change history, and recent changes.
 
 ## 5. Reading results responsibly
 
@@ -136,7 +136,7 @@ the public origin.
 - Edge rate limiting is required before public launch: the API limiter is per client IP and a hosted MCP service aggregates callers under one IP. When mounted, the API's limiter already wraps `/mcp`, but that still counts one IP for all callers. Do not raise the API's global limit for this alone; put a limit in front of `/mcp`.
 - Cache only static reference responses (`/v1/taxonomy`, `/v1/sources`). Never cache facility, provenance, or coverage responses.
 - Expected failures become `is_error` tool results with the API error code and request ID; unexpected exceptions are sanitized by the SDK.
-- An incident that blocks a source or facility in the API takes effect on the next tool call — there is no separate MCP cache or allowlist.
+- An incident that blocks a source or facility in the API takes effect on the next tool call; there is no separate MCP cache or allowlist.
 - Monitor `/healthz`, `/readyz`, tool error rate, and upstream 429/5xx rate alongside the API.
 
 ## 8. Tests
@@ -145,7 +145,7 @@ the public origin.
 uv run pytest packages/mcp/tests -q
 ```
 
-- `test_client.py` — query handling, null preservation, error-envelope mapping, sanitized transport failures, path allowlist.
-- `test_tools.py` — in-memory client: curated tool names, read-only annotations, pagination and null/synthetic passthrough, error results, schema validation.
-- `test_contract.py` — every tool path and query argument exists in the committed [`openapi.json`](../packages/api-client/openapi.json), no write method or internal review endpoint.
-- `test_http.py` — health/readiness, stateless JSON-RPC handshake, tool listing, host validation.
+- `test_client.py`: query handling, null preservation, error-envelope mapping, sanitized transport failures, path allowlist.
+- `test_tools.py`: in-memory client: curated tool names, read-only annotations, pagination and null/synthetic passthrough, error results, schema validation.
+- `test_contract.py`: every tool path and query argument exists in the committed [`openapi.json`](../packages/api-client/openapi.json), no write method or internal review endpoint.
+- `test_http.py`: health/readiness, stateless JSON-RPC handshake, tool listing, host validation.

@@ -1,9 +1,9 @@
 # Ingestion
 
-> **Implementation** — `apps/ingestion/philfacilities_ingest/`
-> **Authority for source metadata** — `sources/registry_data.py` + `sources/catalog.py`
-> **Authority for publication** — [Data policy](data-policy.md)
-> **See also** — [Adding a source](adding-a-source.md) · [Data model](data-model.md) · [Sources](sources.md)
+> **Implementation**: `apps/ingestion/philfacilities_ingest/`
+> **Authority for source metadata**: `sources/registry_data.py` + `sources/catalog.py`
+> **Authority for publication**: [Data policy](data-policy.md)
+> **See also**: [Adding a source](adding-a-source.md) · [Data model](data-model.md) · [Sources](sources.md)
 
 Ingestion is a first-class product component. It is reproducible, observable, source-aware, and safe to rerun. A failed download, schema change, or validation failure must never replace the last good public release.
 
@@ -51,6 +51,7 @@ discover → acquire → preserve → parse → validate → normalize
 | `domain/validators.py` | Shared coordinate, PSGC-shape, required-field, duplicate-key checks |
 | `domain/identity.py`, `domain/matching.py`, `pipeline/aggregation.py` | Name folding, deterministic candidates, whole-registry clustering |
 | `domain/fusion.py` | Attribute assertions/fusions and safe allowlisted application |
+| `domain/curated.py`, `domain/curated_identity.py`, `commands/curated.py` | Versioned curated corrections and identity decisions: schema validation, exact-ref resolution, deterministic release, assertion/change-event writes, audited merges |
 | `pipeline/release_rollback.py` | Pre-release snapshots and conservative rollback |
 | `cli.py`, `commands/` | Typer apps, ordered command registration, command bodies by domain |
 
@@ -143,7 +144,7 @@ Facilities, locations, functions, services, roles, relationships, domain observa
 
 ## 7. Validation
 
-Shared helpers in `domain/validators.py`: `coordinate_in_philippines` / `coordinate_issue` (plausibility box only). `sources/common.py` owns `require_columns()` (schema drift) and `normalise_code()` (codes kept as strings with leading zeros); PSGC shape checks live in `pipeline/lgu_inventory.py` and `domain/psgc_fill.py`. Each adapter owns its own required-field and duplicate-row checks inside `parse()` and raises on missing/renamed columns. Validation covers file/schema shape, required IDs and names, duplicate rows, PSGC existence/hierarchy, coordinate ranges and precision, null-vs-zero semantics, and domain constraints. An implausible coordinate is retained with a warning and a quality issue — never silently deleted or "corrected".
+Shared helpers in `domain/validators.py`: `coordinate_in_philippines` / `coordinate_issue` (plausibility box only). `sources/common.py` owns `require_columns()` (schema drift) and `normalise_code()` (codes kept as strings with leading zeros); PSGC shape checks live in `pipeline/lgu_inventory.py` and `domain/psgc_fill.py`. Each adapter owns its own required-field and duplicate-row checks inside `parse()` and raises on missing/renamed columns. Validation covers file/schema shape, required IDs and names, duplicate rows, PSGC existence/hierarchy, coordinate ranges and precision, null-vs-zero semantics, and domain constraints. An implausible coordinate is retained with a warning and a quality issue; never silently deleted or "corrected".
 
 A source row with an address or PSGC code but no coordinate is stored as the current location with null geometry. No point is invented, and an address-only claim never displaces a coordinate-bearing location.
 
@@ -176,7 +177,7 @@ uv run philfacilities-ingest match-candidates-undo-merge <id> --reviewer <name> 
 
 For a large backlog, `--commit-every N` and `--defer-fusion` keep completed work and rebuild fusion once. Do not run two write passes at once. Accepting is separate from merging; undo refuses when moved evidence has changed. A merged slug remains an alias to the survivor. Other passes: `normalize-display-names`, `normalize-facility-slugs`, `consolidate-numeric-slugs`, `normalize-health-subtypes`, `refine-health-ownership`, `normalize-school-subtypes` (dry run first, then `--apply`).
 
-`finalize-data` runs these deterministic passes in dependency order: OSM coordinate gap-fill, PSGC fill, OSM location preference (a facility with an OSM point keeps that point current, with the displaced row retained as history), match-candidate generation and resolution, exact/evidence-backed merges, slug and display-name normalisation, domain refinements, and a final fusion rebuild. A `source run --group approved` invokes it automatically after ingestion, so deleting the database and re-ingesting the preserved releases reproduces the finished registry rather than only the raw claims. Run `uv run philfacilities-ingest finalize-data` (dry run) or `--apply` to finish an already-ingested database; repeat `--only <pass>` to run a subset on a large registry.
+`finalize-data` runs these deterministic passes in dependency order: reviewed corrections, reviewed identity decisions, OSM coordinate gap-fill, PSGC fill, OSM location preference (a facility with an OSM point keeps that point current, with the displaced row retained as history), match-candidate generation and resolution, exact/evidence-backed merges, slug and display-name normalisation, domain refinements, a final fusion rebuild, the reviewed campus reconcile, and the campus coverage census. Corrections and identity decisions run first so every later pass sees the reviewed survivor and values; the campus reconcile runs last because every merge, name, and location pass has settled by then. The CLI defaults to `data/curated`, `data/curated/campuses`, and `var/reports/data-integrity/campus-coverage.json`; library callers pass those paths explicitly. A `source run --group approved` invokes the same defaults automatically after ingestion, so deleting the database and re-ingesting the preserved releases reproduces the finished registry rather than only the raw claims. Run `uv run philfacilities-ingest finalize-data` (dry run) or `--apply` to finish an already-ingested database; repeat `--only <pass>` to run a subset on a large registry; include `curated_corrections`, `curated_identity`, `campus_reconcile`, and `campus_coverage` in the selection when using `--only`.
 
 ## 9. Field-level fusion
 
@@ -184,11 +185,11 @@ For a large backlog, `--commit-every N` and `--defer-fusion` keep completed work
 
 - Only claims from the dataset's latest published, rights-cleared release participate.
 - Empty/missing claims are ignored, not treated as zero or false.
-- Ranking is authority-first (`authority_level`, then coverage scope), then independent support, then recency. Raw frequency does not outrank an official source.
+- Ranking is authority-first (`curated` > `official` > `unknown` > `community` > `synthetic`, then coverage scope), then independent support, then recency. Raw frequency does not outrank an official source.
 - `agreed` requires the same normalized value from at least two distinct agencies; one publisher's records stay `single_source`.
 - Disagreements become `conflict` with the preferred claim as derived value and all alternatives retained.
-- `--apply` writes only the safe allowlist: `facility_subtype`, `ownership`, `ownership_type`, `operator_type`, `record_status`. Equal-authority conflicts stay derived-only; a single-source value only fills a missing field. Names are never overwritten.
-- Recomputation removes stale rows; merges and rollbacks invalidate affected rows. Fusion is fully automatic — there is no review queue.
+- `--apply` writes only the safe allowlist: `facility_subtype`, `ownership`, `ownership_type`, `operator_type`, `record_status`. Equal-authority conflicts stay derived-only; a single-source value only fills a missing field. Fusion never overwrites names; a reviewed correction is the only path that changes `display_name`.
+- Recomputation removes stale rows; merges and rollbacks invalidate affected rows. Fusion is fully automatic; there is no review queue.
 
 ```bash
 uv run philfacilities-ingest fuse-attributes
@@ -196,6 +197,32 @@ uv run philfacilities-ingest fuse-attributes --all --apply
 uv run philfacilities-ingest fusion-report --status conflict
 uv run philfacilities-ingest fusion-report --json
 ```
+
+### Curated corrections
+
+A reviewed correction is a versioned input under `data/curated/`, never a manual database edit. The correction names its target by exact `(agency_code, source_entity_id)`; the stored `source_entity_id` is compared verbatim, including any prefix it carries. An exact ref that resolves to no facility fails `CURATED_REF_NOT_FOUND`; one that resolves to more than one facility fails `CURATED_REF_AMBIGUOUS` and needs an identity decision first.
+
+```bash
+uv run philfacilities-ingest curated validate --path data/curated
+uv run philfacilities-ingest curated apply --path data/curated --only corrections          # dry run
+uv run philfacilities-ingest curated apply --path data/curated --only corrections --apply
+```
+
+Each applied record writes one curated source record in a deterministic `CURATED-<sha256[:12]>` release, one `review_status='confirmed'` assertion, the canonical field update, and one `history.facility_change_events` row with `changed_by='curated:<correction_id>'`. The original source value is never overwritten. A location correction creates a new current location and demotes the old row to history; a name correction keeps the slug and adds the old slug as an alias. Reapplying identical content reuses the release and is a no-op. Two active records for the same target and attribute fail before any write; a changed decision is a new record with `supersedes`, never an in-place edit of an applied file. See [`data/curated/README.md`](../data/curated/README.md) for the record schema and review protocol.
+
+### Curated identity decisions
+
+An identity decision merges two facilities that are the same real-world place. It names one survivor and one or more duplicates by exact `(agency_code, source_entity_id)`, never by name similarity, and it records the evidence and reviewer role in `data/curated/identity/`. Validation resolves every ref before any write: no facility fails `CURATED_REF_NOT_FOUND`, more than one fails `CURATED_REF_AMBIGUOUS`, and a merged tombstone fails `CURATED_REF_NOT_FOUND` with a tombstone reason. Each duplicate becomes an accepted `quality.match_candidates` row with `match_method='curated_identity'` and is then applied through the audited merge path.
+
+A merge remaps `core.facility_relationships`: an edge endpoint on the duplicate moves to the survivor, a duplicate edge collapses to one row with `merged_from` evidence, and a self-loop is removed. A merge that would leave a child with two distinct `PARENT_OF` parents fails `RELATIONSHIP_MULTI_PARENT` before any canonical row moves. Undo restores the original endpoints and recreates deduplicated or collapsed edges; if the audit no longer matches the stored rows, undo fails closed.
+
+```bash
+uv run philfacilities-ingest curated validate --path data/curated --only identity
+uv run philfacilities-ingest curated apply --path data/curated --only identity          # dry run
+uv run philfacilities-ingest curated apply --path data/curated --only identity --apply
+```
+
+The decision file is append-only after it has been applied. Reapplying it is a no-op because every duplicate ref now resolves to the survivor. The UPLB pair in `data/curated/identity/2026-12-03-uplb.jsonl` is the first real case: the OSM campus parent merges into the CHED/Wikipedia parent, and both OSM College of Arts and Sciences records merge into the Wikipedia child, leaving one parent with nine children before the reviewed campus manifest adds CPAf and the Graduate School.
 
 ### Enrichment-only and link-only releases
 
@@ -205,9 +232,30 @@ An adapter may set `FacilityCandidate.enrichment_only=True` when rows add eviden
 
 ### Campus parent links
 
-A candidate may set `FacilityCandidate.parent` to a `ParentRef` carrying the parent's exact `(agency_code, source_entity_id)`. The pipeline resolves the parent through the same stored source link used by crosswalks — never by name — and writes one `PARENT_OF` edge with the parent as subject and the child as object. The edge is upserted, so replaying a release refreshes its source record and evidence without creating a duplicate. If the parent cannot be resolved, no child facility is created: the source record stays as evidence with an `unresolved_parent_facility` quality issue.
+A candidate may set `FacilityCandidate.parent` to a `ParentRef` carrying the parent's exact `(agency_code, source_entity_id)`. The pipeline resolves the parent through the same stored source link used by crosswalks; never by name; and writes one `PARENT_OF` edge with the parent as subject and the child as object. The edge is upserted, so replaying a release refreshes its source record and evidence without creating a duplicate. If the parent cannot be resolved, no child facility is created: the source record stays as evidence with an `unresolved_parent_facility` quality issue.
 
 `link_refs` resolve first, so a child article crosswalked to an existing OSM or CHED facility attaches the relationship to that canonical record instead of creating a duplicate. The Wikipedia campus adapter uses `enrichment_only=True` plus `link_only=True` for the parent and `enrichment_only=True` for children, so article-level facts fill gaps without renaming, reclassifying, or duplicating the existing institution. Children created from an article are `facility_unit` records with their own slug and location; they remain in the map and directory alongside the parent.
+
+#### Reviewed campus manifests
+
+A reviewed manifest under `data/curated/campuses/<campus-key>.json` is the only reviewed source of a campus hierarchy. It names the parent and every unit by exact `(agency_code, source_entity_id)` refs, records the official unit list and review date, and may create a genuinely missing unit from an evidence-backed `create` block. The JSON Schema is `data/curated/schema/campus.schema.json`. A manifest never links by name, never reclassifies an existing child, and never invents a coordinate.
+
+```bash
+uv run philfacilities-ingest campus validate --path data/curated/campuses
+uv run philfacilities-ingest campus ingest --path data/curated/campuses --apply
+uv run philfacilities-ingest campus reconcile --path data/curated/campuses --apply
+uv run philfacilities-ingest campus coverage --output var/reports/data-integrity/campus-coverage.json
+```
+
+`campus ingest` resolves every ref and writes one deterministic `curated-campuses` release, one source record per parent/unit, and the curated source links. `campus reconcile` writes the `PARENT_OF` edges and fills PSGCs after all merges; it is idempotent. Both stages share the same exact-ref resolution. A ref that resolves to no facility fails `CAMPUS_REF_NOT_FOUND`; a ref linked to more than one facility fails `CAMPUS_REF_AMBIGUOUS`; a merged tombstone or internal record fails `CAMPUS_REF_TOMBSTONE`.
+
+Reconcile enforces one `PARENT_OF` parent per child (`CAMPUS_MULTI_PARENT`) and one level of hierarchy. If the parent's current location has no PSGC, a new current row keeps the existing point and adds the manifest PSGC with `method='campus_manifest_psgc'`; a differing parent PSGC fails `CAMPUS_PSGC_CONFLICT` rather than overwriting it. A child with no PSGC inherits the parent code with `method='campus_parent_psgc'`; a child that already has a different PSGC keeps it and records `CAMPUS_CHILD_PSGC_DIFFERS`. A child with no point gets an administrative-only row with no coordinates and a `CAMPUS_LOCATION_UNSUPPORTED` warning. The old current location row is demoted to history, never deleted.
+
+`finalize-data --apply` runs the reconcile and coverage as its last passes, after fusion. `campus coverage` classifies each known candidate as `linked`, `single_unit`, `unresolved`, or `not_a_campus`, with the manifest, official list, counts, and warnings as evidence. The report also publishes the linked share of the top 500 priority candidates, regional and facility-type breakdowns, and the unresolved queue with missing evidence and an owner role.
+
+The census is conservative. A name prefix, shared PSGC plus proximity, OSM `amenity=university|college`, or an existing `PARENT_OF` edge can queue a candidate, but none can write an edge. OSM `amenity=school` is deliberately not a campus signal because the extract tags every school that way. Only a reviewed manifest with exact refs creates or retires an edge.
+
+Phase 4 links UPLB: one parent, eleven children, one College of Arts and Sciences, and a PSGC on every child. Phase 5 adds UST: one parent, fourteen existing units linked by exact ref, and seven official higher-education units still unresolved (Graduate School, Graduate School of Law, College of Nursing, Faculty of Pharmacy, College of Rehabilitation Sciences, Institute of Religion, and College of Science). The UST official list is marked incomplete so the missing units stay in the backlog. Phase 5 also adds 28 more reviewed campus manifests, for 30 linked campuses and 108 `PARENT_OF` edges in total; every linked child carries a PSGC and a point, and every unresolved candidate stays in the coverage census with a class, reason, missing evidence, and owner. The Wikipedia UPLB and UST code seeds are retired and write no parent edges; the manifests are the only source of those relationships.
 
 ## 10. Idempotency and failure behaviour
 
@@ -224,7 +272,7 @@ A candidate may set `FacilityCandidate.parent` to a `ParentRef` carrying the par
 | `--reprocess` / `--force-reapply` | Rebuild derived rows; `--force-reapply` re-applies even unchanged payloads for new child tables |
 | `source replay` | Verifies SHA-256 and reprocesses the existing release |
 
-`--reprocess` skips unchanged already-linked rows so replay cannot churn canonical names. Use `--force-reapply` when adding a new derived table, then review the affected release — it can let a competing source change an established value.
+`--reprocess` skips unchanged already-linked rows so replay cannot churn canonical names. Use `--force-reapply` when adding a new derived table, then review the affected release; it can let a competing source change an established value.
 
 ## 11. Reports and monitoring
 
@@ -242,7 +290,7 @@ Operator procedures: [source monitoring](operations/source-monitoring-runbook.md
 ## 12. Write-path throughput settings
 
 - **Deferred view refresh.** Each release transaction disables LLVM JIT and
-  sets `synchronous_commit` from `IngestSettings` (`off` by default — raw
+  sets `synchronous_commit` from `IngestSettings` (`off` by default; raw
   releases are immutable and SHA-256 verified before any canonical write, so a
   crash leaves the interrupted release to be superseded on retry). Production
   jobs that require strict local commit visibility can set
@@ -294,7 +342,7 @@ Operator procedures: [source monitoring](operations/source-monitoring-runbook.md
   compact rows instead of a fully materialised candidate list. It implements
   `len`/iteration/indexing and lazily builds `FacilityCandidate` dataclasses, so
   `test_adapter_contract.py` and every existing consumer see the same objects.
-  `ParsedRelease.native_batch` (alias `_native_batch`) carries the capsule, and
+  `ParsedRelease.native_batch` carries the capsule, and
   the runner registers it in `session.info` for the future binary-COPY apply
   stage without changing `parse`/`validate`/`normalize`. The EBEIS adapter now
   returns a `CandidateBatch` whose compact rows come from the Rust HTML stream,
@@ -334,13 +382,10 @@ Operator procedures: [source monitoring](operations/source-monitoring-runbook.md
   are pending during the insert; the apply loop receives lightweight ID-only
   records. Verify with `apps/ingestion/tests/test_binary_copy_staging.py` and the
   exact `test_golden_replay.py` snapshot.
-- **Polite async acquisition pool.** `AsyncHttpAcquirer` issues conditional GETs
-  concurrently, with one semaphore per hostname so a publisher's per-host
-  budget is respected while unrelated hosts proceed in parallel. Responses are
-  streamed and hashed incrementally; a `304` short-circuits with empty content.
-  It uses the same identified user agent and blocker rules as the sync path and
-  never bypasses access controls. Multi-file connector wiring is still in
-  progress.
+- **Synchronous acquisition only.** The async acquisition pool was removed;
+  every connector fetches through the sync `HttpAcquirer` (conditional GETs,
+  retries, identified user agent, blocker rules; never bypasses access
+  controls).
 - **Native parsers, same contracts.** When `philfacilities_native` is built,
   the OSM GeoParquet adapter streams only the columns it uses (never the binary
   `geom` column), the DOH NHFR adapter streams typed XLSX cells through
@@ -392,7 +437,7 @@ Operator procedures: [source monitoring](operations/source-monitoring-runbook.md
   lookup with the reference `BoundaryIndex`.
 - **Set-based finishing passes.** `location_preference.py` ranks OSM candidates
   and current rows in one query, then retires, promotes, and writes change
-  events/assertions in four set-based statements — a fixed cost regardless of
+  events/assertions in four set-based statements; a fixed cost regardless of
   batch size. Displaced locations remain as history with their provenance.
 - **Ordered keys.** High-volume tables use RFC 9562 UUIDv7 primary keys
   (`philfacilities_api.uuid7.uuid7` in the ORM, `public.gen_uuidv7()` for

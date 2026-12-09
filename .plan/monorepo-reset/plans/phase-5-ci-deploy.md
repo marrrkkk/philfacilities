@@ -1,9 +1,9 @@
-# Phase 5 — CI and deployment
+# Phase 5: CI and deployment
 
-> **Goal** — Make the new layout the one CI and both hosts actually build, and prove it with dry runs.
-> **Change type** — CI, build, migration, and deployment configuration. No product behavior changes.
-> **Depends on** — Phase 4 exit gate.
-> **Exit gate** — CI is green on the branch; native tests run in CI; Heroku and Vercel dry runs
+> **Goal**: Make the new layout the one CI and both hosts actually build, and prove it with dry runs.
+> **Change type**: CI, build, migration, and deployment configuration. No product behavior changes.
+> **Depends on**: Phase 4 exit gate.
+> **Exit gate**: CI is green on the branch; native tests run in CI; Heroku and Vercel dry runs
 > succeed; no workflow references an old path.
 
 ## 1. Preconditions
@@ -319,11 +319,11 @@ Expected: no output.
 
 Specific checks:
 
-- `scripts/build_public_projection.py` — Alembic path unchanged, imports still valid.
-- `apps/ingestion/scripts/ingest_benchmark.py` — Alembic path unchanged, benchmark module paths updated.
-- `scripts/smoke_check.sh` — API URL and website URL unchanged.
-- `apps/ingestion/scripts/parser_parity.py` — command updated in docs.
-- `apps/api/scripts/api_benchmark.py` — command updated in docs.
+- `scripts/build_public_projection.py`: Alembic path unchanged, imports still valid.
+- `apps/ingestion/scripts/ingest_benchmark.py`: Alembic path unchanged, benchmark module paths updated.
+- `scripts/smoke_check.sh`: API URL and website URL unchanged.
+- `apps/ingestion/scripts/parser_parity.py`: command updated in docs.
+- `apps/api/scripts/api_benchmark.py`: command updated in docs.
 
 ## 7. CI gate
 

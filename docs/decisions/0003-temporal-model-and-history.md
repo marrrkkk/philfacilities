@@ -1,4 +1,4 @@
-# 0003 — Append-only source releases and explicit change history
+# 0003: Append-only source releases and explicit change history
 
 - **Status:** Accepted
 - **Date:** 2026-11-14

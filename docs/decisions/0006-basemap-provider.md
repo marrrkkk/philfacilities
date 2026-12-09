@@ -1,4 +1,4 @@
-# 0006 — MapLibre renderer with a configurable, licensed basemap
+# 0006: MapLibre renderer with a configurable, licensed basemap
 
 - **Status:** Proposed for production; OpenStreetMap demo configuration in use
 - **Date:** 2026-11-15
@@ -45,7 +45,7 @@ maximum zoom.
 
 ## Evidence
 
-`apps/web/src/lib/map-style.ts`,
-`apps/web/src/components/atlas/satellite-map.tsx`,
-`apps/web/src/components/map/location-map.tsx`, `.env.example`, and the map tests
-in `apps/web/e2e/app.spec.ts` and `apps/web/e2e/atlas.spec.ts`.
+`apps/website/src/lib/map-style.ts`,
+`apps/website/src/components/atlas/satellite-map.tsx`,
+`apps/website/src/components/map/location-map.tsx`, `.env.example`, and the map tests
+in `apps/website/e2e/app.spec.ts` and `apps/website/e2e/atlas.spec.ts`.

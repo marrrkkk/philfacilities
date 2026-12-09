@@ -3,7 +3,7 @@
 [![CI](https://github.com/marrrkkk/philfacilities/actions/workflows/ci.yml/badge.svg)](https://github.com/marrrkkk/philfacilities/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
-**An open, source-linked registry of Philippine schools, health facilities, public-service facilities, and community venues — exposed as reusable public data infrastructure.**
+**An open, source-linked registry of Philippine schools, health facilities, public-service facilities, and community venues; exposed as reusable public data infrastructure.**
 
 PhilFacilities acquires publicly available and permitted government and community datasets, preserves every original release, normalizes records without destroying source values, enforces a documented publication gate, and serves the result through a read-only API, searchable directory, map, bulk downloads, and an MCP server for AI clients. It is built for researchers, journalists, service designers, civic technologists, and developers who need attributable facility data rather than an unsourced point on a map.
 
@@ -13,10 +13,10 @@ PhilFacilities acquires publicly available and permitted government and communit
 
 Facility data in the Philippines is scattered across agency PDFs, directories, GIS layers, and FOI responses, often without stable identifiers, machine-readable formats, or reuse terms. PhilFacilities makes that data **findable, attributable, and safely reusable**:
 
-- **Source-linked** — every published field traces back to an exact source record, release, checksum, and retrieval time.
-- **Honest about uncertainty** — missing values stay missing; centroid and geocoded points are labelled; registry presence is never presented as "open now".
-- **Rights-aware** — publication is gated in code by a recorded rights decision; restricted and personal data stay out of public outputs.
-- **API-first** — the OpenAPI contract is the product; the directory, map, MCP server, and third-party clients all consume the same publication-gated `/v1` API.
+- **Source-linked**: every published field traces back to an exact source record, release, checksum, and retrieval time.
+- **Honest about uncertainty**: missing values stay missing; centroid and geocoded points are labelled; registry presence is never presented as "open now".
+- **Rights-aware**: publication is gated in code by a recorded rights decision; restricted and personal data stay out of public outputs.
+- **API-first**: the OpenAPI contract is the product; the directory, map, MCP server, and third-party clients all consume the same publication-gated `/v1` API.
 
 ## What you can do
 
@@ -87,11 +87,11 @@ curl -s http://127.0.0.1:8010/v1/downloads/facilities.csv -o facilities.csv
 
 Full filter tables, error envelope, caching, and the publication boundary are in the [Public API guide](docs/api.md). The machine-readable contract is [`packages/api-client/openapi.json`](packages/api-client/openapi.json); a generated TypeScript client lives in `packages/api-client`. The [Data dictionary](docs/data-dictionary.md) documents every consumer-facing field.
 
-Errors use a consistent envelope: `{ "error": { "code", "message", "details", "request_id" } }`. Every response carries `X-Request-ID` and `X-Response-Time-Ms`.
+Errors use a flat envelope: `{ "code", "message", "details", "request_id" }`, with no outer `error` key. Every response carries `X-Request-ID` and `X-Response-Time-Ms`.
 
 ## MCP for AI clients
 
-A read-only [MCP](docs/mcp.md) server calls the same publication-gated `/v1` API as the web app — no database credentials, no separate rights gate, no reshaped responses. Ten curated tools cover facility search and provenance, nearby search, geography, population, sources, coverage, taxonomy, and downloads.
+A read-only [MCP](docs/mcp.md) server calls the same publication-gated `/v1` API as the web app; no database credentials, no separate rights gate, no reshaped responses. Ten curated tools cover facility search and provenance, nearby search, geography, population, sources, coverage, taxonomy, and downloads.
 
 ```bash
 just mcp        # stdio (requires just api)
@@ -165,14 +165,14 @@ These describe processed source records, not the national facility universe. The
 
 ## Data integrity and rights
 
-1. **Source truth is preserved** — original files, values, identifiers, and releases are not overwritten.
-2. **Every value is attributable** — agency, dataset, release, retrieval time, reference period, source record, and checksum are retained.
-3. **Unknown is not zero or false** — missing coordinates, status, capacity, and dates stay unknown.
-4. **No destructive merges** — exact identifiers link records; ambiguous candidates retain evidence.
-5. **No misleading freshness** — source publication date, reference period, retrieval time, and processing time are separate.
-6. **Rights are enforced in code** — verified public availability can support publication when no explicit prohibition applies; explicit restrictions, agreements, and privacy limits control.
-7. **A map is not the only product** — every map result is discoverable through text search and list views.
-8. **No invented coverage** — counts describe ingested records, not the national facility universe.
+1. **Source truth is preserved**: original files, values, identifiers, and releases are not overwritten.
+2. **Every value is attributable**: agency, dataset, release, retrieval time, reference period, source record, and checksum are retained.
+3. **Unknown is not zero or false**: missing coordinates, status, capacity, and dates stay unknown.
+4. **No destructive merges**: exact identifiers link records; ambiguous candidates retain evidence.
+5. **No misleading freshness**: source publication date, reference period, retrieval time, and processing time are separate.
+6. **Rights are enforced in code**: verified public availability can support publication when no explicit prohibition applies; explicit restrictions, agreements, and privacy limits control.
+7. **A map is not the only product**: every map result is discoverable through text search and list views.
+8. **No invented coverage**: counts describe ingested records, not the national facility universe.
 
 The full policy, including the eligibility checklist, rights states, and takedown process, is in [Data policy](docs/data-policy.md).
 
@@ -180,21 +180,21 @@ The full policy, including the eligibility checklist, rights states, and takedow
 
 Start with the [documentation index](docs/README.md), or jump directly to:
 
-1. [Getting started](docs/getting-started.md) — setup, running the stack, troubleshooting
-2. [Architecture](docs/architecture.md) — services and boundaries
-3. [Public API](docs/api.md) — developer-facing API usage
-4. [Data model](docs/data-model.md) — schema, identity, provenance
-5. [Data dictionary](docs/data-dictionary.md) — consumer-facing fields and vocabularies
-6. [Ingestion](docs/ingestion.md) — how records become canonical
-7. [Methodology](docs/methodology.md) — the full public method, techniques and limits
-8. [Adding a source](docs/adding-a-source.md) — new source checklist
-9. [Sources](docs/sources.md) — research register and access reality
-10. [Data policy](docs/data-policy.md) — rights, privacy, publication
+1. [Getting started](docs/getting-started.md); setup, running the stack, troubleshooting
+2. [Architecture](docs/architecture.md); services and boundaries
+3. [Public API](docs/api.md); developer-facing API usage
+4. [Data model](docs/data-model.md); schema, identity, provenance
+5. [Data dictionary](docs/data-dictionary.md); consumer-facing fields and vocabularies
+6. [Ingestion](docs/ingestion.md); how records become canonical
+7. [Methodology](docs/methodology.md); the full public method, techniques and limits
+8. [Adding a source](docs/adding-a-source.md); new source checklist
+9. [Sources](docs/sources.md); research register and access reality
+10. [Data policy](docs/data-policy.md); rights, privacy, publication
 11. [Web app](docs/web.md) and [Design system](docs/design-system.md)
-12. [MCP](docs/mcp.md) — AI client adapter
+12. [MCP](docs/mcp.md); AI client adapter
 13. [Testing](docs/testing.md) and [Operations](docs/operations.md)
 14. [Contributing](docs/contributing.md)
-15. [Decisions](docs/decisions/README.md) — architecture decision records
+15. [Decisions](docs/decisions/README.md); architecture decision records
 
 Generated reports go to `var/reports/` and are not source-controlled. Regenerate them with `uv run python apps/ingestion/scripts/generate_data_reports.py` and `PHILFACILITIES_API_URL=http://127.0.0.1:8010 uv run python apps/api/scripts/capture_api_examples.py`.
 

@@ -1,10 +1,10 @@
-# Phase 6 — Rust for measured slow paths
+# Phase 6: Rust for measured slow paths
 
-> **Goal** — Move only profiled, CPU-bound hot paths to Rust, one unit at a time, with proof and a
+> **Goal**: Move only profiled, CPU-bound hot paths to Rust, one unit at a time, with proof and a
 > fallback.
-> **Change type** — Behavior-preserving performance changes inside an app.
-> **Depends on** — Phase 5 for stable CI and commands; Phase 1 for app-local crate placement.
-> **Exit gate** — Every port has profile evidence, `diff` N/N, `gate` pass, a benchmark that is not
+> **Change type**: Behavior-preserving performance changes inside an app.
+> **Depends on**: Phase 5 for stable CI and commands; Phase 1 for app-local crate placement.
+> **Exit gate**: Every port has profile evidence, `diff` N/N, `gate` pass, a benchmark that is not
 > slower, parity tests, a tested Python fallback, and dated evidence.
 
 ## 1. Non-negotiable policy
@@ -95,9 +95,9 @@ Order is a hypothesis. Measurements decide.
 Before selecting a unit, confirm the recorded evidence and reproduce the workload:
 
 - [Ingestion performance evidence](../../../docs/operations/evidence/2026-11-16-ingest-performance/README.md)
-  — EBEIS 573.0 s, OSM 914.8 s, stale reparse 35.8 s.
+ ; EBEIS 573.0 s, OSM 914.8 s, stale reparse 35.8 s.
 - [Search improvement evidence](../../../docs/operations/evidence/2026-11-24-search-improvement/README.md)
-  — exact search p95 1,271 ms, browse 204 ms, statistics 631 ms.
+ ; exact search p95 1,271 ms, browse 204 ms, statistics 631 ms.
 
 Do not quote these as the post-reset baseline. Re-run the same workload after Phase 5 and save the
 new numbers under `var/reports/monorepo-reset/phase-6/`. The Rust comparison uses the post-reset
@@ -338,8 +338,8 @@ uv run --group native maturin develop --release \
 uv run pytest --require-integration -q
 uv run python apps/ingestion/scripts/parser_parity.py --parser all --limit 2
 
-# Fallback path.
-PHILFACILITIES_DISABLE_NATIVE=1 uv run pytest -q
+# Fallback path: run with the extension absent so HAS_NATIVE=False.
+uv run pytest -q
 ```
 
 Use the actual feature flag or import mechanism you implemented. If the crate has no Python feature,

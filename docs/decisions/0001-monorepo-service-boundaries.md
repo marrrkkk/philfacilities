@@ -1,4 +1,4 @@
-# 0001 — Monorepo with independently deployable services
+# 0001: Monorepo with independently deployable services
 
 - **Status:** Accepted
 - **Date:** 2026-11-14
@@ -13,11 +13,13 @@ The project also needs to stay approachable for open-source contributors.
 
 Use one repository with independently deployable applications:
 
-- `apps/web` — Next.js App Router, TypeScript, shadcn/ui, Tailwind, MapLibre.
-- `apps/api` — FastAPI, Pydantic, SQLAlchemy, Alembic.
-- `apps/ingest` — Python source adapters and scheduled ETL.
-- `packages/api-client` — OpenAPI document and generated TypeScript client.
-- `infra/compose.yaml` — local PostgreSQL/PostGIS and test database.
+- `apps/web`: Next.js App Router, TypeScript, shadcn/ui, Tailwind, MapLibre.
+- `apps/api`: FastAPI, Pydantic, SQLAlchemy, Alembic.
+- `apps/ingest`: Python source adapters and scheduled ETL.
+- `packages/api-client`: OpenAPI document and generated TypeScript client.
+- `infra/compose.yaml`: local PostgreSQL/PostGIS and test database.
+
+> **Current layout:** `apps/website`, `apps/api`, `apps/ingestion`, and `packages/mcp`. ADR 0012 recorded the renames and the MCP move.
 
 pnpm manages the JavaScript workspace; uv manages the Python workspace. The API
 contract is the boundary: the web app consumes the generated client rather than
@@ -35,4 +37,4 @@ importing API code.
 ## Evidence
 
 `pnpm-workspace.yaml`, `pyproject.toml`, `apps/*`, `packages/api-client`, and
-[02 — Architecture](../architecture.md).
+[02; Architecture](../architecture.md).

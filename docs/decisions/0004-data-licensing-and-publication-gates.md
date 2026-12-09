@@ -1,4 +1,4 @@
-# 0004 — Separate code and data rights with publication gates
+# 0004: Separate code and data rights with publication gates
 
 - **Status:** Accepted; amended by [0008](0008-publicly-available-data-inclusion.md) for verified, publicly available datasets with no explicit prohibition
 - **Date:** 2026-11-14
@@ -34,4 +34,4 @@ and some releases are restricted or unpublished.
 
 `DATA-LICENSES.md`, `docs/sources.md`,
 `docs/data-policy.md`, and the publication-gate tests in
-`tests/test_data_quality.py`.
+`apps/ingestion/tests/test_data_quality.py`.

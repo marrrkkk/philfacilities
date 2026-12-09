@@ -1,11 +1,11 @@
 # Data dictionary
 
-> **Purpose** — The values a consumer sees through the public API, bulk downloads, and facility profiles.
-> **Audience** — API consumers, data analysts, web developers, and agents interpreting API responses.
-> **Machine contract** — [`packages/api-client/openapi.json`](../packages/api-client/openapi.json) defines types and required fields. Controlled vocabularies are owned by `packages/core/philfacilities_core/domain/taxonomy.py`; rights states by `packages/core/philfacilities_core/domain/rights.py`.
-> **See also** — [Public API](api.md) · [Data model](data-model.md) · [Data policy](data-policy.md) · [Sources](sources.md)
+> **Purpose**: The values a consumer sees through the public API, bulk downloads, and facility profiles.
+> **Audience**: API consumers, data analysts, web developers, and agents interpreting API responses.
+> **Machine contract**: [`packages/api-client/openapi.json`](../packages/api-client/openapi.json) defines types and required fields. Controlled vocabularies are owned by `packages/core/philfacilities_core/domain/taxonomy.py`; rights states by `packages/core/philfacilities_core/domain/rights.py`.
+> **See also**: [Public API](api.md) · [Data model](data-model.md) · [Data policy](data-policy.md) · [Sources](sources.md)
 
-This dictionary is descriptive. If it disagrees with the OpenAPI document or the vocabulary code, the code is authoritative — fix the prose in the same change.
+This dictionary is descriptive. If it disagrees with the OpenAPI document or the vocabulary code, the code is authoritative; fix the prose in the same change.
 
 The `/v1` public API is read-only: user-submitted corrections are internal and never appear in public responses; the only write surface is the opt-in intake outside `/v1` ([API](api.md) §12). Records that fail the publication gate are absent: they are not returned with `null` fields, a redacted name, or a "private" marker. Bulk data is available at `/v1/downloads/facilities.csv`, `facilities.parquet`, `schools.csv`, and `health-facilities.csv`.
 
@@ -21,7 +21,7 @@ The `/v1` public API is read-only: user-submitted corrections are internal and n
 8. **Synthetic records are labelled.** `is_synthetic: true` means the record is generated for demonstration and testing. It is not an official government record. The working database contains no synthetic facilities.
 9. **Source labels describe provenance, not authority.** OSM/HOT records are crowd-sourced map features. A PhilHealth accreditation confirms a time-bound benefit-package relationship, not a current service guarantee. BetterGov PSGC and population snapshots are supplementary mirrors, not the latest official PSA releases.
 10. **Rights are separate from the code licence.** The repository is Apache-2.0; the data is not. Each dataset carries its own redistribution state and publication gate.
-11. **`null` and `[]` mean different things.** `null` is no value supplied or established; `[]` is no publication-cleared rows for a collection — not "the facility has none". Neither is converted in `/v1`; `GET /v1/fields` publishes the rule and the measured fill ratio for each field, with an explicit scope denominator.
+11. **`null` and `[]` mean different things.** `null` is no value supplied or established; `[]` is no publication-cleared rows for a collection; not "the facility has none". Neither is converted in `/v1`; `GET /v1/fields` publishes the rule and the measured fill ratio for each field, with an explicit scope denominator.
 12. **Category coverage is source-driven.** All 16 taxonomy categories are queryable through `/v1/facilities`, but authoritative typed profiles exist mainly for schools and health because rights-cleared official sources exist for them. Other categories are largely discovery-layer records; absence of a profile is not absence of a facility.
 
 ## 2. Canonical facility
@@ -30,7 +30,7 @@ Endpoint: `GET /v1/facilities/{facility_id}?view=full|compact` (UUID or public s
 List: `GET /v1/facilities`
 Bulk: `GET /v1/downloads/facilities.csv`, `GET /v1/downloads/facilities.parquet`
 
-Summary fields are returned by the list, map, and nearby endpoints; full summaries include a compact `parent` link when the facility is a child. Detail adds the fields marked **detail only**. `view=full` is the default and unchanged. `view=compact` returns 12 keys — `id`, `name` (an alias of `display_name`, shared with map points), `slug`, `display_name`, `facility_type`, `facility_subtype`, `inclusion_class`, `ownership`, a reduced `location` (latitude, longitude, precision, address_text, psgc_code), a reduced `geography` (psgc_code, region_name, province_name, municipality_name), `source_refs`, and `updated_at`. It omits the `parent` link, constant fields, typed profiles, detail-only collections, and `quality` without issuing the detail queries.
+Summary fields are returned by the list, map, and nearby endpoints; full summaries include a compact `parent` link when the facility is a child. Detail adds the fields marked **detail only**. `view=full` is the default and unchanged. `view=compact` returns 12 keys; `id`, `name` (an alias of `display_name`, shared with map points), `slug`, `display_name`, `facility_type`, `facility_subtype`, `inclusion_class`, `ownership`, a reduced `location` (latitude, longitude, precision, address_text, psgc_code), a reduced `geography` (psgc_code, region_name, province_name, municipality_name), `source_refs`, and `updated_at`. It omits the `parent` link, constant fields, typed profiles, detail-only collections, and `quality` without issuing the detail queries.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -175,7 +175,7 @@ Role types: `OWNER`, `OPERATOR`, `MANAGER`, `HOST`, `LANDLORD`, `FUNDER`, `REGUL
 
 Relationship types: `LOCATED_WITHIN`, `SHARED_SITE`, `HOSTED_AT`, `PARENT_OF`, `SUCCESSOR_OF`, `REPLACED_BY`.
 
-`PARENT_OF` is directed: the parent is the subject and the campus unit is the object. A college, institute, school, or service unit inside a larger campus stays its own canonical facility (its own slug, location, sources, and publication state) and is linked as a child; it is never merged into the parent or hidden from the map and directory. Parent links resolve only by an exact agency entity crosswalk, never by name similarity.
+`PARENT_OF` is directed: the parent is the subject and the campus unit is the object. A college, institute, school, or service unit inside a larger campus stays its own canonical facility (its own slug, location, sources, and publication state) and is linked as a child; it is never merged into the parent or hidden from the map and directory. Parent links resolve only by an exact agency entity crosswalk, never by name similarity. A reviewed manifest in `data/curated/campuses/` is the authority for a campus hierarchy; `campus reconcile` writes the edges and fills a missing child PSGC from the parent. A child that already has a different PSGC keeps it and is reported as `CAMPUS_CHILD_PSGC_DIFFERS`; a parent whose current PSGC conflicts with the manifest fails `CAMPUS_PSGC_CONFLICT`.
 
 A regulator, licensor, accreditor, or funder is not an owner or operator. A recognition authority is not proof of operation.
 
@@ -497,9 +497,9 @@ For the current source-by-source state, use `GET /v1/sources`, `GET /v1/monitori
 
 ## 17. Related documents
 
-- [Data model](data-model.md) — canonical tables, provenance, constraints
-- [API](api.md) — every endpoint and filter
-- [Data policy](data-policy.md) — rights, privacy, publication gate
-- [Sources](sources.md) — source register and acquisition state
-- [Ingestion](ingestion.md) — how records become canonical
-- [Testing](testing.md) — contract and data tests
+- [Data model](data-model.md); canonical tables, provenance, constraints
+- [API](api.md); every endpoint and filter
+- [Data policy](data-policy.md); rights, privacy, publication gate
+- [Sources](sources.md); source register and acquisition state
+- [Ingestion](ingestion.md); how records become canonical
+- [Testing](testing.md); contract and data tests

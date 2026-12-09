@@ -9,11 +9,11 @@ FastAPI read API for the public `/v1` contract, its response schemas, query serv
 
 ## Layout
 
-- `philfacilities_api/api/` — one router per endpoint family; no SQL in routers
-- `philfacilities_api/services/` — query and response assembly
-- `philfacilities_api/schemas/` — response models, re-exported from `schemas/__init__.py`
-- `philfacilities_api/mcp_mount.py` — thin optional host for `packages/mcp`
-- `migrations/`, `alembic.ini` — the ordered schema history and runner
+- `philfacilities_api/api/`: one router per endpoint family; no SQL in routers
+- `philfacilities_api/services/`: query and response assembly
+- `philfacilities_api/schemas/`: response models, re-exported from `schemas/__init__.py`
+- `philfacilities_api/mcp_mount.py`: thin optional host for `packages/mcp`
+- `migrations/`, `alembic.ini`: the ordered schema history and runner
 
 ## Tests
 

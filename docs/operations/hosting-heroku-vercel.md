@@ -1,8 +1,8 @@
 # Hosting on Heroku + Vercel
 
-> **Audience** — An operator deploying a public instance.
-> **See also** — [Operations](../operations.md) · [MCP](../mcp.md) · [Data policy](../data-policy.md)
-> **Status** — This is the deployment runbook. The repository changes it depends on are committed; the cloud resources are **not** created by the repository.
+> **Audience**: An operator deploying a public instance.
+> **See also**: [Operations](../operations.md) · [MCP](../mcp.md) · [Data policy](../data-policy.md)
+> **Status**: This is the deployment runbook. The repository changes it depends on are committed; the cloud resources are **not** created by the repository.
 
 This runbook hosts the Next.js web app on **Vercel Hobby** and the FastAPI
 service, mounted MCP adapter, and PostgreSQL/PostGIS on **Heroku**. Ingest
@@ -26,13 +26,13 @@ New Relic (Student Pack, free): monitoring
 
 Three files make this repository deployable with Heroku's Python buildpack:
 
-- `.python-version` — Heroku's uv support requires it (`3.14` matches CI).
-- `Procfile` — binds Heroku's `$PORT`; the API's `__main__.py` otherwise
+- `.python-version`: Heroku's uv support requires it (`3.14` matches CI).
+- `Procfile`: binds Heroku's `$PORT`; the API's `__main__.py` otherwise
   hardcodes 8000:
   ```text
   web: uvicorn philfacilities_api.main:app --host 0.0.0.0 --port $PORT
   ```
-- `bin/post_compile` — the buildpack runs `uv sync --locked --no-default-groups`
+- `bin/post_compile`: the buildpack runs `uv sync --locked --no-default-groups`
   at the workspace root, which does not install uv **workspace members**. The
   API and MCP packages live in members, so the hook runs
   `uv sync --locked --all-packages --no-default-groups`.
@@ -246,7 +246,7 @@ The projection contains **229,274 public facilities** and their current
 locations, profiles, slug aliases, functions/roles/services/contacts, agencies,
 datasets, releases, population observations and geo lookups. It keeps slim
 `source.records` (no raw payload) and `source.facility_source_links` (no evidence)
-so detail pages and the publication gate work — the earlier 722 MB copy omitted
+so detail pages and the publication gate work; the earlier 722 MB copy omitted
 those tables and every facility detail request returned 404. It excludes
 `attribute_assertions`, fusions, snapshots, change history, quality issues,
 internal rows and non-current locations.

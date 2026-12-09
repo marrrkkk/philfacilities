@@ -1,11 +1,11 @@
 # Design system
 
-> **Reference** — https://fellowship.bettergov.ph/
-> **Audit evidence** — [`design-audit/reference-measurements.md`](design-audit/reference-measurements.md), `design-audit/reference/`, `design-audit/implementation/`
-> **Implementation** — `apps/website/src/app/globals.css`, `apps/website/src/components/`
-> **See also** — [Web app](web.md) · [Contributing](contributing.md)
+> **Reference**: https://fellowship.bettergov.ph/
+> **Audit evidence**: [`design-audit/reference-measurements.md`](design-audit/reference-measurements.md), `design-audit/reference/`, `design-audit/implementation/`
+> **Implementation**: `apps/website/src/app/globals.css`, `apps/website/src/components/`
+> **See also**: [Web app](web.md) · [Contributing](contributing.md)
 
-PhilFacilities borrows the fellowship reference's **visual language** — type, colour, geometry, header treatment, focus states — and not its campaign graphics, fellowship information architecture, or assets. The product layout is a task-oriented directory, map, and facility profile. The directory's two-state layout (landing coverage strip and "Recently updated" list; browse counts with a compact filter panel) is measured separately from the BetterGov open-data portal in [`design-audit/reference-measurements.md`](design-audit/reference-measurements.md) §10.
+PhilFacilities borrows the fellowship reference's **visual language**: type, colour, geometry, header treatment, focus states; and not its campaign graphics, fellowship information architecture, or assets. The product layout is a task-oriented directory, map, and facility profile. The directory's two-state layout (landing coverage strip and "Recently updated" list; browse counts with a compact filter panel) is measured separately from the BetterGov open-data portal in [`design-audit/reference-measurements.md`](design-audit/reference-measurements.md) §10.
 
 ## 1. Mandatory rule
 
@@ -44,7 +44,7 @@ Implemented in `apps/website/src/app/globals.css`.
 
 The header renders at `rgba(0,34,110,0.94)` with a `1px` bottom rule; ink sections use `#0a0a0a` with white text. Do not introduce a second palette.
 
-The interactive API reference at `/docs` mirrors these tokens in `apps/api/philfacilities_api/scalar_theme.py` — light and dark modes, square corners, the `#ffcf4a` focus ring, and code-block surfaces with an accessible syntax palette. Dark mode uses ink surfaces with sun-yellow actions and a lightened blue for links. Update that file in the same change when a token changes.
+The interactive API reference at `/docs` mirrors these tokens in `apps/api/philfacilities_api/scalar_theme.py`; light and dark modes, square corners, the `#ffcf4a` focus ring, and code-block surfaces with an accessible syntax palette. Dark mode uses ink surfaces with sun-yellow actions and a lightened blue for links. Update that file in the same change when a token changes.
 
 ## 4. Typography
 
@@ -80,7 +80,7 @@ Keep square corners and 1px rules; do not round controls into default shadcn pil
 
 ## 6. Header and navigation
 
-`apps/website/src/components/site-header.tsx` reproduces the reference header treatment with PhilFacilities labels: sticky full-width deep-blue header at 94% opacity with a 1px bottom rule; original PF mark and wordmark (never BetterGov/Fellowship marks); desktop links Directory, Map, Data & Sources, API, About; active link with sun-yellow underline; primary "Browse facilities" action in sun yellow. Desktop links/actions hide at 1024px and below, replaced by a 40px ghost Menu button; the mobile menu is a full-width panel with 52px ruled rows, trailing arrows, and a primary action. Menu changes to Close, `aria-expanded`/`aria-controls` are set, Escape closes and returns focus.
+`apps/website/src/components/layout/site-header.tsx` reproduces the reference header treatment with PhilFacilities labels: sticky full-width deep-blue header at 94% opacity with a 1px bottom rule; original PF mark and wordmark (never BetterGov/Fellowship marks); desktop links Directory, Map, Data & Sources, API, About; active link with sun-yellow underline; primary "Browse facilities" action in sun yellow. Desktop links/actions hide at 1024px and below, replaced by a 40px ghost Menu button; the mobile menu is a full-width panel with 52px ruled rows, trailing arrows, and a primary action. Menu changes to Close, `aria-expanded`/`aria-controls` are set, Escape closes and returns focus.
 
 Do not replace the global header with a dashboard sidebar. A directory filter sidebar is a page-level control, not global navigation.
 

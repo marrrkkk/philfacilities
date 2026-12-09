@@ -1,4 +1,4 @@
-# 0005 — Preserve coordinate precision; never auto-merge
+# 0005: Preserve coordinate precision; never auto-merge
 
 - **Status:** Accepted
 - **Date:** 2026-11-14
@@ -35,6 +35,6 @@ records with distant coordinates are unlikely to be the same facility.
 
 ## Evidence
 
-`docs/data-model.md`, `apps/ingest/philfacilities_ingest/pipeline/`,
-`apps/web/src/components/map/location-map.tsx`, and coordinate tests in
-`tests/test_api_integration.py` and `tests/test_data_quality.py`.
+`docs/data-model.md`, `apps/ingestion/philfacilities_ingest/pipeline/`,
+`apps/website/src/components/map/location-map.tsx`, and coordinate tests in
+`tests/test_api_integration.py` and `apps/ingestion/tests/test_data_quality.py`.

@@ -1,4 +1,4 @@
-# 0010 — Anonymous correction intake with reviewed, source-backed application
+# 0010: Anonymous correction intake with reviewed, source-backed application
 
 - **Status:** Accepted
 - **Date:** 2026-11-24
@@ -17,7 +17,7 @@ Add a **separate, opt-in correction intake** that records user reports as intern
 - The write surface is `POST /intake/corrections`, explicitly **outside** the read-only `/v1` contract. It writes one `quality.correction_suggestions` row with `status = pending`; canonical fields, source links, and the publication gate are untouched by intake. `/v1` stays read-only and MCP stays a read-only client of `/v1`.
 - Intake is **disabled by default**. API settings: `PHILFACILITIES_CORRECTION_INTAKE_ENABLED` (default `false`), `PHILFACILITIES_CORRECTION_RATE_LIMIT_PER_MINUTE` (default `10`), `PHILFACILITIES_CORRECTION_TURNSTILE_SECRET` (optional). Web build flags: `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED`, `NEXT_PUBLIC_CORRECTION_TURNSTILE_SITEKEY`. CORS allows POST only from the configured web origins; with intake disabled the route returns 404 regardless of origin.
 - Only an allowlist of attributes may be reported: `facility_subtype`, `ownership`, `ownership_type`, `operator_type`, `record_status`. Never names, coordinates, inclusion class, publication status, or operational/licence status.
-- A submission is **not authoritative evidence**. It never changes data on its own and the source itself is never overwritten — a discrepancy is recorded instead. `evidence_url` is optional at submit and mandatory at accept.
+- A submission is **not authoritative evidence**. It never changes data on its own and the source itself is never overwritten; a discrepancy is recorded instead. `evidence_url` is optional at submit and mandatory at accept.
 - Maintainer CLI triage: `corrections list`, `corrections accept`, `corrections reject`, `corrections apply`. An accepted, evidence-backed suggestion yields a reviewed, source-linked assertion and an append-only `history.facility_change_events` entry. Public data changes only after review; the publication gate is unchanged.
 - Suggestion statuses: `pending`, `accepted`, `rejected`, `applied`. Reviewer name, review note, and evidence are private, mirroring `quality.match_candidates`. The public change event's `changed_by` is the non-personal label `correction-review:<suggestion_id>` so reviewer names are never published.
 
@@ -32,9 +32,9 @@ Add a **separate, opt-in correction intake** that records user reports as intern
 
 ## Evidence
 
-- [`docs/api.md`](../api.md) — intake endpoint, request/response, error codes, configuration
-- [`docs/data-model.md`](../data-model.md) — `quality.correction_suggestions` and the evidence invariant
-- [`docs/data-policy.md`](../data-policy.md) — user-submitted corrections and the unchanged publication gate
-- [`docs/web.md`](../web.md) — opt-in intake form and build flags
-- [`docs/operations.md`](../operations.md) and [`docs/operations/security-review.md`](../operations/security-review.md) — rate cap, Turnstile, per-process caveat, reviewer privacy
-- [`SECURITY.md`](../../SECURITY.md) — scope and no-PII boundary
+- [`docs/api.md`](../api.md); intake endpoint, request/response, error codes, configuration
+- [`docs/data-model.md`](../data-model.md); `quality.correction_suggestions` and the evidence invariant
+- [`docs/data-policy.md`](../data-policy.md); user-submitted corrections and the unchanged publication gate
+- [`docs/web.md`](../web.md); opt-in intake form and build flags
+- [`docs/operations.md`](../operations.md) and [`docs/operations/security-review.md`](../operations/security-review.md); rate cap, Turnstile, per-process caveat, reviewer privacy
+- [`SECURITY.md`](../../SECURITY.md); scope and no-PII boundary

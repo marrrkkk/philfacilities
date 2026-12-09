@@ -7,12 +7,12 @@ pipeline.
 
 Every candidate must end in one of two states:
 
-1. **included** — the exact public release was downloaded or inspected, verified, and ingested
+1. **included**: the exact public release was downloaded or inspected, verified, and ingested
    automatically, with checksum, schema, record count, dates, coverage, publisher identity and rights
    evidence recorded. A release does not need an explicit licence or permission: public
    availability, official publisher identity and verification are sufficient when there is no
    explicit prohibition;
-2. **skipped** — the exact URL was tested and the source was skipped automatically because it is
+2. **skipped**: the exact URL was tested and the source was skipped automatically because it is
    unreachable, needs a login/agreement/FOI/CAPTCHA or other human step, carries an explicit
    restriction, or is otherwise ineligible. The machine-readable reason, alternate official route and
    next automatic retry are recorded. There is no human review or blocked queue.
@@ -26,14 +26,14 @@ coverage**, not a claim that every possible source has been found.
 
 Read first:
 
-- [`README.md`](README.md) — current platform state and published-source caveats.
-- [`docs/sources.md`](docs/sources.md) — research register and evidence narrative.
-- [`data/sources/source-candidates.json`](data/sources/source-candidates.json) — candidate baseline.
-- [`docs/ingestion.md`](docs/ingestion.md) — release lifecycle, acquisition, validation and fusion.
-- [`docs/adding-a-source.md`](docs/adding-a-source.md) — adapter/connector contract.
-- [`docs/data-policy.md`](docs/data-policy.md) — inclusion, rights, privacy and publication rules.
+- [`README.md`](README.md); current platform state and published-source caveats.
+- [`docs/sources.md`](docs/sources.md); research register and evidence narrative.
+- [`data/sources/source-candidates.json`](data/sources/source-candidates.json); candidate baseline.
+- [`docs/ingestion.md`](docs/ingestion.md); release lifecycle, acquisition, validation and fusion.
+- [`docs/adding-a-source.md`](docs/adding-a-source.md); adapter/connector contract.
+- [`docs/data-policy.md`](docs/data-policy.md); inclusion, rights, privacy and publication rules.
 - [`docs/data-model.md`](docs/data-model.md) and
-  [`docs/data-dictionary.md`](docs/data-dictionary.md) — canonical fields and null semantics.
+  [`docs/data-dictionary.md`](docs/data-dictionary.md); canonical fields and null semantics.
 
 The current registry is a **baseline, not a ceiling**. Check actual state:
 
@@ -193,10 +193,11 @@ facility directory.
 Cover every category in
 [`packages/core/philfacilities_core/domain/taxonomy.py`](packages/core/philfacilities_core/domain/taxonomy.py):
 
-`GOV_ADMIN`, `COMMUNITY`, `EDUCATION`, `HEALTH`, `EMERGENCY_DRM`, `SOCIAL_WELFARE`,
-`SPORTS_RECREATION`, `PUBLIC_SPACE`, `CULTURE_KNOWLEDGE`, `PUBLIC_COMMERCE`,
-`UTILITIES_SANITATION`, `TRANSPORT`, `ENVIRONMENT_AGRI`, `HOUSING_SETTLEMENT`,
-`JUSTICE_CORRECTIONS`, `OTHER_QUALIFYING`.
+`school`, `health_facility`, `government_office`, `community_facility`,
+`emergency_facility`, `library`, `museum`, `social_welfare_facility`,
+`public_market`, `transport_facility`, `utility_facility`, `environmental_monitoring`,
+`public_space`, `cultural_facility`, `agricultural_facility`, `justice_facility`,
+`housing_service`, `other_qualifying_facility`.
 
 ### 4.2 Geographic universe
 
@@ -407,7 +408,7 @@ Apply this decision table automatically; never send a source to a human queue:
 
 | Condition | Decision |
 |---|---|
-| Public, official, verified, no explicit prohibition — including no licence, no terms page or unstated permission | `PUBLISH` institutional fields with `redistribution_status=publicly_available_verified`, `publication_status=published`, attribution, provenance and takedown route |
+| Public, official, verified, no explicit prohibition; including no licence, no terms page or unstated permission | `PUBLISH` institutional fields with `redistribution_status=publicly_available_verified`, `publication_status=published`, attribution, provenance and takedown route |
 | Explicit prohibition on redistribution or publication | `SKIPPED`; keep the raw release internally as evidence, publish no facility rows |
 | Login, agreement, FOI request, CAPTCHA or other human-only access | `SKIPPED` with `HUMAN_ACCESS_REQUIRED`; record the public alternate route and the next automatic retry |
 | Personal-data fields (individual names, contact details, personal identifiers) | Redact or omit the fields; publish the facility record only if it remains meaningful |
@@ -556,8 +557,8 @@ better than a larger unverified one.
 
 ## 9. Pipeline adjustment mandate
 
-The rebuild is allowed to change `apps/ingestion/` — adapters, validators, canonical writes, matching,
-fusion, reports and CLI — when the current implementation cannot retain valid source data. Make the
+The rebuild is allowed to change `apps/ingestion/`; adapters, validators, canonical writes, matching,
+fusion, reports and CLI; when the current implementation cannot retain valid source data. Make the
 smallest change that recovers the data without weakening provenance, rights or identity guarantees.
 Structural refactoring is also in scope under section 9.4; it must preserve behavior.
 

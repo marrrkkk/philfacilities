@@ -1,9 +1,9 @@
-# Phase 0 — Baseline and checkpoint
+# Phase 0: Baseline and checkpoint
 
-> **Goal** — Make the current tree reproducible, measurable, and safe to change.
-> **Change type** — None. This phase writes reports and a checkpoint, not source moves.
-> **Depends on** — Nothing.
-> **Exit gate** — A clean checkpoint, baseline evidence, and a recorded toolchain.
+> **Goal**: Make the current tree reproducible, measurable, and safe to change.
+> **Change type**: None. This phase writes reports and a checkpoint, not source moves.
+> **Depends on**: Nothing.
+> **Exit gate**: A clean checkpoint, baseline evidence, and a recorded toolchain.
 
 ## 1. Preconditions
 
@@ -23,14 +23,14 @@ git switch -c refactor/monorepo-reset
 
 If the tree is dirty (it currently is), choose one option with the user's explicit approval:
 
-**Option A — checkpoint commit (recommended):**
+**Option A; checkpoint commit (recommended):**
 
 ```bash
 git add -A
 git commit -m "chore: checkpoint workspace before monorepo reset"
 ```
 
-**Option B — stash:**
+**Option B; stash:**
 
 ```bash
 git stash push -u -m "pre-monorepo-reset checkpoint"

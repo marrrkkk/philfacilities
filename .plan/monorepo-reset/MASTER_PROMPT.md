@@ -1,6 +1,6 @@
-# Master prompt — PhilFacilities monorepo reset
+# Master prompt: PhilFacilities monorepo reset
 
-> **How to use** — Start a fresh agent session in the repository root and paste the fenced prompt
+> **How to use**: Start a fresh agent session in the repository root and paste the fenced prompt
 > below. It is self-contained: it states the goal, the hard constraints, the reading order, the
 > execution order, and the stop conditions. Every document it references is in this directory.
 >

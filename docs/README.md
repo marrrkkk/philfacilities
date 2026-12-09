@@ -1,9 +1,9 @@
 # PhilFacilities documentation
 
-> **Audience** — Developers, contributors, and AI agents working on or with PhilFacilities.
-> **Purpose** — Explain how the system works and how to change it safely.
-> **Agent brief** — [`../AGENTS.md`](../AGENTS.md) is the short operating brief; this index is the full map.
-> **Product** — An open, source-linked registry of Philippine schools, health facilities, public-service facilities, and community venues. The canonical data, provenance, API, and source connectors are the product; the directory and map are clients.
+> **Audience**: Developers, contributors, and AI agents working on or with PhilFacilities.
+> **Purpose**: Explain how the system works and how to change it safely.
+> **Agent brief**: [`../AGENTS.md`](../AGENTS.md) is the short operating brief; this index is the full map.
+> **Product**: An open, source-linked registry of Philippine schools, health facilities, public-service facilities, and community venues. The canonical data, provenance, API, and source connectors are the product; the directory and map are clients.
 
 Start with the route that matches your task, then follow the links. Each document states its own authoritative sources so humans and agents know what to trust.
 
@@ -49,7 +49,7 @@ Retained evidence and decisions:
 
 | Path | Contents |
 |---|---|
-| [`decisions/`](decisions/) | Architecture decision records — see [the ADR index](decisions/README.md) |
+| [`decisions/`](decisions/) | Architecture decision records; see [the ADR index](decisions/README.md) |
 | [`operations/`](operations/) | Backup/restore, incident, and security-review runbooks plus dated evidence |
 | [`design-audit/`](design-audit/) | Live-reference measurements, screenshots, and implementation captures |
 | [`../data.md`](../data.md) | Source-discovery, pipeline-adjustment, and full-rebuild brief |
@@ -156,4 +156,4 @@ These are the product's non-negotiables. Backing policy and code are linked wher
 - Keep links relative and working: `uv run python scripts/check_markdown_links.py`.
 - Move detail into the focused document rather than growing this index.
 - Remove stale claims instead of appending caveats; volatile counts belong in `/v1/statistics` and generated reports, not in prose.
-- `docs/sources.md` is machine-parsed — preserve its section headings and row format; see [Sources](sources.md).
+- `docs/sources.md` is machine-parsed: preserve its section headings and row format; see [Sources](sources.md).

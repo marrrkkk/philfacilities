@@ -1,26 +1,26 @@
-# 07 — Risks, decisions, assumptions, and non-goals
+# 07: Risks, decisions, assumptions, and non-goals
 
-> **Purpose** — Make the irreversible-looking choices explicit and give each risk a trigger and a
+> **Purpose**: Make the irreversible-looking choices explicit and give each risk a trigger and a
 > mitigation.
-> **Rule** — These decisions are defaults for execution. Do not re-litigate them unless new evidence
+> **Rule**: These decisions are defaults for execution. Do not re-litigate them unless new evidence
 > shows they break a non-negotiable rule in `AGENTS.md`.
 
 ## 1. Decisions
 
-### D1 — Exactly three apps
+### D1: Exactly three apps
 
 `apps/` contains only `website`, `ingestion`, and `api`. MCP becomes a package because it is a
 protocol adapter over the public API, not a fourth product surface. The API may host the MCP HTTP
 transport at `/mcp`; that is a deployment choice, not an app boundary.
 
-### D2 — `packages/core` owns shared schema and vocabulary
+### D2: `packages/core` owns shared schema and vocabulary
 
 SQLAlchemy models, taxonomy, rights, publication predicates, correction allowlists, UUIDv7, text
 normalization, and materialized-view names live in `packages/core`. API and ingestion both consume
 them. This removes the 93 ingestion->API import sites and makes the documented "one source of truth"
 true. Alembic history stays in `apps/api` for the reason in D3.
 
-### D3 — Migrations stay with the API deployable
+### D3: Migrations stay with the API deployable
 
 Alembic history remains in `apps/api/migrations`, because the API deployable applies it and several
 migrations generate DDL from API read-model definitions (`services/coverage_mv.py`, and before
@@ -32,13 +32,13 @@ boundary benefit.
 This still leaves one schema history and one schema owner for the models. The API is the migration
 runner, not a second source of truth.
 
-### D4 — MCP is a package, not a fourth app
+### D4: MCP is a package, not a fourth app
 
 `packages/mcp` keeps the stdio and Streamable HTTP entry points. The API mount remains a thin
 integration file. MCP still has no database driver and no second publication gate, as required by
 ADR 0009.
 
-### D5 — Python import package names stay stable
+### D5: Python import package names stay stable
 
 The folder becomes `apps/ingestion`, but the import package remains `philfacilities_ingest` and the
 CLI remains `philfacilities-ingest`. Renaming the import package would touch every source adapter,
@@ -48,7 +48,7 @@ inconsistency to clean up later.
 The website package does rename to `@philfacilities/website` because it is a workspace package name,
 not a Python import, and the change is mechanical.
 
-### D6 — Flat Python package layout, no `src/` move
+### D6: Flat Python package layout, no `src/` move
 
 Python packages stay directly under their app/package directory:
 
@@ -63,36 +63,36 @@ A `src/` layout is a valid convention, but adding it in the same reset would be 
 move with no boundary benefit. The plan prioritizes real ownership boundaries over layout fashion.
 If the team later wants `src/`, that is a separate, mechanical change.
 
-### D7 — Fixtures move to ingestion
+### D7: Fixtures move to ingestion
 
 `database/fixtures` becomes `apps/ingestion/fixtures`. Ingestion generates and consumes the
 synthetic fixtures; the API and e2e suites use them through the ingestion demo command. Removing the
 root `database/` directory removes a one-purpose top-level folder.
 
-### D8 — App-local Rust workspaces
+### D8: App-local Rust workspaces
 
 The existing native crate moves under `apps/ingestion/rust/`. Future ports use
 `apps/<app>/rust/<crate>` and `rust-anything bridge --out`. There is no root `Cargo.toml`, no root
 `Cargo.lock`, no root `target/`, and no root `rust/`.
 
-### D9 — Rust only after profiling
+### D9: Rust only after profiling
 
 No Rust port starts from a hunch. `rust-anything profile` must show a CPU-bound unit with a
 meaningful share of the workload. A port that does not improve the product metric is not shipped.
 The full policy is in [05-rust-migration.md](05-rust-migration.md).
 
-### D10 — One phase, one change type
+### D10: One phase, one change type
 
 Path-only phases do not change behavior. Ownership phases do not change performance. Rust phases do
 not move modules. This is the main defense against an unreviewable diff.
 
-### D11 — Keep the root conftest
+### D11: Keep the root conftest
 
 The root `conftest.py` remains the shared database/test harness until a dedicated testkit package is
 justified. Moving it into one app would force the other app's tests to duplicate destructive database
 setup. This is a documented exception to "tests live with their owner."
 
-### D12 — Public contract and URLs are frozen
+### D12: Public contract and URLs are frozen
 
 `/v1`, `/mcp`, `/facilities`, downloads, cursors, error envelopes, and environment prefixes do not
 change. A path move that changes a public URL is a failed move.

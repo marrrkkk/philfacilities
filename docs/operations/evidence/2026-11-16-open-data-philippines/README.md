@@ -1,4 +1,4 @@
-# Open Data Philippines catalogue/API probe — 16 November 2026
+# Open Data Philippines catalogue/API probe: 16 November 2026
 
 ## Purpose
 

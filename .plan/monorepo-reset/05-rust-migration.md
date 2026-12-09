@@ -1,9 +1,9 @@
-# 05 — Rust migration policy
+# 05: Rust migration policy
 
-> **Purpose** — Define when Rust is allowed, where it lives, how a port is proved, and how it is
+> **Purpose**: Define when Rust is allowed, where it lives, how a port is proved, and how it is
 > rolled back.
-> **Tool** — `rust-anything 5.1.0`, installed and registered with OpenCode on 2026-12-02.
-> **Hard rule** — Rust is for measured CPU-bound hot paths only. This is not a whole-app rewrite.
+> **Tool**: `rust-anything 5.1.0`, installed and registered with OpenCode on 2026-12-02.
+> **Hard rule**: Rust is for measured CPU-bound hot paths only. This is not a whole-app rewrite.
 
 ## 1. Why this policy exists
 

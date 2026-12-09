@@ -17,7 +17,7 @@ The full contributor guide is [`docs/contributing.md`](docs/contributing.md). St
 cp .env.example .env
 just setup
 just api
-just web
+just website
 
 uv run ruff check .
 uv run ruff format --check .

@@ -1,8 +1,8 @@
 # Getting started
 
-> **Purpose** — Take a fresh checkout to a working API, web app, and real-data local database.
-> **Audience** — New contributors and agents setting up or resetting a local environment.
-> **See also** — [Architecture](architecture.md) · [Public API](api.md) · [Testing](testing.md) · [Contributing](contributing.md)
+> **Purpose**: Take a fresh checkout to a working API, web app, and real-data local database.
+> **Audience**: New contributors and agents setting up or resetting a local environment.
+> **See also**: [Architecture](architecture.md) · [Public API](api.md) · [Testing](testing.md) · [Contributing](contributing.md)
 
 ## 1. Prerequisites
 
@@ -106,7 +106,7 @@ pnpm --filter @philfacilities/website dev
 
 Open `http://127.0.0.1:3000` (or the LAN address Next.js prints). The web app is mounted at `/facilities`, so the root redirects there. `API_BASE_URL` is used by server components and by the same-origin `/facilities/api` proxy, which is how browsers reach the API without a second exposed port or a CORS allowlist. `NEXT_PUBLIC_API_URL` is optional; set it only when the browser should call a separate public API origin, and rebuild because it is inlined at build time.
 
-Basemap variables (the local default is attributed OpenStreetMap raster tiles; use a licensed provider before launch — see [ADR 0006](decisions/0006-basemap-provider.md)):
+Basemap variables (the local default is attributed OpenStreetMap raster tiles; use a licensed provider before launch; see [ADR 0006](decisions/0006-basemap-provider.md)):
 
 ```bash
 NEXT_PUBLIC_MAP_TILE_URL=https://tiles.example.com/{z}/{x}/{y}.png

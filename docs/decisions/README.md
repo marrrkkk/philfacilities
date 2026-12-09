@@ -21,6 +21,7 @@ record only by adding a new one that supersedes it.
 | [0013](0013-rust-for-measured-hot-paths.md) | Rust only for measured hot paths | Accepted |
 | [0014](0014-api-read-performance-search.md) | Scoped trigram threshold, one-pass count, name-first suggest | Accepted |
 | [0015](0015-api-read-projections.md) | Read projections, additive geospatial options, single-pass serialization | Accepted |
+| [0016](0016-curated-inputs-and-campus-hierarchy.md) | Curated inputs as reviewed authority; exact-ref campus hierarchy and deterministic hash | Accepted |
 
 This directory satisfies the ADR list in
 [Architecture](../architecture.md#9-architecture-decisions).

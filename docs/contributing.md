@@ -1,8 +1,8 @@
 # Contributing
 
-> **Purpose** — The contribution workflow, review expectations, and documentation duties.
-> **Start here** — [Getting started](getting-started.md) for setup, then the guide for the area you are touching. [`../AGENTS.md`](../AGENTS.md) is the short operating brief for automated agents.
-> **See also** — [Testing](testing.md) · [Data policy](data-policy.md) · [`SECURITY.md`](../SECURITY.md)
+> **Purpose**: The contribution workflow, review expectations, and documentation duties.
+> **Start here**: [Getting started](getting-started.md) for setup, then the guide for the area you are touching. [`../AGENTS.md`](../AGENTS.md) is the short operating brief for automated agents.
+> **See also**: [Testing](testing.md) · [Data policy](data-policy.md) · [`SECURITY.md`](../SECURITY.md)
 
 PhilFacilities is an open, source-linked registry of Philippine facilities. The canonical data, provenance, API, and source connectors are the product; the directory and map are clients. Contributions are welcome from data engineers, researchers, designers, and anyone who can improve a source adapter, a test, or the public record.
 
@@ -77,7 +77,7 @@ With the API and web app running, `scripts/smoke_check.sh` verifies the public s
   ```bash
   just openapi-export
   just typegen
-  uv run pytest tests/test_api_contract.py -q
+  uv run pytest apps/api/tests/contract/test_api_contract.py -q
   ```
 
 - Commit both `packages/api-client/openapi.json` and `packages/api-client/src/schema.ts`; CI fails if the committed contract differs from `app.openapi()`.
@@ -102,7 +102,7 @@ See [Web app](web.md) and [Design system](design-system.md).
 
 ## 8. Data corrections
 
-If a published record is wrong, use the in-app **Suggest a correction** form on the facility profile when `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED` is on; it posts anonymously to `POST /intake/corrections`. Give the facility, an allowlisted field, the proposed value, a reason, and an official evidence link when you have one (required before the suggestion can be accepted). The form is for wrong field values on existing facilities only — not new facilities, merges, closures, names, coordinates, or operational/licence status.
+If a published record is wrong, use the in-app **Suggest a correction** form on the facility profile when `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED` is on; it posts anonymously to `POST /intake/corrections`. Give the facility, an allowlisted field, the proposed value, a reason, and an official evidence link when you have one (required before the suggestion can be accepted). The form is for wrong field values on existing facilities only; not new facilities, merges, closures, names, coordinates, or operational/licence status.
 
 If intake is not enabled on the deployment, use the [data correction issue template](../.github/ISSUE_TEMPLATE/data_correction.yml) instead and include the facility ID or URL, the field, observed and correct values, and an official evidence link. In either route, do not send personal data, patient/learner information, private contacts, or restricted source rows through a public issue or form. A user submission is a tip, not authoritative evidence: it enters an internal `pending` queue for maintainer review, and reviewer details stay private.
 
