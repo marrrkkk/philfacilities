@@ -348,6 +348,7 @@ def normalize_display_name(value: str | None) -> str:
     return "".join(rendered)
 
 
+@lru_cache(maxsize=200_000)
 def facility_name_key(value: str | None) -> str:
     """Normalize a facility name for identity comparison.
 
@@ -397,6 +398,7 @@ def _uppercase_tokens(value: str | None) -> set[str]:
     return tokens
 
 
+@lru_cache(maxsize=200_000)
 def school_name_key(value: str | None) -> str:
     """Normalize a school name, expanding conventional type abbreviations.
 
