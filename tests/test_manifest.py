@@ -41,7 +41,7 @@ def test_release_manifest_cli_writes_a_checksummed_file(db_session, tmp_path):
     result = CliRunner().invoke(app, ["release-manifest", "--output", str(output)])
 
     assert result.exit_code == 0, result.output
-    written = json.loads(output.read_text())
+    written = json.loads(output.read_text(encoding="utf-8"))
     assert written["checksum"]
     payload = {key: value for key, value in written.items() if key != "checksum"}
     assert (
@@ -61,7 +61,7 @@ def test_release_notes_report_coverage_gaps_and_exclusions(db_session, tmp_path)
     output = tmp_path / "release-notes.md"
     result = CliRunner().invoke(app, ["release-notes", "--output", str(output)])
     assert result.exit_code == 0, result.output
-    written = output.read_text()
+    written = output.read_text(encoding="utf-8")
     assert "Manifest checksum:" in written
     assert "Synthetic published facilities" in written
     assert (tmp_path / "release-notes.manifest.json").exists()

@@ -328,7 +328,7 @@ def test_preserved_ebeis_artifact_replays_to_its_golden_fingerprint() -> None:
     path, spec = _preserved_ebeis_spec()
     golden_path = GOLDEN_DIR / "preserved-ebeis-ncr.json"
     assert golden_path.exists(), f"missing golden fingerprint {golden_path}"
-    golden = json.loads(golden_path.read_text())
+    golden = json.loads(golden_path.read_text(encoding="utf-8"))
 
     first = _preserved_parse_fingerprint(spec)
     second = _preserved_parse_fingerprint(spec)
