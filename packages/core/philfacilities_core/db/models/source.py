@@ -44,7 +44,7 @@ class Dataset(Base):
     __table_args__ = (
         UniqueConstraint("agency_id", "slug", name="uq_datasets_agency_slug"),
         CheckConstraint(
-            "authority_level IN ('official', 'community', 'synthetic', 'unknown')",
+            "authority_level IN ('official', 'community', 'synthetic', 'unknown', 'curated')",
             name="authority_level_allowed",
         ),
         {"schema": "source"},
