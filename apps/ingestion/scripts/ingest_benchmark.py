@@ -32,10 +32,8 @@ import argparse
 import json
 import os
 import re
-import resource
 import sys
 import time
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -56,9 +54,10 @@ def _iso(value: datetime | None) -> str | None:
 
 
 def _peak_rss_mb() -> float:
-    """Return process peak RSS in MiB (Linux reports KiB via ru_maxrss)."""
+    """Return process peak RSS in MiB, or 0.0 where the platform hides it."""
+    from philfacilities_ingest.platform import peak_rss_mb
 
-    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0, 2)
+    return peak_rss_mb() or 0.0
 
 
 def _database_name(url: str) -> str:
@@ -72,18 +71,6 @@ def _scratch_database(url: str) -> None:
             "Refusing a destructive benchmark database: the name must end with "
             f"'_bench' or '_test' (got {name!r})."
         )
-
-
-@dataclass
-class WorkloadFile:
-    path: Path
-    source_key: str
-    adapter_factory: Callable[[Any], Any]
-    release_label: str
-    dataset_slug: str | None = None
-    dataset_name: str | None = None
-    layer: str | None = None
-    domain: str | None = None
 
 
 @dataclass
@@ -152,7 +139,11 @@ def _discover(workload: str, input_path: Path | None) -> list[Path]:
     elif workload == "osm":
         # The PBF-derived Parquet is a different schema and is benchmarked
         # separately; the acceptance workload is the HOT/OSM GeoParquet layers.
-        files = [path for path in files if "pbf" not in path.name.lower() and "/osm/" in str(path)]
+        files = [
+            path
+            for path in files
+            if "pbf" not in path.name.lower() and "osm" in {part.lower() for part in path.parts}
+        ]
     elif workload == "philhealth":
         # Synthetic fixture PDFs are not part of the acquisition baseline, and
         # other agencies' PDFs must not be misread by the PhilHealth parser.
