@@ -10,12 +10,19 @@ group ingestion and can also be invoked on its own.
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 from philfacilities_core.db.models import Facility
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from philfacilities_ingest.domain.campus import (
+    campus_coverage_report,
+    reconcile_campuses,
+)
+from philfacilities_ingest.domain.curated import apply_curated
 from philfacilities_ingest.domain.display_names import (
     normalize_facility_display_names,
 )
@@ -53,6 +60,10 @@ from philfacilities_ingest.pipeline.aggregation import (
 )
 
 DEFAULT_LIMIT = 100_000
+REPO_ROOT = Path(__file__).resolve().parents[4]
+DEFAULT_CURATED_ROOT = REPO_ROOT / "data" / "curated"
+DEFAULT_CAMPUS_ROOT = REPO_ROOT / "data" / "curated" / "campuses"
+DEFAULT_COVERAGE_PATH = REPO_ROOT / "var" / "reports" / "data-integrity" / "campus-coverage.json"
 
 
 def finalize_data(
@@ -61,11 +72,20 @@ def finalize_data(
     apply: bool = True,
     limit: int = DEFAULT_LIMIT,
     only: set[str] | None = None,
+    curated_path: Path | None = None,
+    campus_path: Path | None = None,
+    coverage_path: Path | None = None,
 ) -> dict[str, Any]:
     """Run every deterministic data-finishing pass in dependency order.
 
     A dry run reports each pass without writing. An applied run commits after
     each pass so a large rebuild cannot be lost to one long transaction.
+
+    ``curated_path``, ``campus_path``, and ``coverage_path`` are opt-in for
+    library callers because a production curated input names exact refs that a
+    demo or fixture database does not contain. The CLI and the approved-group
+    runner pass the repository defaults so a real rebuild reproduces the
+    reviewed corrections, merges, campus edges, and coverage report.
     """
 
     results: dict[str, Any] = {"applied": apply}
@@ -78,7 +98,20 @@ def finalize_data(
         if apply:
             session.commit()
 
-    # Geography and location evidence first: later identity passes use the
+    def run_curated(name: str, kind: str) -> None:
+        if only is not None and name not in only:
+            results[name] = {"skipped": "not selected"}
+        elif curated_path is None:
+            results[name] = {"skipped": "no --curated-path"}
+        else:
+            run(name, apply_curated, path=curated_path, only=[kind], apply=apply)
+
+    # Reviewed inputs first: corrections settle canonical values, then explicit
+    # identity decisions settle which survivor the later passes operate on.
+    run_curated("curated_corrections", "corrections")
+    run_curated("curated_identity", "identity")
+
+    # Geography and location evidence next: later identity passes use the
     # current location and its PSGC code.
     run("osm_location_fill", fill_locations_from_osm, apply=apply)
     run("psgc_fill", fill_location_psgc, apply=apply)
@@ -149,4 +182,45 @@ def finalize_data(
                 else "dry run"
             )
         }
+
+    # Campus edges are last: every merge, name, and location pass above has
+    # settled, so the manifest refs resolve against the final survivors.
+    if only is not None and "campus_reconcile" not in only:
+        results["campus_reconcile"] = {"skipped": "not selected"}
+    elif campus_path is None:
+        results["campus_reconcile"] = {"skipped": "no --campus-path"}
+    else:
+        run(
+            "campus_reconcile",
+            reconcile_campuses,
+            path=campus_path,
+            apply=apply,
+        )
+
+    # The census is the permanent backlog output: every candidate, its class,
+    # reason, missing evidence, and owner. Writing the report is not a database
+    # write, so it also runs after a dry run.
+    if only is not None and "campus_coverage" not in only:
+        results["campus_coverage"] = {"skipped": "not selected"}
+    elif campus_path is None:
+        results["campus_coverage"] = {"skipped": "no --campus-path"}
+    else:
+        report = campus_coverage_report(session, campus_path)
+        coverage: dict[str, Any] = {
+            "classes": report["classes"],
+            "linked_share_top_500": report["linked_share_top_500"],
+            "top_500_size": report["top_500_size"],
+            "top_500_linked": report["top_500_linked"],
+            "top_500_unresolved": report["top_500_unresolved"],
+            "candidates": len(report["candidates"]),
+            "unresolved": len(report["unresolved"]),
+        }
+        if coverage_path is not None:
+            coverage_path.parent.mkdir(parents=True, exist_ok=True)
+            coverage_path.write_text(
+                json.dumps(report, indent=2, default=str) + "\n",
+                encoding="utf-8",
+            )
+            coverage["output"] = str(coverage_path)
+        results["campus_coverage"] = coverage
     return results

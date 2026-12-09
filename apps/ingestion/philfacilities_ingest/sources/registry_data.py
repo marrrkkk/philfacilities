@@ -16,6 +16,7 @@ from philfacilities_core.domain.rights import (
     PUBLICATION_APPROVED,
     PUBLICATION_BLOCKED,
     RIGHTS_APPROVED_ATTRIBUTION,
+    RIGHTS_APPROVED_PUBLIC,
     RIGHTS_PUBLICLY_AVAILABLE_VERIFIED,
     RIGHTS_REVIEW_REQUIRED,
 )
@@ -2234,6 +2235,63 @@ SOURCE_DESCRIPTIONS: dict[str, str] = {
 }
 
 
+CURATED_AGENCY_CODE = "curated"
+CURATED_AGENCY_NAME = "PhilFacilities maintainers"
+CURATED_SOURCE_URL = "https://github.com/marrrkkk/philfacilities/tree/main/data/curated"
+CURATED_RIGHTS_BASIS = (
+    "Internal review record. Evidence URLs and short quotes only; no source page is "
+    "republished. The correction changes a canonical value, not the source's value."
+)
+CURATED_ATTRIBUTION = "PhilFacilities maintainers — curated review record"
+
+# Curated datasets are project-owned review inputs, not acquisition routes. They
+# deliberately stay out of ``REAL_SOURCES`` so ``source run`` never tries to
+# download them; the curated applier creates the agency/dataset/release instead.
+CURATED_SOURCES: dict[str, RealSource] = {
+    key: RealSource(
+        key=key,
+        agency_code=CURATED_AGENCY_CODE,
+        agency_name=CURATED_AGENCY_NAME,
+        dataset_slug=key,
+        dataset_name=name,
+        source_url=CURATED_SOURCE_URL,
+        access_method="curated_manifest",
+        update_pattern="on reviewed correction",
+        rights=RIGHTS_APPROVED_PUBLIC,
+        rights_basis=CURATED_RIGHTS_BASIS,
+        attribution_text=CURATED_ATTRIBUTION,
+        personal_data_status="no_personal_data",
+        requested_publication_status=PUBLICATION_APPROVED,
+        authority_level="curated",
+        coverage_scope="DIRECTORY_SUBSET",
+        coverage_note=(
+            "A reviewed subset of fields or facilities. Not a census and not a claim that "
+            "every facility of this kind has been reviewed."
+        ),
+        terms_url=CURATED_SOURCE_URL,
+        description=description,
+    )
+    for key, name, description in (
+        (
+            "curated-corrections",
+            "Curated field corrections",
+            "Reviewed, evidence-backed corrections to canonical facility fields.",
+        ),
+        (
+            "curated-identity",
+            "Curated identity decisions",
+            "Reviewed merge and identity decisions between exact source references.",
+        ),
+        (
+            "curated-campuses",
+            "Curated campus manifests",
+            "Reviewed campus parent/child manifests that link existing facilities by exact "
+            "source reference.",
+        ),
+    )
+}
+
+
 def source_spec(source: RealSource, **overrides: Any) -> ReleaseSpec:
     """Build a release specification with the registry's rights metadata."""
 
@@ -2256,6 +2314,7 @@ def source_spec(source: RealSource, **overrides: Any) -> ReleaseSpec:
         "access_method": source.access_method,
         "update_pattern": source.update_pattern,
         "license_identifier": source.license_identifier,
+        "authority_level": source.authority_level,
         "coverage_scope": source.coverage_scope,
         "coverage_note": source.coverage_note,
         "notes": source.note,

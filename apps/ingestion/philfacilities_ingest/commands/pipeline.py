@@ -68,6 +68,9 @@ from philfacilities_ingest.pipeline import (
     run_psgc_ingestion,
 )
 from philfacilities_ingest.pipeline.finalize import (
+    DEFAULT_CAMPUS_ROOT,
+    DEFAULT_COVERAGE_PATH,
+    DEFAULT_CURATED_ROOT,
     finalize_data,
 )
 from philfacilities_ingest.pipeline.osm_boundaries import (
@@ -519,12 +522,41 @@ def finalize_data_command(
         list[str] | None,
         typer.Option("--only", help="Run only named passes; repeat to select several."),
     ] = None,
+    curated_path: Annotated[
+        Path,
+        typer.Option(
+            "--curated-path",
+            help="Reviewed corrections and identity decisions to apply first.",
+        ),
+    ] = DEFAULT_CURATED_ROOT,
+    campus_path: Annotated[
+        Path,
+        typer.Option(
+            "--campus-path",
+            help="Reviewed campus manifest directory to reconcile after fusion.",
+        ),
+    ] = DEFAULT_CAMPUS_ROOT,
+    coverage_output: Annotated[
+        Path,
+        typer.Option(
+            "--coverage-output",
+            help="Write the campus candidate census after reconciliation.",
+        ),
+    ] = DEFAULT_COVERAGE_PATH,
 ) -> None:
-    """Finish ingested data: OSM locations, identity, normalisation, fusion."""
+    """Finish ingested data: curated inputs, OSM locations, identity, fusion."""
 
     engine, session = _session()
     try:
-        results = finalize_data(session, apply=apply, limit=limit, only=set(only) if only else None)
+        results = finalize_data(
+            session,
+            apply=apply,
+            limit=limit,
+            only=set(only) if only else None,
+            curated_path=curated_path,
+            campus_path=campus_path,
+            coverage_path=coverage_output,
+        )
         typer.echo(json.dumps(results, indent=2, default=str))
     finally:
         session.close()

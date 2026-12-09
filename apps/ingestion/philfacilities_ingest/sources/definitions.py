@@ -28,6 +28,7 @@ SOURCE_GROUPS = (GROUP_APPROVED, GROUP_SKIPPED)
 # current catalogue is a government publisher.
 PUBLISHER_TYPE_BY_AGENCY = {
     "bettergov": "community",
+    "curated": "internal",
     "osm": "community",
     "wikipedia": "community",
 }
