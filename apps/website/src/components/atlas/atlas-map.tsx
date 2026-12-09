@@ -12,6 +12,7 @@ import {
   type AtlasFeatureCollection,
   type AtlasMarker,
 } from "@/lib/atlas";
+import { MAP_UI_COLORS, markerColor } from "@/lib/atlas-colors";
 import { cn } from "@/lib/utils";
 
 const AtlasScene = dynamic(
@@ -27,23 +28,6 @@ const AtlasScene = dynamic(
 
 const MAP_WIDTH = 800;
 const MAP_HEIGHT = 1000;
-
-export const MARKER_COLORS: Record<string, string> = {
-  school: "#0038a8",
-  health_facility: "#c2410c",
-  government_office: "#6d28d9",
-  emergency_facility: "#b91c1c",
-  library: "#0f766e",
-  museum: "#a16207",
-  public_market: "#b45309",
-  public_space: "#15803d",
-  transport_facility: "#475569",
-  utility_facility: "#7c3aed",
-  environmental_monitoring: "#0891b2",
-  cultural_facility: "#be185d",
-  social_welfare_facility: "#db2777",
-  community_facility: "#1c64f2",
-};
 
 function supports3d(): boolean {
   if (typeof navigator !== "undefined" && "gpu" in navigator) return true;
@@ -118,7 +102,7 @@ export function AtlasMap({
             id: marker.id,
             longitude: marker.longitude,
             latitude: marker.latitude,
-            color: "#0038a8",
+            color: MAP_UI_COLORS.primary,
             weight: 1 + Math.min(1.2, Math.log10(marker.count + 1) * 0.35),
           };
         }
@@ -126,7 +110,7 @@ export function AtlasMap({
           id: marker.id,
           longitude: marker.longitude,
           latitude: marker.latitude,
-          color: MARKER_COLORS[marker.facilityType] ?? "#1c64f2",
+          color: markerColor(marker.facilityType),
           weight: 1,
         };
       }),
@@ -273,8 +257,8 @@ function AtlasPlanMap({
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#0038a8" />
-            <stop offset="1" stopColor="#00226e" />
+            <stop offset="0" stopColor={MAP_UI_COLORS.primary} />
+            <stop offset="1" stopColor={MAP_UI_COLORS.header} />
           </linearGradient>
           <filter id={`${gradientId}-glow`} x="-40%" y="-40%" width="180%" height="180%">
             <feGaussianBlur stdDeviation="5" result="blur" />
@@ -298,13 +282,13 @@ function AtlasPlanMap({
                 role={interactive ? "button" : undefined}
                 aria-label={item.name}
                 aria-pressed={interactive ? selected : undefined}
-                fill={selected ? `url(#${gradientId})` : active ? "#8fb4fb" : atlasShade(item.id, index)}
-                stroke="#0038a8"
+                fill={selected ? `url(#${gradientId})` : active ? MAP_UI_COLORS.hover : atlasShade(item.id, index)}
+                stroke={MAP_UI_COLORS.primary}
                 strokeOpacity={0.55}
                 strokeWidth={0.7}
                 className={cn(
                   "atlas-shape outline-none transition-colors duration-200",
-                  interactive && "cursor-pointer focus-visible:fill-[#8fb4fb]",
+                  interactive && "cursor-pointer focus-visible:fill-marker-soft",
                 )}
                 style={{ animationDelay: `${Math.min(index * 22, 460)}ms` }}
                 onMouseEnter={
@@ -365,13 +349,13 @@ function AtlasPlanMap({
                 className="atlas-marker cursor-pointer"
                 onClick={() => onMarker?.(marker)}
               >
-                <circle r={radius + 3} fill="#0038a8" opacity={0.14} />
-                <circle r={radius} fill="#0038a8" stroke="#ffffff" strokeWidth={1.6} />
+                <circle r={radius + 3} fill={MAP_UI_COLORS.primary} opacity={0.14} />
+                <circle r={radius} fill={MAP_UI_COLORS.primary} stroke={MAP_UI_COLORS.white} strokeWidth={1.6} />
                 <text
                   y={0.5}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fill="#ffffff"
+                  fill={MAP_UI_COLORS.white}
                   fontSize={radius > 12 ? 9.5 : 8.5}
                   fontWeight={700}
                   style={{ fontFamily: "var(--font-ui), Arial, sans-serif" }}
@@ -382,7 +366,7 @@ function AtlasPlanMap({
               </g>
             );
           }
-          const color = MARKER_COLORS[marker.facilityType] ?? "#1c64f2";
+          const color = markerColor(marker.facilityType);
           const pulse = projectedMarkers.length <= 150;
           return (
             <g
@@ -403,7 +387,7 @@ function AtlasPlanMap({
               <circle
                 r={marker.id === selectedFacilityId ? 6.5 : 4.5}
                 fill={color}
-                stroke="#ffffff"
+                stroke={MAP_UI_COLORS.white}
                 strokeWidth={marker.id === selectedFacilityId ? 2 : 1.5}
               />
               <title>{marker.name}</title>
@@ -413,9 +397,9 @@ function AtlasPlanMap({
       </svg>
 
       {hoveredName ? (
-        <div className="pointer-events-none absolute left-1/2 top-4 z-30 -translate-x-1/2 border border-[#0038a8]/30 bg-white/95 px-4 py-1.5 font-ui text-sm font-semibold text-[#00226e] shadow-[4px_4px_0_0_rgba(0,56,168,0.18)] backdrop-blur">
+        <div className="pointer-events-none absolute left-1/2 top-4 z-30 -translate-x-1/2 border border-primary/30 bg-white/95 px-4 py-1.5 font-ui text-sm font-semibold text-blue-dark shadow-hard backdrop-blur">
           {hoveredName.replace(/\s*\(Not a Province\)/i, "")}
-          <span className="ml-2 font-ui text-xs font-normal text-[#5a5a58]">click to open</span>
+          <span className="ml-2 font-ui text-xs font-normal text-muted-foreground">click to open</span>
         </div>
       ) : null}
     </div>

@@ -55,6 +55,31 @@ export class ApiError extends Error {
 
 type Query = Record<string, QueryValue>;
 
+type BrowserCacheEntry = { expires: number; value: Promise<unknown> };
+const browserCache = new Map<string, BrowserCacheEntry>();
+
+/**
+ * Keep reference data (taxonomy, statistics) warm across client-side
+ * navigations. Facility data never goes through this helper: only endpoints
+ * that already publish a server-side revalidation window use it.
+ */
+function cachedInBrowser<T>(
+  key: string,
+  ttlMs: number,
+  load: () => Promise<T>,
+): Promise<T> {
+  if (typeof window === "undefined") return load();
+  const now = Date.now();
+  const entry = browserCache.get(key);
+  if (entry && entry.expires > now) return entry.value as Promise<T>;
+  const value = load().catch((error: unknown) => {
+    browserCache.delete(key);
+    throw error;
+  });
+  browserCache.set(key, { expires: now + ttlMs, value });
+  return value;
+}
+
 export async function apiGet<T>(
   path: string,
   query?: Query,
@@ -169,7 +194,9 @@ export function getQualitySummary() {
 }
 
 export function getStatistics() {
-  return apiGet<StatisticsOut>("/v1/statistics", undefined, { revalidate: 60 });
+  return cachedInBrowser("statistics", 60_000, () =>
+    apiGet<StatisticsOut>("/v1/statistics", undefined, { revalidate: 60 }),
+  );
 }
 
 export function listGeographies(query: Query) {
@@ -194,7 +221,9 @@ export function getFacilityMap(
 }
 
 export function getTaxonomy() {
-  return apiGet<TaxonomyResponse>("/v1/taxonomy", undefined, { revalidate: 86400 });
+  return cachedInBrowser("taxonomy", 86_400_000, () =>
+    apiGet<TaxonomyResponse>("/v1/taxonomy", undefined, { revalidate: 86400 }),
+  );
 }
 
 export function apiBaseUrl() {

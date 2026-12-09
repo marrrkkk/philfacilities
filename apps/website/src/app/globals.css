@@ -22,6 +22,41 @@
   --color-sun: var(--sun);
   --color-blue: var(--blue);
   --color-blue-dark: var(--blue-dark);
+  --color-primary-hover: var(--primary-hover);
+  --color-selection: var(--selection);
+  --color-atlas-soft: var(--atlas-soft);
+  --color-atlas-bg: var(--atlas-bg);
+  --color-atlas-edge: var(--atlas-edge);
+  --color-atlas-hover: var(--atlas-hover);
+  --color-slate-ink: var(--slate-ink);
+  --color-slate-alt: var(--slate-alt);
+  --color-slate-dim: var(--slate-dim);
+  --color-warning: var(--warning);
+  --color-warning-ink: var(--warning-ink);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-soft: var(--warning-soft);
+  --color-note-ink: var(--note-ink);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-deep: var(--danger-deep);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-ink: var(--success-ink);
+  --color-marker-blue: var(--marker-blue);
+  --color-marker-soft: var(--marker-soft);
+  --color-line-soft: var(--line-soft);
+  --color-line-mid: var(--line-mid);
+  --color-line-strong: var(--line-strong);
+  --color-surface-soft: var(--surface-soft);
+  --color-surface-alt: var(--surface-alt);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-line: var(--surface-line);
+  --color-surface-skeleton: var(--surface-skeleton);
+  --color-surface-ink: var(--surface-ink);
+  --color-surface-mid: var(--surface-mid);
+  --color-map-ocean: var(--map-ocean);
+  --color-map-ocean-deep: var(--map-ocean-deep);
+  --color-gold-soft: var(--gold-soft);
   --font-sans: var(--font-archivo), Arial, sans-serif;
   --font-display: var(--font-inter-tight), Arial, sans-serif;
   --font-ui: var(--font-inter), Arial, sans-serif;
@@ -57,6 +92,39 @@
   --blue: #0038a8;
   --blue-dark: #002b82;
   --selection: #e8f1ff;
+  --atlas-soft: #eef4ff;
+  --atlas-bg: #eef3fb;
+  --atlas-edge: #dfe9f8;
+  --atlas-hover: #f8faff;
+  --slate-ink: #3f4756;
+  --slate-alt: #3f434a;
+  --slate-dim: #6e6e6b;
+  --warning: #9a6700;
+  --warning-ink: #6b4a00;
+  --warning-bg: #fff8e1;
+  --warning-soft: #fffbe8;
+  --note-ink: #3d2b00;
+  --danger-bg: #fdf0ef;
+  --danger-ink: #8f1c13;
+  --danger-deep: #5c110b;
+  --success: #1f6b3a;
+  --success-soft: #eaf5ee;
+  --success-ink: #123d22;
+  --marker-blue: #1c64f2;
+  --marker-soft: #8fb4fb;
+  --line-soft: #e2e7f0;
+  --line-mid: #c3ccdd;
+  --line-strong: #b8c2d4;
+  --surface-soft: #f9fbff;
+  --surface-alt: #f4f8ff;
+  --surface-muted: #e6ebf4;
+  --surface-line: #e8edf6;
+  --surface-skeleton: #dfe6f2;
+  --surface-ink: #9aa3b2;
+  --surface-mid: #8a919e;
+  --map-ocean: #0b1c2c;
+  --map-ocean-deep: #0a1a2b;
+  --gold-soft: #ffe066;
   --header-height: 68px;
   --section-py: 60px;
 }
@@ -127,6 +195,45 @@
 }
 
 @layer components {
+  .shadow-sun {
+    box-shadow: 6px 6px 0 0 var(--sun);
+  }
+
+  /* Hard offset shadows are part of the measured reference treatment. Keep the
+     literals here so components use named utilities instead of ad-hoc rgba(). */
+  .shadow-hard {
+    box-shadow: 4px 4px 0 0 rgba(0, 56, 168, 0.18);
+  }
+
+  .shadow-hard-sm {
+    box-shadow: 3px 3px 0 0 rgba(0, 56, 168, 0.18);
+  }
+
+  .shadow-hard-lg {
+    box-shadow: 6px 6px 0 0 rgba(0, 56, 168, 0.12);
+  }
+
+  .shadow-hard-panel {
+    box-shadow: 8px 8px 0 0 rgba(0, 56, 168, 0.12);
+  }
+
+  .shadow-warning {
+    box-shadow: 4px 4px 0 0 rgba(154, 103, 0, 0.2);
+  }
+
+  .shadow-danger {
+    box-shadow: 4px 4px 0 0 rgba(180, 35, 24, 0.18);
+  }
+
+  .atlas-backdrop {
+    background: radial-gradient(
+      circle at 50% 38%,
+      var(--background) 0%,
+      var(--atlas-bg) 55%,
+      var(--atlas-edge) 100%
+    );
+  }
+
   .container-page {
     width: 100%;
     margin-inline: auto;

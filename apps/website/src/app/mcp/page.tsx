@@ -75,13 +75,13 @@ export default function McpPage() {
   return (
     <div className="container-page py-10">
       <Breadcrumbs items={[{ label: "MCP" }]} />
-      <p className="eyebrow rule-label text-[#0038a8]">AI access</p>
+      <p className="eyebrow rule-label text-primary">AI access</p>
       <h1 className="mt-4 max-w-3xl font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
         Ask an AI client about published facilities
       </h1>
-      <p className="mt-4 max-w-3xl font-sans text-base leading-relaxed text-[#5a5a58]">
+      <p className="mt-4 max-w-3xl font-sans text-base leading-relaxed text-muted-foreground">
         The Model Context Protocol (MCP) server is a read-only adapter over the same public{" "}
-        <Link href="/api" className="text-[#0038a8] underline underline-offset-2">
+        <Link href="/api" className="text-primary underline underline-offset-2">
           /v1 API
         </Link>
         . It gives an AI client ten curated tools for facilities, provenance, coverage, geography,
@@ -98,13 +98,13 @@ export default function McpPage() {
       <div className="mt-6 flex flex-wrap gap-3">
         <Link
           href="/api"
-          className="inline-flex h-10 items-center border border-[#d1d8e6] bg-white px-4 font-ui text-[15px] font-bold text-[#0a0a0a] no-underline"
+          className="inline-flex h-10 items-center border border-border bg-white px-4 font-ui text-[15px] font-bold text-foreground no-underline"
         >
           API reference
         </Link>
         <Link
           href="/data/dictionary"
-          className="inline-flex h-10 items-center border border-[#d1d8e6] bg-white px-4 font-ui text-[15px] font-bold text-[#0a0a0a] no-underline"
+          className="inline-flex h-10 items-center border border-border bg-white px-4 font-ui text-[15px] font-bold text-foreground no-underline"
         >
           Data dictionary
         </Link>
@@ -112,7 +112,7 @@ export default function McpPage() {
           href={`${base}/docs`}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-10 items-center gap-2 border border-[#0038a8] bg-[#0038a8] px-4 font-ui text-[15px] font-bold text-white no-underline"
+          className="inline-flex h-10 items-center gap-2 border border-primary bg-primary px-4 font-ui text-[15px] font-bold text-white no-underline"
         >
           Interactive API docs <ExternalLink aria-hidden="true" className="size-4" />
         </a>
@@ -131,7 +131,7 @@ export default function McpPage() {
         <h2 id="connect" className="font-display text-2xl font-extrabold">
           Connect a client
         </h2>
-        <p className="mt-2 max-w-2xl font-sans text-sm leading-relaxed text-[#5a5a58]">
+        <p className="mt-2 max-w-2xl font-sans text-sm leading-relaxed text-muted-foreground">
           Run the API first for a local connection, or point a client at a hosted Streamable HTTP
           endpoint. Both expose the same tools from the same code.
         </p>
@@ -141,7 +141,7 @@ export default function McpPage() {
               <CardTitle>Local (stdio)</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="font-sans text-sm leading-relaxed text-[#5a5a58]">
+              <p className="font-sans text-sm leading-relaxed text-muted-foreground">
                 Start the API with <code className="font-mono text-xs">just api</code>, then add the
                 server to a client such as Claude Code. The command below assumes the repository is
                 checked out at the path shown.
@@ -150,14 +150,14 @@ export default function McpPage() {
                 role="region"
                 aria-label="Local MCP client configuration"
                 tabIndex={0}
-                className="mt-4 overflow-x-auto border border-[#d1d8e6] bg-[#0a0a0a] p-4 font-mono text-xs leading-relaxed text-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0038a8]"
+                className="mt-4 overflow-x-auto border border-border bg-foreground p-4 font-mono text-xs leading-relaxed text-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <code>{stdioConfig}</code>
               </pre>
               <div className="mt-3">
                 <CopyButton value={stdioConfig} label="Copy JSON config" />
               </div>
-              <p className="mt-4 font-sans text-xs leading-relaxed text-[#5a5a58]">
+              <p className="mt-4 font-sans text-xs leading-relaxed text-muted-foreground">
                 Equivalent CLI:{" "}
                 <code className="font-mono">
                   claude mcp add --transport stdio philfacilities -- uv run --directory
@@ -172,7 +172,7 @@ export default function McpPage() {
               <CardTitle>Hosted (Streamable HTTP)</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="font-sans text-sm leading-relaxed text-[#5a5a58]">
+              <p className="font-sans text-sm leading-relaxed text-muted-foreground">
                 Clients post one JSON-RPC message per request to{" "}
                 <code className="font-mono">POST /mcp</code>. The service is stateless: no sessions,
                 no GET event stream, no server-initiated messages.
@@ -181,14 +181,14 @@ export default function McpPage() {
                 role="region"
                 aria-label="Hosted MCP client configuration"
                 tabIndex={0}
-                className="mt-4 overflow-x-auto border border-[#d1d8e6] bg-[#0a0a0a] p-4 font-mono text-xs leading-relaxed text-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0038a8]"
+                className="mt-4 overflow-x-auto border border-border bg-foreground p-4 font-mono text-xs leading-relaxed text-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <code>{httpConfig}</code>
               </pre>
               <div className="mt-3">
                 <CopyButton value={httpConfig} label="Copy JSON config" />
               </div>
-              <p className="mt-4 font-sans text-xs leading-relaxed text-[#5a5a58]">
+              <p className="mt-4 font-sans text-xs leading-relaxed text-muted-foreground">
                 The MCP app can also be mounted on the API at{" "}
                 <code className="font-mono">https://api.example.org/mcp</code>. In that deployment
                 the API&apos;s health endpoint is <code className="font-mono">/healthz</code> and MCP
@@ -203,7 +203,7 @@ export default function McpPage() {
         <h2 id="tools" className="font-display text-2xl font-extrabold">
           Ten curated tools
         </h2>
-        <p className="mt-2 max-w-2xl font-sans text-sm leading-relaxed text-[#5a5a58]">
+        <p className="mt-2 max-w-2xl font-sans text-sm leading-relaxed text-muted-foreground">
           Each tool maps to a public read endpoint. Schemas enforce the API&apos;s real bounds so an
           impossible call fails fast with a clear error.
         </p>
@@ -211,11 +211,11 @@ export default function McpPage() {
           role="region"
           aria-label="MCP tools and the API endpoints they call"
           tabIndex={0}
-          className="table-scroll mt-5 border border-[#d1d8e6] bg-white"
+          className="table-scroll mt-5 border border-border bg-white"
         >
           <table className="w-full min-w-[44rem] border-collapse text-left font-sans text-sm">
             <caption className="sr-only">Curated MCP tools and their public API paths</caption>
-            <thead className="bg-[#f4f7fc]">
+            <thead className="bg-secondary">
               <tr>
                 <th scope="col" className="p-3 font-ui text-xs font-bold uppercase tracking-wide">
                   Tool
@@ -230,12 +230,12 @@ export default function McpPage() {
             </thead>
             <tbody>
               {tools.map(([name, question, path]) => (
-                <tr key={name} className="border-t border-[#d1d8e6] align-top">
-                  <th scope="row" className="p-3 font-mono text-[12px] font-bold text-[#0038a8]">
+                <tr key={name} className="border-t border-border align-top">
+                  <th scope="row" className="p-3 font-mono text-[12px] font-bold text-primary">
                     {name}
                   </th>
-                  <td className="p-3 text-[13px] leading-relaxed text-[#0a0a0a]">{question}</td>
-                  <td className="p-3 font-mono text-[11px] leading-relaxed text-[#5a5a58]">
+                  <td className="p-3 text-[13px] leading-relaxed text-foreground">{question}</td>
+                  <td className="p-3 font-mono text-[11px] leading-relaxed text-muted-foreground">
                     {path}
                   </td>
                 </tr>
@@ -243,7 +243,7 @@ export default function McpPage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-4 font-sans text-xs leading-relaxed text-[#5a5a58]">
+        <p className="mt-4 font-sans text-xs leading-relaxed text-muted-foreground">
           Limits: <code className="font-mono">search_facilities.limit</code> ≤ 100,{" "}
           <code className="font-mono">find_nearby_facilities.limit</code> ≤ 500, and{" "}
           <code className="font-mono">radius_m</code> ≤ 50,000. School and health profiles,
@@ -254,11 +254,11 @@ export default function McpPage() {
       <section className="mt-10 grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
           <h2 className="font-display text-2xl font-extrabold">Reading results responsibly</h2>
-          <p className="mt-2 font-sans text-sm leading-relaxed text-[#5a5a58]">
+          <p className="mt-2 font-sans text-sm leading-relaxed text-muted-foreground">
             The server repeats these rules in its connect instructions so every client sees them.
           </p>
         </div>
-        <ul className="ml-5 list-disc space-y-2 font-sans text-sm leading-relaxed text-[#5a5a58] marker:text-[#0038a8]">
+        <ul className="ml-5 list-disc space-y-2 font-sans text-sm leading-relaxed text-muted-foreground marker:text-primary">
           {readingRules.map((rule) => (
             <li key={rule}>{rule}</li>
           ))}
@@ -267,28 +267,28 @@ export default function McpPage() {
 
       <section className="mt-10">
         <h2 className="font-display text-2xl font-extrabold">Configuration</h2>
-        <p className="mt-2 font-sans text-sm leading-relaxed text-[#5a5a58]">
+        <p className="mt-2 font-sans text-sm leading-relaxed text-muted-foreground">
           All settings use the <code className="font-mono">PHILFACILITIES_</code> prefix. In
           production, use the internal API origin where one is available.
         </p>
-        <dl className="mt-4 grid gap-px border border-[#d1d8e6] bg-[#d1d8e6] sm:grid-cols-2">
+        <dl className="mt-4 grid gap-px border border-border bg-border sm:grid-cols-2">
           {configFacts.map(([name, fallback, purpose]) => (
             <div key={name} className="bg-white p-4">
-              <dt className="break-all font-mono text-xs font-bold text-[#0038a8]">{name}</dt>
-              <dd className="mt-1 font-sans text-sm leading-relaxed text-[#5a5a58]">
-                <span className="font-mono text-[11px] text-[#0a0a0a]">{fallback}</span> — {purpose}
+              <dt className="break-all font-mono text-xs font-bold text-primary">{name}</dt>
+              <dd className="mt-1 font-sans text-sm leading-relaxed text-muted-foreground">
+                <span className="font-mono text-[11px] text-foreground">{fallback}</span> — {purpose}
               </dd>
             </div>
           ))}
         </dl>
       </section>
 
-      <section className="mt-10 border-t border-[#d1d8e6] pt-8">
+      <section className="mt-10 border-t border-border pt-8">
         <h2 className="font-display text-2xl font-extrabold">Operational notes</h2>
         <div className="mt-4 grid gap-6 lg:grid-cols-2">
           <div>
             <h3 className="font-ui text-sm font-bold">Public and read-only</h3>
-            <p className="mt-2 font-sans text-sm leading-relaxed text-[#5a5a58]">
+            <p className="mt-2 font-sans text-sm leading-relaxed text-muted-foreground">
               No API key is required. An incident that blocks a record in the API takes effect on
               the next tool call — there is no separate MCP cache or allowlist. Only static
               reference responses are cached.
@@ -296,7 +296,7 @@ export default function McpPage() {
           </div>
           <div>
             <h3 className="font-ui text-sm font-bold">Rate limits before public launch</h3>
-            <p className="mt-2 font-sans text-sm leading-relaxed text-[#5a5a58]">
+            <p className="mt-2 font-sans text-sm leading-relaxed text-muted-foreground">
               A hosted MCP service aggregates callers under one IP, so put a limit in front of{" "}
               <code className="font-mono">/mcp</code>. Monitor health, readiness, tool error rate,
               and upstream 429/5xx responses alongside the API.

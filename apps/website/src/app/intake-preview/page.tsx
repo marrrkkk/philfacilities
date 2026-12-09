@@ -21,7 +21,7 @@ export default function IntakePreviewPage() {
   return (
     <div className="container-page py-10">
       <h1 className="font-display text-3xl font-extrabold">Correction intake preview</h1>
-      <div className="mt-8 max-w-xl border border-[#d1d8e6] p-5">
+      <div className="mt-8 max-w-xl border border-border p-5">
         <CorrectionForm
           facilityId="11111111-1111-4111-8111-111111111111"
           currentValues={{

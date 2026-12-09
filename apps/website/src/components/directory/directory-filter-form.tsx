@@ -52,7 +52,7 @@ export function DirectoryFilterSummary({ keys }: { keys: string[] }) {
     <>
       <SlidersHorizontal aria-hidden="true" className="size-4" />
       More filters
-      {count > 0 ? <span className="font-normal text-[#5a5a58]">({count} active)</span> : null}
+      {count > 0 ? <span className="font-normal text-muted-foreground">({count} active)</span> : null}
     </>
   );
 }

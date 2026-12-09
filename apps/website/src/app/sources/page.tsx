@@ -81,11 +81,11 @@ export default async function SourcesPage() {
   return (
     <div className="container-page py-10">
       <Breadcrumbs items={[{ label: "Sources" }]} />
-      <p className="eyebrow rule-label text-[#0038a8]">Source register</p>
+      <p className="eyebrow rule-label text-primary">Source register</p>
       <h1 className="mt-4 max-w-3xl font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
         Agencies, releases, access paths, and rights.
       </h1>
-      <p className="mt-4 max-w-3xl font-sans text-base leading-relaxed text-[#5a5a58]">
+      <p className="mt-4 max-w-3xl font-sans text-base leading-relaxed text-muted-foreground">
         This register is the human-readable view of the ingestion catalogue. Each release keeps its
         original acquisition method, terms review status, and redistribution decision. A source
         being publicly viewable does not make it freely redistributable.
@@ -101,27 +101,27 @@ export default async function SourcesPage() {
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <Card>
           <CardContent>
-            <p className="eyebrow text-[#5a5a58]">Registered datasets</p>
+            <p className="eyebrow text-muted-foreground">Registered datasets</p>
             <p className="mt-2 font-display text-3xl font-extrabold">{sources.length}</p>
-            <p className="mt-1 font-sans text-xs text-[#5a5a58]">
+            <p className="mt-1 font-sans text-xs text-muted-foreground">
               {published} with a published release
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardContent>
-            <p className="eyebrow text-[#5a5a58]">Restricted sources</p>
+            <p className="eyebrow text-muted-foreground">Restricted sources</p>
             <p className="mt-2 font-display text-3xl font-extrabold">{restricted}</p>
-            <p className="mt-1 font-sans text-xs text-[#5a5a58]">
+            <p className="mt-1 font-sans text-xs text-muted-foreground">
               Retained internally; never returned by the public API
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardContent>
-            <p className="eyebrow text-[#5a5a58]">Monitored sources</p>
+            <p className="eyebrow text-muted-foreground">Monitored sources</p>
             <p className="mt-2 font-display text-3xl font-extrabold">{monitoring.length}</p>
-            <p className="mt-1 font-sans text-xs text-[#5a5a58]">
+            <p className="mt-1 font-sans text-xs text-muted-foreground">
               Latest measured check, not a promise of agency freshness
             </p>
           </CardContent>
@@ -139,17 +139,17 @@ export default async function SourcesPage() {
       </Alert>
 
       <section className="mt-10" aria-labelledby="monitoring-heading">
-        <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#d1d8e6] pb-3">
+        <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-3">
           <div>
             <h2 id="monitoring-heading" className="font-display text-2xl font-extrabold">
               Acquisition monitoring
             </h2>
-            <p className="mt-1 font-sans text-sm text-[#5a5a58]">
+            <p className="mt-1 font-sans text-sm text-muted-foreground">
               Every row is the latest append-only source check. Blocked or failed checks never
               delete an earlier published release.
             </p>
           </div>
-          <Link href="/status" className="font-ui text-sm font-bold text-[#0038a8]">
+          <Link href="/status" className="font-ui text-sm font-bold text-primary">
             Full status page
           </Link>
         </div>
@@ -159,33 +159,33 @@ export default async function SourcesPage() {
             <AlertDescription>{monitoringError}</AlertDescription>
           </Alert>
         ) : null}
-        <div className="mt-4 table-scroll border border-[#d1d8e6]" role="region" aria-label="Source monitoring" tabIndex={0}>
+        <div className="mt-4 table-scroll border border-border" role="region" aria-label="Source monitoring" tabIndex={0}>
           <table className="w-full min-w-[52rem] border-collapse text-left font-sans text-sm">
-            <thead className="bg-[#f4f7fc] font-ui text-xs uppercase tracking-wide text-[#5a5a58]">
+            <thead className="bg-secondary font-ui text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
-                <th className="border-b border-[#d1d8e6] p-3">Dataset</th>
-                <th className="border-b border-[#d1d8e6] p-3">Access method</th>
-                <th className="border-b border-[#d1d8e6] p-3">Check status</th>
-                <th className="border-b border-[#d1d8e6] p-3">Last checked</th>
-                <th className="border-b border-[#d1d8e6] p-3">Last successful acquisition</th>
-                <th className="border-b border-[#d1d8e6] p-3">Latest published release</th>
-                <th className="border-b border-[#d1d8e6] p-3">Latest ingestion run</th>
-                <th className="border-b border-[#d1d8e6] p-3">Warning</th>
+                <th className="border-b border-border p-3">Dataset</th>
+                <th className="border-b border-border p-3">Access method</th>
+                <th className="border-b border-border p-3">Check status</th>
+                <th className="border-b border-border p-3">Last checked</th>
+                <th className="border-b border-border p-3">Last successful acquisition</th>
+                <th className="border-b border-border p-3">Latest published release</th>
+                <th className="border-b border-border p-3">Latest ingestion run</th>
+                <th className="border-b border-border p-3">Warning</th>
               </tr>
             </thead>
             <tbody>
               {monitoring.map((item) => (
                 <tr key={item.dataset_id} className="align-top">
-                  <td className="border-b border-[#d1d8e6] p-3">
-                    <Link href={`/data/${item.dataset_slug}`} className="font-ui font-bold text-[#0038a8] underline">
+                  <td className="border-b border-border p-3">
+                    <Link href={`/data/${item.dataset_slug}`} className="font-ui font-bold text-primary underline">
                       {item.dataset_name}
                     </Link>
-                    <span className="mt-1 block text-xs text-[#5a5a58]">{item.agency}</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">{item.agency}</span>
                   </td>
-                  <td className="border-b border-[#d1d8e6] p-3 text-xs">
+                  <td className="border-b border-border p-3 text-xs">
                     {titleCase(item.access_method ?? "unknown")}
                   </td>
-                  <td className="border-b border-[#d1d8e6] p-3">
+                  <td className="border-b border-border p-3">
                     <Badge
                       tone={
                         item.check_status === "ok" || item.check_status === "not_modified"
@@ -198,25 +198,25 @@ export default async function SourcesPage() {
                       {titleCase(item.check_status ?? "not checked")}
                     </Badge>
                     {item.http_status ? (
-                      <span className="mt-1 block text-xs text-[#5a5a58]">HTTP {item.http_status}</span>
+                      <span className="mt-1 block text-xs text-muted-foreground">HTTP {item.http_status}</span>
                     ) : null}
                   </td>
-                  <td className="border-b border-[#d1d8e6] p-3 text-xs">
+                  <td className="border-b border-border p-3 text-xs">
                     {formatDateTime(item.last_checked_at)}
                   </td>
-                  <td className="border-b border-[#d1d8e6] p-3 text-xs">
+                  <td className="border-b border-border p-3 text-xs">
                     {formatDateTime(item.last_successful_at)}
                   </td>
-                  <td className="border-b border-[#d1d8e6] p-3 text-xs">
+                  <td className="border-b border-border p-3 text-xs">
                     {item.latest_release_label ?? "None"}
                     {item.latest_release_rows != null ? (
-                      <span className="mt-1 block text-[#5a5a58]">
+                      <span className="mt-1 block text-muted-foreground">
                         {item.latest_release_rows.toLocaleString()} rows ·{" "}
                         {formatDateTime(item.latest_release_at)}
                       </span>
                     ) : null}
                   </td>
-                  <td className="border-b border-[#d1d8e6] p-3 text-xs">
+                  <td className="border-b border-border p-3 text-xs">
                     {item.latest_run_status ? (
                       <>
                         <Badge
@@ -224,13 +224,13 @@ export default async function SourcesPage() {
                         >
                           {titleCase(item.latest_run_status)}
                         </Badge>
-                        <span className="mt-1 block text-[#5a5a58]">
+                        <span className="mt-1 block text-muted-foreground">
                           {item.latest_run_at ? formatDateTime(item.latest_run_at) : "Time unknown"}
                         </span>
                         {item.latest_run_acceptance_rate != null ||
                         item.latest_run_rejection_rate != null ||
                         item.latest_run_duration_ms != null ? (
-                          <span className="mt-1 block text-[#5a5a58]">
+                          <span className="mt-1 block text-muted-foreground">
                             {item.latest_run_acceptance_rate != null
                               ? `${(item.latest_run_acceptance_rate * 100).toFixed(1)}% accepted`
                               : "Acceptance unknown"}
@@ -248,7 +248,7 @@ export default async function SourcesPage() {
                       "No ingestion run recorded"
                     )}
                   </td>
-                  <td className="border-b border-[#d1d8e6] p-3 text-xs text-[#5a5a58]">
+                  <td className="border-b border-border p-3 text-xs text-muted-foreground">
                     {item.warning ?? "—"}
                   </td>
                 </tr>
@@ -256,7 +256,7 @@ export default async function SourcesPage() {
             </tbody>
           </table>
           {monitoring.length === 0 && !monitoringError ? (
-            <p className="p-4 font-sans text-sm text-[#5a5a58]">No source checks are recorded.</p>
+            <p className="p-4 font-sans text-sm text-muted-foreground">No source checks are recorded.</p>
           ) : null}
         </div>
       </section>
@@ -264,7 +264,7 @@ export default async function SourcesPage() {
       <div className="mt-10 space-y-8">
         {[...byAgency.entries()].map(([agency, datasets]) => (
           <section key={agency} aria-labelledby={`agency-${datasets[0]?.agency_code}`}>
-            <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#d1d8e6] pb-3">
+            <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-3">
               <div>
                 <h2
                   id={`agency-${datasets[0]?.agency_code}`}
@@ -272,7 +272,7 @@ export default async function SourcesPage() {
                 >
                   {agency}
                 </h2>
-                <p className="mt-1 font-ui text-xs uppercase tracking-wide text-[#5a5a58]">
+                <p className="mt-1 font-ui text-xs uppercase tracking-wide text-muted-foreground">
                   Code: {datasets[0]?.agency_code}
                 </p>
               </div>
@@ -300,18 +300,18 @@ export default async function SourcesPage() {
                       </Link>
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-2 font-sans text-sm text-[#5a5a58]">
+                  <CardContent className="space-y-2 font-sans text-sm text-muted-foreground">
                     <p>{source.description ?? "No description recorded."}</p>
                     <p>
                       Coverage:{" "}
-                      <strong className="text-[#0a0a0a]">
+                      <strong className="text-foreground">
                         {coverageScopeLabel(source.coverage_scope)}
                       </strong>
                       {source.coverage_note ? ` — ${source.coverage_note}` : ""}
                     </p>
                     <p>
                       Latest release:{" "}
-                      <strong className="text-[#0a0a0a]">
+                      <strong className="text-foreground">
                         {source.latest_release?.label ??
                           source.latest_geography_release?.release_label ??
                           "None"}
@@ -337,7 +337,7 @@ export default async function SourcesPage() {
                       License: {source.license_identifier ?? "No license recorded"}
                     </p>
                     {source.attribution_text ? (
-                      <p className="border-l-2 border-[#0038a8] pl-3">
+                      <p className="border-l-2 border-primary pl-3">
                         Attribution: {source.attribution_text}
                       </p>
                     ) : null}
@@ -349,12 +349,12 @@ export default async function SourcesPage() {
                         href={source.source_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-block font-ui text-sm font-bold text-[#0038a8] underline"
+                        className="inline-block font-ui text-sm font-bold text-primary underline"
                       >
                         Official source page
                       </a>
                     ) : (
-                      <p className="font-ui text-xs font-bold uppercase tracking-wide text-[#5a5a58]">
+                      <p className="font-ui text-xs font-bold uppercase tracking-wide text-muted-foreground">
                         No public source URL recorded
                       </p>
                     )}
@@ -365,7 +365,7 @@ export default async function SourcesPage() {
           </section>
         ))}
         {sources.length === 0 && !error ? (
-          <p className="border border-dashed border-[#b8c2d4] bg-[#f4f7fc] p-6 font-sans text-sm text-[#5a5a58]">
+          <p className="border border-dashed border-line-strong bg-secondary p-6 font-sans text-sm text-muted-foreground">
             No sources are registered.
           </p>
         ) : null}

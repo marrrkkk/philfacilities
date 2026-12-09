@@ -92,7 +92,7 @@ export function ApiReference({
             <div className="relative">
               <Search
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-3 size-4 text-[#5a5a58]"
+                className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground"
               />
               <Input
                 id="endpoint-query"
@@ -120,33 +120,33 @@ export function ApiReference({
             </Select>
           </div>
         </div>
-        <p aria-live="polite" className="mt-3 font-ui text-xs text-[#5a5a58]">
+        <p aria-live="polite" className="mt-3 font-ui text-xs text-muted-foreground">
           {filtered.length} of {endpoints.length} endpoints
         </p>
 
-        <div className="mt-3 max-h-[28rem] overflow-y-auto overscroll-contain border border-[#d1d8e6] bg-white sm:max-h-[34rem]">
+        <div className="mt-3 max-h-[28rem] overflow-y-auto overscroll-contain border border-border bg-white sm:max-h-[34rem]">
           {grouped.length === 0 ? (
-            <p className="p-4 font-sans text-sm text-[#5a5a58]">
+            <p className="p-4 font-sans text-sm text-muted-foreground">
               No endpoints match the current filters.
             </p>
           ) : (
             grouped.map((group) => (
               <div key={group.name}>
-                <h3 className="sticky top-0 z-10 border-b border-[#d1d8e6] bg-[#f4f7fc] px-4 py-2 font-ui text-xs font-bold uppercase tracking-[0.08em] text-[#0a0a0a]">
+                <h3 className="sticky top-0 z-10 border-b border-border bg-secondary px-4 py-2 font-ui text-xs font-bold uppercase tracking-[0.08em] text-foreground">
                   {group.name}
                 </h3>
                 <ul>
                   {group.items.map((endpoint) => {
                     const active = selected?.path === endpoint.path;
                     return (
-                      <li key={endpoint.path} className="border-b border-[#d1d8e6] last:border-b-0">
+                      <li key={endpoint.path} className="border-b border-border last:border-b-0">
                         <button
                           type="button"
                           aria-pressed={active}
                           onClick={() => setSelectedPath(endpoint.path)}
                           className={cn(
-                            "block w-full p-3 text-left hover:bg-[#f4f7fc]",
-                            active && "bg-[#eef4ff]",
+                            "block w-full p-3 text-left hover:bg-secondary",
+                            active && "bg-atlas-soft",
                           )}
                         >
                           <span className="flex items-start gap-3">
@@ -154,10 +154,10 @@ export function ApiReference({
                               GET
                             </Badge>
                             <span className="min-w-0">
-                              <code className="block break-all font-mono text-xs leading-relaxed text-[#0a0a0a]">
+                              <code className="block break-all font-mono text-xs leading-relaxed text-foreground">
                                 {endpoint.path}
                               </code>
-                              <span className="mt-1 block font-sans text-xs leading-relaxed text-[#5a5a58]">
+                              <span className="mt-1 block font-sans text-xs leading-relaxed text-muted-foreground">
                                 {endpoint.description}
                               </span>
                             </span>
@@ -174,7 +174,7 @@ export function ApiReference({
       </div>
 
       <Card className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-        <CardHeader className="border-b border-[#d1d8e6]">
+        <CardHeader className="border-b border-border">
           <CardTitle className="break-all font-mono text-sm leading-relaxed">
             {selected?.path ?? "No endpoint selected"}
           </CardTitle>
@@ -182,12 +182,12 @@ export function ApiReference({
         <CardContent>
           {selected ? (
             <>
-              <p className="font-sans text-sm leading-relaxed text-[#5a5a58]">
+              <p className="font-sans text-sm leading-relaxed text-muted-foreground">
                 {selected.description}
               </p>
               <p className="eyebrow mt-5">Example request</p>
               <pre
-                className="mt-2 max-w-full overflow-x-auto border border-[#d1d8e6] bg-[#f4f7fc] p-3 font-mono text-xs leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0038a8]"
+                className="mt-2 max-w-full overflow-x-auto border border-border bg-secondary p-3 font-mono text-xs leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 role="region"
                 aria-label="Example request"
                 tabIndex={0}
@@ -216,13 +216,13 @@ export function ApiReference({
                   Parameters in interactive docs
                 </a>
               </div>
-              <p className="mt-4 border-t border-[#d1d8e6] pt-4 font-sans text-xs leading-relaxed text-[#5a5a58]">
+              <p className="mt-4 border-t border-border pt-4 font-sans text-xs leading-relaxed text-muted-foreground">
                 Paths with braces need an id, code, or query value. Every response applies the same
                 publication gate as the directory.
               </p>
             </>
           ) : (
-            <p className="font-sans text-sm text-[#5a5a58]">
+            <p className="font-sans text-sm text-muted-foreground">
               Choose an endpoint from the list to see its example request.
             </p>
           )}

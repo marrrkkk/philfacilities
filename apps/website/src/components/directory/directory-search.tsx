@@ -24,6 +24,12 @@ import { queryString } from "@/lib/api/query";
 
 export type DirectoryFilterParams = Record<string, string | undefined>;
 
+// Typing pauses shorter than this never reach the API. A full query usually
+// takes longer than one keystroke interval, so this removes the burst of
+// cancelled suggestion requests without making the list feel late.
+const SUGGEST_DEBOUNCE_MS = 140;
+const SUGGEST_CACHE_LIMIT = 40;
+
 type DirectorySearchValue = {
   query: string;
   input: string;
@@ -87,25 +93,71 @@ export function DirectorySearchProvider({
 
   const controllerRef = useRef<AbortController | null>(null);
   const suggestControllerRef = useRef<AbortController | null>(null);
+  const suggestTimerRef = useRef<number | null>(null);
+  const suggestCacheRef = useRef(new Map<string, SearchSuggestion[]>());
+  const suggestInFlightRef = useRef<string | null>(null);
   const committedRef = useRef(initialQuery);
   const inFlightRef = useRef<string | null>(null);
 
-  const runSuggest = useCallback((value: string) => {
+  const clearSuggest = useCallback(() => {
+    if (suggestTimerRef.current != null) {
+      window.clearTimeout(suggestTimerRef.current);
+      suggestTimerRef.current = null;
+    }
     suggestControllerRef.current?.abort();
+    suggestControllerRef.current = null;
+    suggestInFlightRef.current = null;
+    setSuggestions([]);
+  }, []);
+
+  const runSuggest = useCallback((value: string) => {
+    if (suggestTimerRef.current != null) {
+      window.clearTimeout(suggestTimerRef.current);
+      suggestTimerRef.current = null;
+    }
+    suggestControllerRef.current?.abort();
+    suggestControllerRef.current = null;
+    suggestInFlightRef.current = null;
     const next = value.trim();
     if (!next) {
       setSuggestions([]);
       return;
     }
-    const controller = new AbortController();
-    suggestControllerRef.current = controller;
-    suggestSearch(next, 6, { signal: controller.signal })
-      .then((data) => {
-        if (!controller.signal.aborted) setSuggestions(data.suggestions ?? []);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setSuggestions([]);
-      });
+    const cached = suggestCacheRef.current.get(next);
+    if (cached) {
+      setSuggestions(cached);
+      return;
+    }
+    suggestTimerRef.current = window.setTimeout(() => {
+      suggestTimerRef.current = null;
+      // A submit or filter change may have moved on while the timer waited.
+      if (suggestInFlightRef.current === next) return;
+      const controller = new AbortController();
+      suggestControllerRef.current = controller;
+      suggestInFlightRef.current = next;
+      suggestSearch(next, 6, { signal: controller.signal })
+        .then((data) => {
+          if (controller.signal.aborted) return;
+          const items = data.suggestions ?? [];
+          const cache = suggestCacheRef.current;
+          cache.set(next, items);
+          while (cache.size > SUGGEST_CACHE_LIMIT) {
+            const oldest = cache.keys().next().value;
+            if (oldest == null) break;
+            cache.delete(oldest);
+          }
+          setSuggestions(items);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setSuggestions([]);
+        })
+        .finally(() => {
+          if (suggestControllerRef.current === controller) {
+            suggestControllerRef.current = null;
+            suggestInFlightRef.current = null;
+          }
+        });
+    }, SUGGEST_DEBOUNCE_MS);
   }, []);
 
   const runSearch = useCallback(
@@ -213,10 +265,9 @@ export function DirectorySearchProvider({
     const next = input.trim();
     setQuery(next);
     syncUrl(next);
-    suggestControllerRef.current?.abort();
-    setSuggestions([]);
+    clearSuggest();
     runSearch(input);
-  }, [input, runSearch, syncUrl]);
+  }, [clearSuggest, input, runSearch, syncUrl]);
 
   // Filters apply through the same in-place request path as search, so the
   // query is never dropped and no navigation/refresh is involved.
@@ -227,11 +278,10 @@ export function DirectorySearchProvider({
       setParams(nextParams);
       setQuery(nextQuery);
       syncUrl(nextQuery, nextParams);
-      suggestControllerRef.current?.abort();
-      setSuggestions([]);
+      clearSuggest();
       runSearch(nextQuery, nextParams);
     },
-    [input, params, runSearch, syncUrl],
+    [clearSuggest, input, params, runSearch, syncUrl],
   );
 
   const resetFilters = useCallback(() => {
@@ -242,21 +292,19 @@ export function DirectorySearchProvider({
     setParams(cleared);
     setQuery("");
     syncUrl("", cleared);
-    suggestControllerRef.current?.abort();
-    setSuggestions([]);
+    clearSuggest();
     runSearch("", cleared);
-  }, [params, runSearch, syncUrl]);
+  }, [clearSuggest, params, runSearch, syncUrl]);
 
   const applySuggestedQuery = useCallback(
     (value: string) => {
       setInputValue(value);
       setQuery(value.trim());
       syncUrl(value);
-      suggestControllerRef.current?.abort();
-      setSuggestions([]);
+      clearSuggest();
       runSearch(value, { ignore_intent: undefined });
     },
-    [runSearch, syncUrl],
+    [clearSuggest, runSearch, syncUrl],
   );
 
   const removeIntent = useCallback(
@@ -280,6 +328,9 @@ export function DirectorySearchProvider({
   useEffect(
     () => () => {
       controllerRef.current?.abort();
+      if (suggestTimerRef.current != null) {
+        window.clearTimeout(suggestTimerRef.current);
+      }
       suggestControllerRef.current?.abort();
     },
     [],
@@ -339,7 +390,7 @@ export function DirectorySearchBar() {
         event.preventDefault();
         submit();
       }}
-      className="border border-[#d1d8e6] bg-white p-3 shadow-[6px_6px_0_0_#fcd116]"
+      className="border border-border bg-white p-3 shadow-sun"
     >
       <label htmlFor="site-search" className="sr-only">
         Search facilities by name, address, or source identifier
@@ -387,7 +438,7 @@ export function DirectorySearchBar() {
             <ul
               id="site-search-suggestions"
               role="listbox"
-              className="absolute z-20 mt-1 w-full border border-[#d1d8e6] bg-white shadow-md"
+              className="absolute z-20 mt-1 w-full border border-border bg-white shadow-md"
             >
               {suggestions.map((suggestion, index) => (
                 <li
@@ -400,14 +451,14 @@ export function DirectorySearchBar() {
                     type="button"
                     tabIndex={-1}
                     className={`flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left text-sm ${
-                      activeIndex === index ? "bg-[#eef3fb]" : ""
+                      activeIndex === index ? "bg-atlas-bg" : ""
                     }`}
                     onMouseEnter={() => setActive({ list: suggestions, index })}
                     onClick={() => selectSuggestion(suggestion)}
                   >
                     <span>{suggestion.label}</span>
                     {suggestion.secondary ? (
-                      <span className="font-ui text-xs text-[#5a5a58]">{suggestion.secondary}</span>
+                      <span className="font-ui text-xs text-muted-foreground">{suggestion.secondary}</span>
                     ) : null}
                   </button>
                 </li>
@@ -444,13 +495,13 @@ export function DirectorySearchExtras() {
   return (
     <div aria-live="polite" className="mt-6 space-y-2">
       {didYouMean ? (
-        <p className="border border-[#d1d8e6] bg-white p-3 font-ui text-sm text-[#5a5a58]">
-          <Sparkles aria-hidden="true" className="mr-2 inline size-4 text-[#0038a8]" />
+        <p className="border border-border bg-white p-3 font-ui text-sm text-muted-foreground">
+          <Sparkles aria-hidden="true" className="mr-2 inline size-4 text-primary" />
           No good match? Did you mean{" "}
           <button
             type="button"
             onClick={() => applySuggestedQuery(didYouMean)}
-            className="font-semibold text-[#0038a8] underline"
+            className="font-semibold text-primary underline"
           >
             {didYouMean}
           </button>
@@ -459,7 +510,7 @@ export function DirectorySearchExtras() {
       ) : null}
       {[...appliedIntent, ...suggestedIntent].length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-ui text-xs text-[#5a5a58]">
+          <span className="font-ui text-xs text-muted-foreground">
             {appliedIntent.length ? "Searching for" : "You might mean"}
           </span>
           {appliedIntent.map((intent) => (
@@ -467,7 +518,7 @@ export function DirectorySearchExtras() {
               key={`${intent.field}-${intent.value}`}
               type="button"
               onClick={() => removeIntent(intent)}
-              className="inline-flex items-center gap-1 border border-[#0038a8] bg-[#eef3fb] px-2 py-1 font-ui text-xs text-[#0038a8]"
+              className="inline-flex items-center gap-1 border border-primary bg-atlas-bg px-2 py-1 font-ui text-xs text-primary"
             >
               {intent.label}
               <X aria-hidden="true" className="size-3" />
@@ -479,7 +530,7 @@ export function DirectorySearchExtras() {
               key={`suggested-${intent.field}-${intent.value}`}
               type="button"
               onClick={() => applySuggestedQuery(intent.label)}
-              className="inline-flex items-center gap-1 border border-dashed border-[#5a5a58] px-2 py-1 font-ui text-xs"
+              className="inline-flex items-center gap-1 border border-dashed border-muted-foreground px-2 py-1 font-ui text-xs"
             >
               {intent.label}
             </button>

@@ -1,10 +1,17 @@
+import { Suspense } from "react";
+
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { DirectoryCoverage } from "@/components/directory/directory-coverage";
 import {
   DirectoryFilterActions,
   DirectoryFilterForm,
   DirectoryFilterSummary,
 } from "@/components/directory/directory-filter-form";
-import { DirectoryIntro, type DirectoryStats } from "@/components/directory/directory-intro";
+import { DirectoryIntro } from "@/components/directory/directory-intro";
+import {
+  DirectoryStatsStrip,
+  type DirectoryStats,
+} from "@/components/directory/directory-stats-strip";
 import { DirectoryResults } from "@/components/directory/directory-results";
 import {
   DirectorySearchBar,
@@ -15,78 +22,35 @@ import { Input, Label, Select } from "@/components/ui/input";
 import {
   ApiError,
   getGeography,
-  getStatistics,
   getTaxonomy,
   listFacilities,
   listGeographies,
   listSources,
   type AdministrativeUnitOut,
   type DatasetOut,
-  type StatisticsOut,
 } from "@/lib/api";
-import { INCLUSION_CLASS_LABELS, titleCase } from "@/lib/format";
+import { INCLUSION_CLASS_LABELS, PRECISION_LABELS, titleCase } from "@/lib/format";
 import { firstSearchParam } from "@/lib/api/query";
-import { categoryLabels, subtypeOptions } from "@/lib/taxonomy";
+import {
+  categoryLabels,
+  FALLBACK_CATEGORY_LABELS,
+  FALLBACK_FACILITY_KIND_LABELS,
+  FALLBACK_OWNERSHIP_TYPE_LABELS,
+  subtypeOptions,
+  termOptions,
+} from "@/lib/taxonomy";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-const PRECISIONS = [
+const PRECISIONS: [string, string][] = [
   ["", "Any precision"],
-  ["source_gps", "Source GPS"],
-  ["gps_verified", "GPS verified"],
-  ["field_verified", "Field verified"],
-  ["map_geocoded", "Map geocoded"],
-  ["barangay_centroid", "Barangay centroid"],
-  ["unknown", "Unknown"],
+  ...Object.entries(PRECISION_LABELS),
 ];
 
 const INCLUSION_CLASSES: [string, string][] = [
   ["", "Any inclusion class"],
   ...Object.entries(INCLUSION_CLASS_LABELS),
 ];
-
-const OWNERSHIP_TYPES = [
-  ["", "Any ownership type"],
-  ["NATIONAL_GOVERNMENT", "National government"],
-  ["LOCAL_GOVERNMENT", "Local government"],
-  ["GOCC", "Government-owned or controlled corporation"],
-  ["PUBLIC_EDUCATIONAL_INSTITUTION", "Public educational institution"],
-  ["OTHER_PUBLIC_BODY", "Other public body"],
-  ["GOVERNMENT_UNSPECIFIED", "Government, unspecified"],
-  ["PRIVATE_CORPORATE", "Private corporate"],
-  ["NGO_NON_PROFIT", "NGO or non-profit"],
-  ["COOPERATIVE", "Cooperative"],
-  ["RELIGIOUS_FAITH_BASED", "Religious or faith-based"],
-  ["PRIVATE_UNSPECIFIED", "Private, unspecified"],
-  ["UNKNOWN", "Unknown"],
-];
-
-const FACILITY_KINDS = [
-  ["", "Any facility kind"],
-  ["facility", "Facility"],
-  ["site", "Site or compound"],
-  ["building", "Building"],
-  ["facility_unit", "Facility unit or service point"],
-  ["infrastructure_asset", "Infrastructure asset"],
-  ["project", "Project"],
-];
-
-const CATEGORY_LABELS: Record<string, string> = {
-  school: "School",
-  health_facility: "Health facility",
-  library: "Library",
-  museum: "Museum",
-  government_office: "Government office",
-  community_facility: "Community facility",
-  emergency_facility: "Emergency facility",
-  public_market: "Public market",
-  transport_facility: "Transport facility",
-  cultural_facility: "Cultural facility",
-  public_space: "Public space",
-  social_welfare_facility: "Social welfare facility",
-  utility_facility: "Utility facility",
-  other_qualifying_facility: "Other qualifying facility",
-};
 
 // Only the four controls that most often change a search stay in the primary
 // row. Everything else lives in the advanced disclosure but is always in the
@@ -164,7 +128,6 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
   let units: AdministrativeUnitOut[] = [];
   let sources: DatasetOut[] = [];
   let taxonomy: Awaited<ReturnType<typeof getTaxonomy>> | null = null;
-  let statistics: StatisticsOut | null = null;
   let error: string | null = null;
   let cursorNotice = false;
 
@@ -185,20 +148,18 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
   };
 
   try {
-    const [facilityLoad, regionUnits, provinceUnits, sourceRows, taxonomyResult, statsResult] =
+    const [facilityLoad, regionUnits, provinceUnits, sourceRows, taxonomyResult] =
       await Promise.all([
         loadFacilities(),
         listGeographies({ level: "region", limit: 500 }).catch(() => []),
         listGeographies({ level: "province", limit: 500 }).catch(() => []),
         listSources().catch(() => []),
         getTaxonomy().catch(() => null),
-        getStatistics().catch(() => null),
       ]);
     result = facilityLoad.result;
     cursorNotice = facilityLoad.staleCursor;
     sources = sourceRows;
     taxonomy = taxonomyResult;
-    statistics = statsResult;
     const provinceOptions = provinceUnits.filter(
       (item) => !region || item.parent_psgc_code === region,
     );
@@ -276,13 +237,23 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
   const municipalityOptions = units.filter((item) => item.geographic_level === "municipality");
   const barangayOptions = units.filter((item) => item.geographic_level === "barangay");
 
-  // The API taxonomy is the source of truth for labels and subtype options.
-  // The local map is only a fallback when the taxonomy endpoint is unavailable.
+  // The API taxonomy is the source of truth for labels and select options.
+  // The local maps in lib/taxonomy.ts are only used when it is unavailable.
   const categoryTerms = taxonomy?.categories ?? [];
   const categoryLabelMap = categoryLabels(taxonomy);
   const categoryOptions: [string, string][] = categoryTerms.length
     ? categoryTerms.map((term) => [term.code, term.label])
-    : Object.entries(CATEGORY_LABELS);
+    : Object.entries(FALLBACK_CATEGORY_LABELS);
+  const ownershipTypeOptions = termOptions(
+    taxonomy?.ownership_types,
+    "Any ownership type",
+    FALLBACK_OWNERSHIP_TYPE_LABELS,
+  );
+  const facilityKindOptions = termOptions(
+    taxonomy?.facility_kinds,
+    "Any facility kind",
+    FALLBACK_FACILITY_KIND_LABELS,
+  );
   const allSubtypes = subtypeOptions(taxonomy);
   // A subtype code can belong to more than one category (for example FISH_PORT).
   // The select posts a single subtype code, so show each code once; keep the
@@ -296,7 +267,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
   );
 
   const activeFilters = [
-    type ? { label: categoryLabelMap[type] ?? CATEGORY_LABELS[type] ?? titleCase(type) } : null,
+    type ? { label: categoryLabelMap[type] ?? FALLBACK_CATEGORY_LABELS[type] ?? titleCase(type) } : null,
     subtype
       ? {
           label: `Subtype: ${
@@ -340,12 +311,14 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
       (key) => Boolean(firstSearchParam(raw[key])),
     ),
   );
+  // Fast figures come from requests the page already needs. The aggregate
+  // geocoded count and as-of date stream in through DirectoryCoverage.
   const stats: DirectoryStats = {
-    published: statistics?.published_facilities ?? result?.total ?? null,
-    geocoded: statistics?.with_coordinates ?? null,
+    published: result?.total ?? null,
+    geocoded: null,
     datasets: sources.length > 0 ? sources.length : null,
     agencies: agencies.length > 0 ? agencies.length : null,
-    asOf: statistics?.as_of ?? null,
+    asOf: null,
   };
 
   return (
@@ -358,11 +331,24 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
         initialError={error}
         filterParams={filterParams}
       >
-        <DirectoryIntro stats={stats} filtered={browsing} />
+        <DirectoryIntro
+          filtered={browsing}
+          coverage={
+            browsing ? undefined : (
+              <Suspense fallback={<DirectoryStatsStrip stats={stats} />}>
+                <DirectoryCoverage
+                  publishedFallback={stats.published}
+                  datasets={stats.datasets}
+                  agencies={stats.agencies}
+                />
+              </Suspense>
+            )
+          }
+        />
 
         <section
           aria-label="Search and filter facilities"
-          className="mt-6 border border-[#d1d8e6] bg-[#f4f7fc] p-4 sm:p-5"
+          className="mt-6 border border-border bg-secondary p-4 sm:p-5"
         >
           <DirectorySearchBar />
           {/* An empty action keeps the deployed basePath for the no-JS fallback;
@@ -405,10 +391,10 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
             </div>
 
             <details
-              className="mt-4 border-t border-[#d1d8e6] pt-3"
+              className="mt-4 border-t border-border pt-3"
               open={advancedCount > 0}
             >
-              <summary className="flex cursor-pointer items-center gap-2 font-ui text-sm font-bold text-[#0038a8]">
+              <summary className="flex cursor-pointer items-center gap-2 font-ui text-sm font-bold text-primary">
                 <DirectoryFilterSummary keys={ADVANCED_FILTER_KEYS} />
               </summary>
 
@@ -446,7 +432,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
                 <div>
                   <Label htmlFor="filter-ownership-type">Ownership type</Label>
                   <Select id="filter-ownership-type" name="ownership_type" defaultValue={ownershipType}>
-                    {OWNERSHIP_TYPES.map(([value, label]) => (
+                    {ownershipTypeOptions.map(([value, label]) => (
                       <option key={value} value={value}>
                         {label}
                       </option>
@@ -456,7 +442,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
                 <div>
                   <Label htmlFor="filter-kind">Facility kind</Label>
                   <Select id="filter-kind" name="facility_kind" defaultValue={facilityKind}>
-                    {FACILITY_KINDS.map(([value, label]) => (
+                    {facilityKindOptions.map(([value, label]) => (
                       <option key={value} value={value}>
                         {label}
                       </option>
@@ -557,7 +543,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
                   />
                 </div>
               </div>
-              <p className="mt-4 font-sans text-xs leading-relaxed text-[#5a5a58]">
+              <p className="mt-4 font-sans text-xs leading-relaxed text-muted-foreground">
                 Filters apply to published records only. An empty result does not imply that no such
                 facility exists; it means no matching source record is published here.
               </p>

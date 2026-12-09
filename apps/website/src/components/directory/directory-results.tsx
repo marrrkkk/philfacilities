@@ -36,7 +36,7 @@ function RecentFacilityRow({ facility }: { facility: FacilitySummary }) {
     INCLUSION_CLASS_LABELS[facility.inclusion_class] ?? titleCase(facility.inclusion_class);
 
   return (
-    <article className="border-b border-[#d1d8e6] py-5">
+    <article className="border-b border-border py-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-8">
         <div className="min-w-0">
           <h3 className="font-display text-xl font-bold leading-tight">
@@ -48,27 +48,27 @@ function RecentFacilityRow({ facility }: { facility: FacilitySummary }) {
             </Link>
           </h3>
           {facility.parent ? (
-            <p className="mt-1 font-sans text-sm text-[#5a5a58]">
+            <p className="mt-1 font-sans text-sm text-muted-foreground">
               Part of{" "}
               <Link
                 href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
-                className="font-medium text-[#0038a8] underline-offset-4 hover:underline"
+                className="font-medium text-primary underline-offset-4 hover:underline"
               >
                 {facility.parent.display_name}
               </Link>
             </p>
           ) : null}
-          <p className="mt-1 font-sans text-sm leading-relaxed text-[#5a5a58]">
+          <p className="mt-1 font-sans text-sm leading-relaxed text-muted-foreground">
             {titleCase(facility.facility_type)} · {inclusion}
             {place ? ` · ${place}` : " · Geography not linked"}
             {facility.source_refs?.length ? ` · ${formatSourceRef(facility.source_refs[0])}` : ""}
           </p>
-          <p className="mt-1 font-ui text-xs text-[#5a5a58]">
+          <p className="mt-1 font-ui text-xs text-muted-foreground">
             {agency ? titleCase(agency) : "Unattributed source"} /{" "}
             {titleCase(facility.facility_type)}
           </p>
         </div>
-        <div className="shrink-0 font-ui text-xs text-[#5a5a58] sm:text-right">
+        <div className="shrink-0 font-ui text-xs text-muted-foreground sm:text-right">
           <p>Updated {formatDate(facility.updated_at)}</p>
           <p className="mt-1">{formatNumber(facility.source_count)} source records</p>
         </div>
@@ -115,17 +115,17 @@ export function DirectoryResults({
   if (!browsing) {
     return (
       <section aria-labelledby="recent-heading" className="mt-6">
-        <div className="flex flex-col gap-3 border-b border-[#0a0a0a] pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-foreground pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="eyebrow text-[#0038a8]">Latest published records</p>
+            <p className="eyebrow text-primary">Latest published records</p>
             <h2 id="recent-heading" className="mt-1 font-display text-3xl font-extrabold tracking-tight">
               Recently updated
             </h2>
-            <p className="mt-1 font-sans text-sm text-[#5a5a58]">
+            <p className="mt-1 font-sans text-sm text-muted-foreground">
               The newest published records in the canonical registry.
             </p>
           </div>
-          <Link href="/data" className="inline-flex items-center gap-1 font-ui text-sm font-bold text-[#0038a8] no-underline hover:underline">
+          <Link href="/data" className="inline-flex items-center gap-1 font-ui text-sm font-bold text-primary no-underline hover:underline">
             Browse all datasets <span aria-hidden="true">→</span>
           </Link>
         </div>
@@ -141,7 +141,7 @@ export function DirectoryResults({
             {recentItems.slice(0, 6).map((facility) => (
               <RecentFacilityRow key={facility.id} facility={facility} />
             ))}
-            <p className="mt-4 font-sans text-xs text-[#5a5a58]">
+            <p className="mt-4 font-sans text-xs text-muted-foreground">
               An empty search result is not evidence that a facility does not exist; it means no
               matching source record is published here.
             </p>
@@ -170,11 +170,11 @@ export function DirectoryResults({
     <>
       {isSearching ? null : <DirectorySearchExtras />}
 
-      <div className="mt-6 border-b border-[#0a0a0a] pb-4">
+      <div className="mt-6 border-b border-foreground pb-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="font-display text-2xl font-extrabold tracking-tight">{range}</h2>
-            <p className="mt-1 font-sans text-sm text-[#5a5a58]">
+            <p className="mt-1 font-sans text-sm text-muted-foreground">
               Search across canonical names, localities, and agency source identifiers. Every
               result is also available as a text profile.
             </p>
@@ -191,7 +191,7 @@ export function DirectoryResults({
 
         {filters.length > 0 ? (
           <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Active filters">
-            <span className="font-ui text-xs font-bold uppercase tracking-wide text-[#5a5a58]">
+            <span className="font-ui text-xs font-bold uppercase tracking-wide text-muted-foreground">
               Active:
             </span>
             {filters.map((label) => (
@@ -214,7 +214,7 @@ export function DirectoryResults({
       <div className="mt-5" aria-busy={isSearching}>
         {isSearching ? (
           <div role="status" aria-label="Loading results" aria-live="polite">
-            <p className="font-ui text-sm font-semibold text-[#0038a8]">Loading facilities…</p>
+            <p className="font-ui text-sm font-semibold text-primary">Loading facilities…</p>
             <div className="mt-4 space-y-3">
               {[0, 1, 2].map((index) => (
                 <Skeleton key={index} className="h-28 w-full" />
@@ -231,13 +231,13 @@ export function DirectoryResults({
           </Alert>
         ) : result && result.items.length > 0 ? (
           <>
-            <div className="border-t border-[#d1d8e6]">
+            <div className="border-t border-border">
               {result.items.map((facility) => (
                 <FacilityCard key={facility.id} facility={facility} highlight={highlightTerms} />
               ))}
             </div>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <p className="font-sans text-xs text-[#5a5a58]">
+              <p className="font-sans text-xs text-muted-foreground">
                 Showing {formatNumber(result.items.length)} of {formatNumber(result.total)}
                 {result.has_more ? " · more pages available" : " · end of results"}
               </p>
@@ -252,7 +252,7 @@ export function DirectoryResults({
         ) : (
           <EmptyState title="No published records match these filters">
             Try a broader search, clear the ownership or precision filter, or{" "}
-            <Link href="/directory" className="text-[#0038a8] underline">
+            <Link href="/directory" className="text-primary underline">
               reset the directory
             </Link>
             . A missing result is not evidence that a facility does not exist.

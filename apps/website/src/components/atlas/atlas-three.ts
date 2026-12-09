@@ -6,156 +6,44 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import {
   atlasShade,
   featureCentroid,
-  shortAreaName,
-  type AtlasFeature,
   type AtlasFeatureCollection,
 } from "@/lib/atlas";
 
-/**
- * The reference atlas renders its 3D view with an equirectangular projection
- * centred on the Philippines. `cos(12°)` keeps the archipelago from stretching
- * east to west at this latitude; it is deliberately not a Mercator projection.
- */
-const PROJECTION_SCALE = Math.cos((12 * Math.PI) / 180);
+import {
+  CONTEXT_FILL,
+  CONTEXT_LINE,
+  COUNTRY_BOX,
+  HOVER_COLOR,
+  OUTLINE_COLOR,
+  SELECTED_FROM,
+  SELECTED_TO,
+  disposeMaterial,
+  disposeObject,
+  lineGeometry,
+  outlinePositions,
+  polygonsOf,
+  prefersReducedMotion,
+  shapesOf,
+  type AtlasGeometryEntry,
+  type AtlasRange,
+  type AtlasSceneCallbacks,
+  type AtlasSceneMarker,
+} from "./atlas-three-geometry";
 
-export function projectLngLat(longitude: number, latitude: number): THREE.Vector3 {
-  return new THREE.Vector3((longitude - 122) * PROJECTION_SCALE, latitude - 12, 0);
-}
+export type { AtlasSceneCallbacks, AtlasSceneMarker, AtlasRange } from "./atlas-three-geometry";
 
-export const COUNTRY_BOX: [number, number, number, number] = [116.9, 4.6, 126.6, 21.1];
-
-const HOVER_COLOR = new THREE.Color("#8fb4fb");
-const SELECTED_FROM = new THREE.Color("#1C64F2");
-const SELECTED_TO = new THREE.Color("#004072");
-const SELECTED_OUTLINE = 0x004072;
-const OUTLINE_COLOR = 0x1c64f2;
-const CONTEXT_FILL = 0xeef3fb;
-const CONTEXT_LINE = 0xb9d3f2;
-
-export type AtlasSceneMarker = {
-  id: string;
-  longitude: number;
-  latitude: number;
-  color: string;
-  /** Relative size multiplier, used for facility clusters. */
-  weight?: number;
-};
-
-export type AtlasSceneCallbacks = {
-  onSelect?: (id: string) => void;
-  onMarker?: (id: string) => void;
-  onHover?: (id: string | null) => void;
-  onError?: () => void;
-};
-
-type AtlasRange = {
-  id: string;
-  name: string;
-  /** First triangle index in the merged, non-indexed geometry. */
-  start: number;
-  /** Number of triangles. */
-  count: number;
-  /** First vertex index. */
-  vStart: number;
-  /** Number of vertices. */
-  vCount: number;
-  base: THREE.Color;
-  center: [number, number];
-  area: number;
-};
-
-type AtlasGeometryEntry = {
-  merged: THREE.BufferGeometry;
-  outline: THREE.BufferGeometry | null;
-  ranges: AtlasRange[];
-  depth: number;
-  colorFor: (id: string, index: number) => string;
-};
-
-type PolygonCoordinates = number[][][][];
-
-function polygonsOf(feature: AtlasFeature): PolygonCoordinates {
-  const geometry = feature.geometry;
-  if (geometry.type === "Polygon") {
-    return [geometry.coordinates as number[][][]];
-  }
-  if (geometry.type === "MultiPolygon") {
-    return geometry.coordinates as PolygonCoordinates;
-  }
-  return [];
-}
-
-function shapesOf(feature: AtlasFeature): THREE.Shape[] {
-  const shapes: THREE.Shape[] = [];
-  for (const polygon of polygonsOf(feature)) {
-    const [outer, ...holes] = polygon;
-    if (!outer || outer.length < 4) continue;
-    const points = outer.map(([longitude, latitude]) => {
-      const point = projectLngLat(longitude, latitude);
-      return new THREE.Vector2(point.x, point.y);
-    });
-    const shape = new THREE.Shape(points);
-    for (const hole of holes) {
-      if (hole.length < 4) continue;
-      const path = new THREE.Path(
-        hole.map(([longitude, latitude]) => {
-          const point = projectLngLat(longitude, latitude);
-          return new THREE.Vector2(point.x, point.y);
-        }),
-      );
-      shape.holes.push(path);
-    }
-    shapes.push(shape);
-  }
-  return shapes;
-}
-
-function outlinePositions(feature: AtlasFeature, z: number): number[] {
-  const positions: number[] = [];
-  for (const polygon of polygonsOf(feature)) {
-    for (const ring of polygon) {
-      for (let index = 0; index < ring.length - 1; index += 1) {
-        const [longitude, latitude] = ring[index];
-        const [nextLongitude, nextLatitude] = ring[index + 1];
-        const start = projectLngLat(longitude, latitude);
-        const end = projectLngLat(nextLongitude, nextLatitude);
-        positions.push(start.x, start.y, z, end.x, end.y, z);
-      }
-    }
-  }
-  return positions;
-}
-
-function lineGeometry(positions: number[]): THREE.BufferGeometry {
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  return geometry;
-}
-
-function disposeObject(object: THREE.Object3D): void {
-  object.traverse((child) => {
-    const mesh = child as THREE.Mesh;
-    mesh.geometry?.dispose();
-    disposeMaterial(mesh.material);
-  });
-  object.parent?.remove(object);
-}
-
-function disposeMaterial(material: THREE.Material | THREE.Material[] | undefined): void {
-  if (Array.isArray(material)) {
-    material.forEach((entry) => entry.dispose());
-  } else {
-    material?.dispose();
-  }
-}
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
+import { cameraGoal } from "./atlas-three-camera";
+import { disposeSceneResources } from "./atlas-three-cleanup";
+import {
+  markerAtPointer as nearestMarker,
+  rangeIndexForFace as faceRangeIndex,
+} from "./atlas-three-picking";
+import { buildMarkerMeshes, createSelectedHalo } from "./atlas-three-markers";
+import {
+  buildSelectedOutline,
+  clearSelectedOutline,
+  updateTooltip as updateAtlasTooltip,
+} from "./atlas-three-selection";
 export class AtlasRenderer {
   private readonly container: HTMLElement;
   private readonly overlay: HTMLElement;
@@ -166,7 +54,6 @@ export class AtlasRenderer {
   private readonly controls: OrbitControls;
   private readonly group = new THREE.Group();
   private readonly tooltip: HTMLDivElement;
-
   private mesh: THREE.Mesh | null = null;
   private lines: THREE.LineSegments | null = null;
   private ranges: AtlasRange[] = [];
@@ -287,7 +174,7 @@ export class AtlasRenderer {
 
     this.tooltip = document.createElement("div");
     this.tooltip.className =
-      "pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap border border-[#0038a8]/30 bg-white px-3 py-1 font-ui text-[12.5px] font-semibold text-[#00226e] opacity-0 shadow-[4px_4px_0_0_rgba(0,56,168,0.18)] transition-opacity duration-150";
+      "pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap border border-primary/30 bg-white px-3 py-1 font-ui text-[12.5px] font-semibold text-blue-dark opacity-0 shadow-hard transition-opacity duration-150";
     overlay.appendChild(this.tooltip);
 
     this.renderer.domElement.addEventListener("pointermove", this.handlePointerMove);
@@ -359,40 +246,18 @@ export class AtlasRenderer {
   }
 
   private rangeIndexForFace(faceIndex: number): number {
-    let low = 0;
-    let high = this.ranges.length - 1;
-    while (low <= high) {
-      const middle = (low + high) >> 1;
-      const range = this.ranges[middle];
-      if (faceIndex < range.start) {
-        high = middle - 1;
-      } else if (faceIndex >= range.start + range.count) {
-        low = middle + 1;
-      } else {
-        return middle;
-      }
-    }
-    return -1;
+    return faceRangeIndex(this.ranges, faceIndex);
   }
 
   private markerAtPointer(event: PointerEvent, radius = 14): { id: string } | null {
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    let nearest: { id: string } | null = null;
-    let best = radius;
-    for (const marker of this.markerPositions) {
-      this.projected.copy(marker.position).project(this.camera);
-      if (this.projected.z > 1) continue;
-      const screenX = (0.5 * this.projected.x + 0.5) * rect.width;
-      const screenY = (-0.5 * this.projected.y + 0.5) * rect.height;
-      const distance = Math.hypot(screenX - x, screenY - y);
-      if (distance < best) {
-        best = distance;
-        nearest = marker;
-      }
-    }
-    return nearest;
+    return nearestMarker(
+      event,
+      this.renderer.domElement.getBoundingClientRect(),
+      this.camera,
+      this.projected,
+      this.markerPositions,
+      radius,
+    );
   }
 
   private handlePointerMove = (event: PointerEvent) => {
@@ -513,39 +378,19 @@ export class AtlasRenderer {
   }
 
   private showTooltip(index: number): void {
-    if (index < 0 || !this.ranges[index]) {
-      this.tooltip.style.opacity = "0";
-      return;
-    }
-    const range = this.ranges[index];
-    this.tooltip.textContent = shortAreaName(range.name);
-    const point = projectLngLat(range.center[0], range.center[1]);
-    this.tooltip.style.opacity = "1";
-    this.tooltipPosition = new THREE.Vector3(point.x, point.y, this.depth + 0.02);
+    this.tooltipPosition = updateAtlasTooltip(this.tooltip, this.ranges, index, this.depth);
   }
 
   private tooltipPosition: THREE.Vector3 | null = null;
 
   private rebuildSelectedOutline(): void {
-    if (this.selectedOutline) {
-      disposeObject(this.selectedOutline);
-      this.selectedOutline = null;
-    }
-    if (!this.selectedId) return;
-    const feature = this.currentFeatures?.features.find(
-      (item) => item.properties.id === this.selectedId,
+    this.selectedOutline = clearSelectedOutline(this.selectedOutline);
+    this.selectedOutline = buildSelectedOutline(
+      this.currentFeatures,
+      this.selectedId,
+      this.depth,
+      this.group,
     );
-    if (!feature) return;
-    const outline = new THREE.Group();
-    const geometry = lineGeometry(outlinePositions(feature, this.depth + 0.002));
-    outline.add(
-      new THREE.LineSegments(
-        geometry,
-        new THREE.LineBasicMaterial({ color: SELECTED_OUTLINE, transparent: true, opacity: 1 }),
-      ),
-    );
-    this.group.add(outline);
-    this.selectedOutline = outline;
   }
 
   private currentFeatures: AtlasFeatureCollection | null = null;
@@ -827,69 +672,16 @@ export class AtlasRenderer {
       disposeObject(this.selectedMarkerHalo);
       this.selectedMarkerHalo = null;
     }
-    this.markerIds = [];
-    this.markerPositions = [];
-    if (markers.length === 0) return;
-
-    let span = 10;
-    if (this.mesh) {
-      this.mesh.geometry.computeBoundingBox();
-      const box = this.mesh.geometry.boundingBox;
-      if (box) span = Math.max(box.max.x - box.min.x, box.max.y - box.min.y);
+    const built = buildMarkerMeshes(markers, this.mesh, this.depth, this.group);
+    this.markerIds = built?.markerIds ?? [];
+    this.markerPositions = built?.markerPositions ?? [];
+    if (built) {
+      this.markerMesh = built.discs;
+      this.markerRing = built.rings;
+      this.markerRingMaterial = built.ringMaterial;
+      // Pulse briefly when the marker set changes, then settle to a static ring.
+      this.pulseUntil = performance.now() + 4000;
     }
-    const baseScale = Math.max(0.0008, span * (markers.length > 400 ? 0.0012 : 0.0018));
-
-    const discGeometry = new THREE.CylinderGeometry(1, 1, 1, 10);
-    discGeometry.rotateX(Math.PI / 2);
-    const ringGeometry = new THREE.RingGeometry(1.6, 2.1, 24);
-    const discMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const ringMaterial = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.4,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
-    const discs = new THREE.InstancedMesh(discGeometry, discMaterial, markers.length);
-    const rings = new THREE.InstancedMesh(ringGeometry, ringMaterial, markers.length);
-    const dummy = new THREE.Object3D();
-
-    markers.forEach((marker, index) => {
-      const point = projectLngLat(marker.longitude, marker.latitude);
-      const scale = baseScale * (marker.weight ?? 1);
-      dummy.position.set(point.x, point.y, this.depth + scale);
-      dummy.scale.set(scale, scale, 1.5 * scale);
-      dummy.updateMatrix();
-      discs.setMatrixAt(index, dummy.matrix);
-
-      dummy.position.set(point.x, point.y, this.depth + 0.001);
-      dummy.scale.set(scale, scale, scale);
-      dummy.updateMatrix();
-      rings.setMatrixAt(index, dummy.matrix);
-
-      const color = new THREE.Color(marker.color);
-      discs.setColorAt(index, color);
-      rings.setColorAt(index, color);
-      this.markerIds.push(marker.id);
-      this.markerPositions.push({
-        id: marker.id,
-        position: new THREE.Vector3(point.x, point.y, this.depth + 0.002),
-        scale,
-      });
-    });
-
-    discs.instanceMatrix.needsUpdate = true;
-    rings.instanceMatrix.needsUpdate = true;
-    if (discs.instanceColor) discs.instanceColor.needsUpdate = true;
-    if (rings.instanceColor) rings.instanceColor.needsUpdate = true;
-    this.group.add(discs);
-    this.group.add(rings);
-    this.markerMesh = discs;
-    this.markerRing = rings;
-    this.markerRingMaterial = ringMaterial;
-    // Pulse briefly when the marker set changes, then settle to a static ring.
-    // This keeps the attention cue without a permanent animation loop.
-    this.pulseUntil = performance.now() + 4000;
     this.updateSelectedMarkerHalo();
     this.needsRender = true;
   }
@@ -905,23 +697,8 @@ export class AtlasRenderer {
       disposeObject(this.selectedMarkerHalo);
       this.selectedMarkerHalo = null;
     }
-    if (!this.selectedMarkerId) return;
     const marker = this.markerPositions.find((item) => item.id === this.selectedMarkerId);
-    if (!marker) return;
-    const halo = new THREE.Mesh(
-      new THREE.RingGeometry(1.7, 2.35, 24),
-      new THREE.MeshBasicMaterial({
-        color: 0x0038a8,
-        transparent: true,
-        opacity: 0.9,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
-    );
-    halo.position.copy(marker.position);
-    halo.scale.setScalar(marker.scale * 1.35);
-    this.group.add(halo);
-    this.selectedMarkerHalo = halo;
+    this.selectedMarkerHalo = createSelectedHalo(marker, this.group);
   }
 
   flyTo(box: [number, number, number, number]): void {
@@ -929,36 +706,14 @@ export class AtlasRenderer {
   }
 
   private fit(box: [number, number, number, number]): void {
-    const [west, south, east, north] = box;
-    const start = projectLngLat(west, south);
-    const end = projectLngLat(east, north);
-    const centerX = (start.x + end.x) / 2;
-    const centerY = (start.y + end.y) / 2;
-    const width = Math.abs(end.x - start.x);
-    const height = Math.abs(end.y - start.y);
-    const aspect = this.container.clientWidth / this.container.clientHeight;
-    const fov = (this.camera.fov * Math.PI) / 180;
-    const distance =
-      1.25 *
-        Math.max(
-          height / 2 / Math.tan(fov / 2),
-          (width / 2 / Math.tan(fov / 2) / aspect) *
-            (this.container.clientWidth > 900 ? 1.65 : 1.15),
-        ) +
-      0.05;
-    const shift =
-      this.container.clientWidth > 900
-        ? // The atlas has panels on both sides. Offset by a constant fraction
-          // of the visible world width so the map sits in the gap rather than
-          // sliding further under the left panel as the bbox grows.
-          0.11 * distance * Math.tan(fov / 2) * aspect
-        : 0;
-    this.goalTarget.set(centerX + shift, centerY, 0);
-    this.goalPosition.set(
-      centerX + shift,
-      centerY - 0.40776045305957015 * distance,
-      0.9130889403123083 * distance,
+    const goal = cameraGoal(
+      box,
+      this.container.clientWidth,
+      this.container.clientHeight,
+      this.camera.fov,
     );
+    this.goalTarget.set(...goal.target);
+    this.goalPosition.set(...goal.position);
     this.needsRender = true;
     if (this.reduceMotion) {
       this.camera.position.copy(this.goalPosition);
@@ -967,10 +722,7 @@ export class AtlasRenderer {
       this.goalActive = false;
       return;
     }
-    // Animate against wall-clock time rather than a fixed fraction per frame.
-    // A low-end device drawing at 10 fps would otherwise take several seconds
-    // to settle (and keep rendering the whole time); 650 ms is the same
-    // duration at any frame rate.
+    // Wall-clock animation keeps the 650 ms duration independent of frame rate.
     this.goalFromPosition.copy(this.camera.position);
     this.goalFromTarget.copy(this.controls.target);
     this.goalStartedAt = performance.now();
@@ -1041,17 +793,7 @@ export class AtlasRenderer {
     this.renderer.domElement.removeEventListener("pointerup", this.handlePointerUp);
     this.renderer.domElement.removeEventListener("pointerleave", this.handlePointerLeave);
     this.controls.removeEventListener("start", this.handleControlStart);
-    this.scene.traverse((object) => {
-      const mesh = object as THREE.Mesh;
-      mesh.geometry?.dispose();
-      disposeMaterial(mesh.material);
-    });
-    this.geometryCache.forEach((entry) => {
-      entry.merged.dispose();
-      entry.outline?.dispose();
-    });
-    this.geometryCache.clear();
-    this.tooltip.remove();
+    disposeSceneResources(this.scene, this.geometryCache, this.tooltip);
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
