@@ -26,17 +26,15 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-import shapely
 from philfacilities_core.db.models import (
     AdministrativeUnit,
     AttributeAssertion,
     Facility,
     FacilityLocation,
-    OsmAdminBoundary,
 )
 from shapely.geometry import Point
 from shapely.strtree import STRtree
-from sqlalchemy import func, select, text
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 import philfacilities_ingest.native as native
@@ -46,10 +44,7 @@ from philfacilities_ingest.domain.psgc_fill import (
     _existing_psgc_claims,
     _latest_real_release,
 )
-from philfacilities_ingest.pipeline.osm_boundaries import (
-    SPATIAL_RESOLUTION_VERSION,
-    _as_multipolygon,
-)
+from philfacilities_ingest.pipeline.osm_boundaries import SPATIAL_RESOLUTION_VERSION
 
 # Outcomes reported for each examined location.
 FILL = "fill"
@@ -257,42 +252,6 @@ def classify(
         admin_level=lookup.admin_level,
         geographic_level=decision.geographic_level,
     )
-
-
-def load_boundary_index(
-    session: Session, geography: GeographyIndex
-) -> tuple[BoundaryIndex, str | None]:
-    """Load one boundary snapshot and the deepest range of geometry queries."""
-
-    rows = session.execute(
-        select(
-            OsmAdminBoundary.psgc_code,
-            OsmAdminBoundary.admin_level,
-            OsmAdminBoundary.geographic_level,
-            OsmAdminBoundary.parent_psgc_code,
-            OsmAdminBoundary.release_label,
-            func.ST_AsBinary(OsmAdminBoundary.geom),
-        ).where(OsmAdminBoundary.psgc_code.is_not(None))
-    ).all()
-    features: list[BoundaryFeature] = []
-    release_label: str | None = None
-    for code, level, geographic_level, parent, label, wkb in rows:
-        if not code or wkb is None:
-            continue
-        geometry = _as_multipolygon(shapely.from_wkb(bytes(wkb)))
-        if geometry is None:
-            continue
-        features.append(
-            BoundaryFeature(
-                psgc_code=code,
-                admin_level=int(level),
-                geographic_level=geographic_level,
-                parent_psgc_code=parent,
-                geom=geometry,
-            )
-        )
-        release_label = release_label or label
-    return BoundaryIndex(features, geography), release_label
 
 
 POINT_TEMP_TABLE = "tmp_psgc_points"

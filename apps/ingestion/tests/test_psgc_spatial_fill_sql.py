@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
+import shapely
 from geoalchemy2.elements import WKTElement
 from philfacilities_core.db.models import (
     AdministrativeUnit,
@@ -14,7 +15,8 @@ from philfacilities_core.db.models import (
 )
 from philfacilities_ingest.domain.psgc_fill import GeographyIndex
 from philfacilities_ingest.domain.psgc_spatial_fill import (
-    load_boundary_index,
+    BoundaryFeature,
+    BoundaryIndex,
     load_sql_boundary_lookups,
 )
 
@@ -77,7 +79,7 @@ def test_subdivided_postgis_lookup_matches_shapely(db_session) -> None:
             facility_type="library",
             inclusion_class="GOVERNMENT_FACILITY",
             ownership="government",
-            record_status="active",
+            record_status="active_in_registry",
             publication_status="internal",
             is_synthetic=False,
         )
@@ -94,8 +96,30 @@ def test_subdivided_postgis_lookup_matches_shapely(db_session) -> None:
             )
         )
     db_session.flush()
+    reference = BoundaryIndex(
+        [
+            BoundaryFeature(
+                psgc_code="0100000000",
+                admin_level=4,
+                geographic_level="province",
+                parent_psgc_code=None,
+                geom=shapely.from_wkt(
+                    "POLYGON((119.5 17.5, 121.5 17.5, 121.5 13.5, 119.5 13.5, 119.5 17.5))"
+                ),
+            ),
+            BoundaryFeature(
+                psgc_code="0100100000",
+                admin_level=6,
+                geographic_level="municipality",
+                parent_psgc_code="0100000000",
+                geom=shapely.from_wkt(
+                    "POLYGON((120.0 15.0, 121.0 15.0, 121.0 14.0, 120.0 14.0, 120.0 15.0))"
+                ),
+            ),
+        ],
+        geography,
+    )
     try:
-        reference, _label = load_boundary_index(db_session, geography)
         sql_lookups, label, boundary_count = load_sql_boundary_lookups(db_session, geography)
 
         assert boundary_count == 2

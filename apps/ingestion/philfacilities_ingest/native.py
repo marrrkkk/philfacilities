@@ -119,14 +119,6 @@ def encode_int4(value: int) -> bytes:
     return struct.pack("!i", value)
 
 
-def encode_int8(value: int) -> bytes:
-    return struct.pack("!q", value)
-
-
-def encode_float8(value: float) -> bytes:
-    return struct.pack("!d", value)
-
-
 def encode_bool(value: bool) -> bytes:
     return b"\x01" if value else b"\x00"
 

@@ -12,7 +12,7 @@ from philfacilities_ingest.contracts import (
     ValidationIssue,
     ValidationResult,
 )
-from philfacilities_ingest.pipeline.common import _hash
+from philfacilities_ingest.native import canonical_hash
 from philfacilities_ingest.pipeline.staging import stage_source_records
 from sqlalchemy import select
 
@@ -110,7 +110,7 @@ def test_copy_staging_upserts_set_based_and_flags_changes(db_session, release) -
     statuses = {record.row_number_or_page: record.validation_status for record in stored}
     assert statuses == {"r1": "valid", "r2": "valid", "r3": "rejected"}
     hashes = {record.row_number_or_page: record.raw_record_hash for record in stored}
-    expected = {row.row_reference: _hash(row.raw_payload) for row in _rows()}
+    expected = {row.row_reference: canonical_hash(row.raw_payload) for row in _rows()}
     # The duplicate-key row keeps its deterministic suffix but the same hash.
     assert hashes["r1"] == expected["r1"]
     assert hashes["r3"] == expected["r3"]
