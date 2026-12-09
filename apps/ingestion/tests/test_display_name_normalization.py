@@ -21,7 +21,7 @@ from sqlalchemy import select
 pytestmark = pytest.mark.integration
 
 
-def _facility(session, name: str, slug: str, *, status: str = "active") -> Facility:
+def _facility(session, name: str, slug: str, *, status: str = "active_in_registry") -> Facility:
     facility = Facility(
         display_name=name,
         official_name=name,
@@ -31,7 +31,7 @@ def _facility(session, name: str, slug: str, *, status: str = "active") -> Facil
         inclusion_class="GOVERNMENT_FACILITY",
         ownership="government",
         ownership_type="LOCAL_GOVERNMENT",
-        operator_type="GOVERNMENT",
+        operator_type="GOVERNMENT_UNSPECIFIED",
         record_status=status,
         publication_status="public",
         is_synthetic=True,
@@ -142,13 +142,14 @@ def test_canonical_creation_normalizes_display_name_but_keeps_official_name(
         facility_subtype="PUBLIC_ELEMENTARY_SCHOOL",
         ownership="government",
         ownership_type="NATIONAL_GOVERNMENT",
-        operator_type="GOVERNMENT",
+        operator_type="GOVERNMENT_UNSPECIFIED",
         record_status="active_in_registry",
         inclusion_class="GOVERNMENT_FACILITY",
         location=LocationData(
             latitude=4.706311,
             longitude=119.492008,
             precision="map_geocoded",
+            method="synthetic_test_fixture",
         ),
     )
     # The production runner batches assertions until after the facility rows

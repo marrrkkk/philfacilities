@@ -65,24 +65,24 @@ def _fixture(session) -> dict[str, object]:
     source = Facility(
         slug=f"test-health-centre-source-{suffix}",
         display_name=f"Test Health Centre {suffix}",
-        facility_type="health",
+        facility_type="health_facility",
         facility_subtype="health_centre",
         inclusion_class="GOVERNMENT_FACILITY",
-        ownership_type="GOVERNMENT",
-        operator_type="GOVERNMENT",
-        record_status="active",
+        ownership_type="GOVERNMENT_UNSPECIFIED",
+        operator_type="GOVERNMENT_UNSPECIFIED",
+        record_status="active_in_registry",
         publication_status="public",
         is_synthetic=True,
     )
     target = Facility(
         slug=f"test-health-centre-target-{suffix}",
         display_name=f"Test Health Centre {suffix}",
-        facility_type="health",
+        facility_type="health_facility",
         facility_subtype="health_centre",
         inclusion_class="GOVERNMENT_FACILITY",
-        ownership_type="GOVERNMENT",
-        operator_type="GOVERNMENT",
-        record_status="active",
+        ownership_type="GOVERNMENT_UNSPECIFIED",
+        operator_type="GOVERNMENT_UNSPECIFIED",
+        record_status="active_in_registry",
         publication_status="public",
         is_synthetic=True,
     )
@@ -176,7 +176,7 @@ def test_merge_can_be_undone_and_restores_evidence(db_session) -> None:
         assert undone.match_status == "accepted"
         assert undone.resolution["active"] is False
         assert undone.resolution["undo_history"][0]["undone_by"] == "reviewer-2"
-        assert source.record_status == "active"
+        assert source.record_status == "active_in_registry"
         assert source.publication_status == "public"
         assert assertion.facility_id == source.id
         link = db_session.scalars(
@@ -499,10 +499,10 @@ def test_undo_refuses_when_moved_evidence_has_changed(db_session) -> None:
         other = Facility(
             slug=f"unrelated-{uuid.uuid4().hex[:8]}",
             display_name="Unrelated facility",
-            facility_type="health",
+            facility_type="health_facility",
             facility_subtype="health_centre",
             publication_status="internal",
-            record_status="active",
+            record_status="active_in_registry",
             is_synthetic=True,
         )
         db_session.add(other)
@@ -551,7 +551,7 @@ def test_cross_type_merge_requires_explicit_override(db_session) -> None:
         assert candidate.match_status == "merged"
         assert source.record_status == "merged"
         assert source.publication_status == "internal"
-        assert target.record_status == "active"
-        assert target.facility_type == "health"
+        assert target.record_status == "active_in_registry"
+        assert target.facility_type == "health_facility"
     finally:
         db_session.rollback()

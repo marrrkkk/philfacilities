@@ -334,7 +334,7 @@ def test_internal_release_cannot_rewrite_public_facility_or_leak_children(
         precision="barangay_centroid",
         method="source_centroid",
         school=public_school,
-        functions=[FunctionData(function_code="classroom")],
+        functions=[FunctionData(function_code="EDUCATION")],
     )
     public_result = run_ingestion(
         spec=_spec(
@@ -375,7 +375,7 @@ def test_internal_release_cannot_rewrite_public_facility_or_leak_children(
         precision="source_gps",
         method="source_gps",
         school=internal_school,
-        functions=[FunctionData(function_code="library")],
+        functions=[FunctionData(function_code="PUBLIC_LIBRARY")],
     )
     internal_result = run_ingestion(
         spec=_spec(
@@ -439,7 +439,7 @@ def test_internal_release_cannot_rewrite_public_facility_or_leak_children(
         )
         .one()
         .function_code
-        == "library"
+        == "PUBLIC_LIBRARY"
     )
     response = client.get(f"/v1/facilities/{facility.slug}")
     assert response.status_code == 200
@@ -447,7 +447,7 @@ def test_internal_release_cannot_rewrite_public_facility_or_leak_children(
     assert detail["display_name"] == public_name
     assert detail["school"]["sector"] == "public"
     assert detail["school"]["offers_shs"] is True
-    assert [row["function_code"] for row in detail["function_details"]] == ["classroom"]
+    assert [row["function_code"] for row in detail["function_details"]] == ["EDUCATION"]
     assert float(detail["location"]["latitude"]) == pytest.approx(14.5995)
     assert {source["dataset_slug"] for source in detail["sources"]} == {public_dataset}
 
