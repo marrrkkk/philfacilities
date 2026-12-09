@@ -12,12 +12,11 @@ from pathlib import Path
 import httpx
 import pytest
 from philfacilities_api.db import SessionLocal
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     Dataset,
     Facility,
     FacilityFunction,
     FacilityLocation,
-    FacilityService,
     IngestionRun,
     PublicationGate,
     QualityIssue,
@@ -25,7 +24,8 @@ from philfacilities_api.models import (
     SchoolProfile,
     SourceRecord,
 )
-from philfacilities_ingest.acquisition import send_ingestion_failure_alert
+from philfacilities_ingest.acquisition.acquisition import send_ingestion_failure_alert
+from philfacilities_ingest.acquisition.storage import build_store
 from philfacilities_ingest.cli import app as cli_app
 from philfacilities_ingest.config import get_settings
 from philfacilities_ingest.contracts import (
@@ -36,7 +36,6 @@ from philfacilities_ingest.contracts import (
     ParsedRow,
     ReleaseSpec,
     SchoolData,
-    ServiceData,
     ValidationIssue,
     ValidationResult,
 )
@@ -46,9 +45,8 @@ from philfacilities_ingest.pipeline.locking import (
     dataset_ingestion_lock,
 )
 from philfacilities_ingest.pipeline.release import ensure_source
-from philfacilities_ingest.replay import replay_manifest
+from philfacilities_ingest.pipeline.replay import replay_manifest
 from philfacilities_ingest.sources.registry import apply_publication_decisions
-from philfacilities_ingest.storage import build_store
 from sqlalchemy import func, select
 from typer.testing import CliRunner
 
@@ -164,7 +162,6 @@ def _candidate(
     method: str | None = None,
     school: SchoolData | None = None,
     functions: list[FunctionData] | None = None,
-    services: list[ServiceData] | None = None,
 ) -> FacilityCandidate:
     return FacilityCandidate(
         source_record_key=f"record-{key}",
@@ -184,7 +181,6 @@ def _candidate(
         inclusion_class=inclusion_class,
         school=school,
         functions=functions or [],
-        services=services or [],
     )
 
 
@@ -339,7 +335,6 @@ def test_internal_release_cannot_rewrite_public_facility_or_leak_children(
         method="source_centroid",
         school=public_school,
         functions=[FunctionData(function_code="classroom")],
-        services=[ServiceData(service_code="elementary", service_name="Elementary")],
     )
     public_result = run_ingestion(
         spec=_spec(
@@ -381,7 +376,6 @@ def test_internal_release_cannot_rewrite_public_facility_or_leak_children(
         method="source_gps",
         school=internal_school,
         functions=[FunctionData(function_code="library")],
-        services=[ServiceData(service_code="feeding", service_name="Feeding")],
     )
     internal_result = run_ingestion(
         spec=_spec(
@@ -447,15 +441,6 @@ def test_internal_release_cannot_rewrite_public_facility_or_leak_children(
         .function_code
         == "library"
     )
-    assert (
-        db_session.scalars(
-            select(FacilityService).where(FacilityService.source_record_id == internal_record.id)
-        )
-        .one()
-        .service_code
-        == "feeding"
-    )
-
     response = client.get(f"/v1/facilities/{facility.slug}")
     assert response.status_code == 200
     detail = response.json()
@@ -463,7 +448,6 @@ def test_internal_release_cannot_rewrite_public_facility_or_leak_children(
     assert detail["school"]["sector"] == "public"
     assert detail["school"]["offers_shs"] is True
     assert [row["function_code"] for row in detail["function_details"]] == ["classroom"]
-    assert [row["service_code"] for row in detail["services"]] == ["elementary"]
     assert float(detail["location"]["latitude"]) == pytest.approx(14.5995)
     assert {source["dataset_slug"] for source in detail["sources"]} == {public_dataset}
 
@@ -826,7 +810,7 @@ def test_ingestion_failure_alert_only_reports_failed_rows(monkeypatch) -> None:
         captured["timeout"] = timeout
         return httpx.Response(204, request=httpx.Request("POST", url))
 
-    monkeypatch.setattr("philfacilities_ingest.acquisition.httpx.post", fake_post)
+    monkeypatch.setattr("philfacilities_ingest.acquisition.acquisition.httpx.post", fake_post)
     settings = types.SimpleNamespace(alert_webhook_url="https://alerts.invalid/hook")
 
     assert (

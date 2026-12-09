@@ -12,7 +12,7 @@ Later migrations should be generated from model changes as normal.
 from __future__ import annotations
 
 from alembic import op
-from philfacilities_api.models import Base
+from philfacilities_core.db.models import Base
 
 revision = "0001_baseline"
 down_revision = None

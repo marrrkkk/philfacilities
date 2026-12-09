@@ -23,7 +23,6 @@ SUMMARY_EXAMPLE = {
     "ownership": "unknown",
     "ownership_type": "UNKNOWN",
     "operator_type": "UNKNOWN",
-    "public_access_class": "UNKNOWN",
     "record_status": "active",
     "publication_status": "public",
     "is_synthetic": True,
@@ -63,10 +62,7 @@ DETAIL_EXAMPLE = {
     "health": None,
     "utility": None,
     "accreditations": [],
-    "contacts": [],
     "function_details": [],
-    "services": [],
-    "roles": [],
     "relationships": [],
     "sources": [
         {

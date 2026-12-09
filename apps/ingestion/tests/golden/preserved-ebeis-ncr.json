@@ -1,0 +1,11 @@
+{
+  "accepted_rows": 5055,
+  "artifact": "var/raw/deped/deped-ebeis-masterlist-ncr/DEPED-EBEIS-NCR-2026-11-16/02aeeced9cbdc046-deped-ebeis-masterlist-ncr-2026-11-16.html",
+  "candidates": 5055,
+  "generated_at": "2026-11-27T00:00:00+00:00",
+  "parsed_rows": 5055,
+  "parser_version": "deped-ebeis-html-1.2.0",
+  "rejected_rows": 0,
+  "schema_version": "deped-ebeis-masterlist-html-v3",
+  "sha256": "abd9ca04e77bddd22e0dfabd6ab7220870a67792b5cbbb13545e3405866ff6fa"
+}

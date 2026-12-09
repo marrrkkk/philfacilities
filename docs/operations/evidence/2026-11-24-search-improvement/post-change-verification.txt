@@ -1,0 +1,22 @@
+Post-change verification — 2026-11-24 (synthetic demo test database, 22 public facilities)
+
+FTS INDEX PLAN (EXPLAIN ANALYZE, enable_seqscan=off):
+Bitmap Heap Scan on facilities f  (cost=25.54..29.56 rows=1 width=16) (actual time=0.287..0.338 rows=38 loops=1)
+  Recheck Cond: (search_vector @@ '''synthetic'':*'::tsquery)
+  Heap Blocks: exact=4
+  Buffers: shared hit=9
+  ->  Bitmap Index Scan on ix_core_facilities_search_vector  (cost=0.00..25.54 rows=1 width=0) (actual time=0.257..0.257 rows=52 loops=1)
+        Index Cond: (search_vector @@ '''synthetic'':*'::tsquery)
+        Buffers: shared hit=5
+Planning Time: 7.314 ms
+Execution Time: 0.402 ms
+
+RELEVANCE SEARCH (12 in-process TestClient samples, q=Syntheic Demo School 01&sort=relevance&limit=20):
+p50_ms 131.9  p95_ms 148.6  max_ms 433.8 (first request, cold)
+top_slug synthetic-demo-school-01  top_score 0.4230769217014313
+GET /v1/search/suggest?q=syn%20dem&limit=6 -> 200, 3 suggestions
+
+Notes: this is a smoke benchmark on the tiny synthetic fixture, not a production load test.
+The indexed access path is confirmed by the Bitmap Index Scan above. Baseline (pre-change)
+ILIKE plan is in baseline-explain.txt in this directory. Golden probe set:
+tests/fixtures/search_golden_queries.json (40 synthetic-labelled queries).

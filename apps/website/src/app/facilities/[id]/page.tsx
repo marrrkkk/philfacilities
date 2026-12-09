@@ -1,0 +1,866 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, permanentRedirect } from "next/navigation";
+import { AlertTriangle, ExternalLink, MapPin } from "lucide-react";
+
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { CorrectionForm } from "@/components/facility/correction-form";
+import { LocationMap } from "@/components/map/location-map";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  ApiError,
+  getFacility,
+  getFacilityAssertions,
+  getFacilityChanges,
+  getHealthDetail,
+  getSchoolDetail,
+  type AttributeAssertionOut,
+  type FacilityDetail,
+  type HealthDetailResponse,
+  type SchoolDetailResponse,
+} from "@/lib/api";
+import { publishedCorrectionValues } from "@/lib/intake";
+import {
+  formatDate,
+  formatDateTime,
+  formatNumber,
+  INCLUSION_CLASS_LABELS,
+  isPreciseLocation,
+  registryCode,
+  PRECISION_DESCRIPTIONS,
+  PRECISION_LABELS,
+  titleCase,
+} from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+type Params = Promise<{ id: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { id } = await params;
+  try {
+    const facility = await getFacility(id);
+    return {
+      title: facility.display_name,
+      description: `Source-linked profile for ${facility.display_name}, a ${facility.facility_type.replaceAll("_", " ")} in the PhilFacilities registry.`,
+    };
+  } catch {
+    return { title: "Facility not found" };
+  }
+}
+
+function DataRow({
+  label,
+  children,
+  stacked = false,
+}: {
+  label: string;
+  children: React.ReactNode;
+  stacked?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "grid gap-1 border-b border-[#d1d8e6] py-3 last:border-b-0",
+        !stacked && "sm:grid-cols-[12rem_1fr] sm:gap-4",
+      )}
+    >
+      <dt className="font-ui text-xs font-bold uppercase tracking-wide text-[#5a5a58]">{label}</dt>
+      <dd className="min-w-0 break-words font-sans text-sm">{children}</dd>
+    </div>
+  );
+}
+
+function Section({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id?: string;
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section id={id} className="scroll-mt-24 border-t border-[#d1d8e6] pt-8">
+      <h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h2>
+      {description ? (
+        <p className="mt-2 max-w-3xl font-sans text-sm leading-relaxed text-[#5a5a58]">
+          {description}
+        </p>
+      ) : null}
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}
+
+export default async function FacilityPage({ params }: { params: Params }) {
+  const { id } = await params;
+
+  let facility: FacilityDetail;
+  try {
+    facility = await getFacility(id);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
+  }
+
+  // The API resolves a merged duplicate's old slug to the surviving facility.
+  // Send the browser to the canonical URL so the address bar and shared links
+  // match the facility that now holds the evidence.
+  if (id !== facility.slug && id !== facility.id) {
+    permanentRedirect(`/facilities/${facility.slug}`);
+  }
+
+  const [typed, changes, assertions] = await Promise.all([
+    facility.facility_type === "school"
+      ? getSchoolDetail(id).catch(() => null)
+      : facility.facility_type === "health_facility"
+        ? getHealthDetail(id).catch(() => null)
+        : Promise.resolve(null),
+    getFacilityChanges(id).catch(() => null),
+    getFacilityAssertions(id).catch(() => [] as AttributeAssertionOut[]),
+  ]);
+
+  const school =
+    typed && facility.facility_type === "school" ? (typed as SchoolDetailResponse) : null;
+  const health = typed && "licenses" in typed ? (typed as HealthDetailResponse) : null;
+  const sourceRefs = facility.source_refs ?? [];
+  const chedCodes = [...new Set(sourceRefs.filter((ref) => ref.agency_code === "ched").map(registryCode))];
+  const depedRef = sourceRefs.find((ref) => ref.agency_code === "deped");
+  const ownDepedId =
+    school?.facility.school?.deped_school_id ?? (depedRef ? registryCode(depedRef) : null);
+  // A linked child inherits the parent's registry identity as context, not as
+  // its own source claim. The parent's public refs carry the CHED/DepEd codes.
+  const parentSourceRefs = facility.parent?.source_refs ?? [];
+  const parentChedCodes = [
+    ...new Set(parentSourceRefs.filter((ref) => ref.agency_code === "ched").map(registryCode)),
+  ];
+  const parentDepedIds = [
+    ...new Set(parentSourceRefs.filter((ref) => ref.agency_code === "deped").map(registryCode)),
+  ];
+  const parentDohIds = [
+    ...new Set(parentSourceRefs.filter((ref) => ref.agency_code === "doh").map(registryCode)),
+  ];
+  const parentDoeCodes = [
+    ...new Set(parentSourceRefs.filter((ref) => ref.agency_code === "doe").map(registryCode)),
+  ];
+  const hasInheritedRegistryIds =
+    parentChedCodes.length > 0 ||
+    parentDepedIds.length > 0 ||
+    parentDohIds.length > 0 ||
+    parentDoeCodes.length > 0;
+  const hasInheritedSchoolIds =
+    (chedCodes.length === 0 && parentChedCodes.length > 0) ||
+    (!ownDepedId && parentDepedIds.length > 0);
+  const geography = facility.geography;
+  const place = [geography.barangay_name, geography.municipality_name, geography.province_name, geography.region_name]
+    .filter(Boolean)
+    .join(", ");
+  const showMap =
+    facility.location.latitude != null &&
+    facility.location.longitude != null &&
+    facility.location.precision !== "unknown";
+  const latitude = facility.location.latitude;
+  const longitude = facility.location.longitude;
+  const sources = facility.sources ?? [];
+  const warnings = facility.quality.warnings ?? [];
+
+  return (
+    <div className="container-page py-10">
+      <Breadcrumbs
+        items={[
+          { href: "/directory", label: "Directory" },
+          { label: facility.display_name },
+        ]}
+      />
+
+      <header className="border-b border-[#d1d8e6] pb-8">
+        <div className="flex flex-wrap gap-1.5">
+          <Badge tone={facility.facility_type === "school" ? "default" : "outline"}>
+            {titleCase(facility.facility_type)}
+          </Badge>
+          {facility.facility_subtype ? <Badge tone="muted">{facility.facility_subtype}</Badge> : null}
+          <Badge tone={facility.inclusion_class === "GOVERNMENT_FACILITY" ? "default" : "outline"}>
+            {INCLUSION_CLASS_LABELS[facility.inclusion_class] ?? titleCase(facility.inclusion_class)}
+          </Badge>
+          <Badge tone="muted">{titleCase(facility.ownership_type)}</Badge>
+          {facility.is_synthetic ? <Badge tone="sun">Synthetic demo record</Badge> : null}
+        </div>
+        <h1 className="mt-3 max-w-4xl font-display text-4xl font-extrabold leading-[1.02] tracking-tight sm:text-5xl">
+          {facility.display_name}
+        </h1>
+        <p className="mt-3 flex items-start gap-2 font-sans text-base text-[#5a5a58]">
+          <MapPin aria-hidden="true" className="mt-1 size-4 shrink-0 text-[#0038a8]" />
+          <span>
+            {facility.location.address_text ?? "Address not supplied"} ·{" "}
+            {place || "Administrative geography not linked"}
+          </span>
+        </p>
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 font-ui text-xs text-[#5a5a58]">
+          <span>Canonical ID: <code>{facility.id}</code></span>
+          <span>Record created {formatDateTime(facility.created_at)}</span>
+          <span>Canonical record updated {formatDateTime(facility.updated_at)}</span>
+        </div>
+      </header>
+
+      {facility.is_synthetic ? (
+        <Alert tone="warning" className="mt-6">
+          <AlertTitle>Synthetic demonstration record</AlertTitle>
+          <AlertDescription>
+            This facility, its identifiers, coordinates, dates, and observations were generated for
+            product testing. It is not an official government record and must not be cited as one.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_20rem]">
+        <div className="min-w-0 space-y-10">
+          <Section
+            title="Registry classification"
+            description="Inclusion class, ownership and access are separate facts. A licence, accreditation or public funding does not make a private provider government-owned."
+          >
+            <dl>
+              <DataRow label="Category">{titleCase(facility.facility_type)}</DataRow>
+              <DataRow label="Subtype">
+                {facility.facility_subtype ? titleCase(facility.facility_subtype) : "Not supplied"}
+              </DataRow>
+              <DataRow label="Facility kind">{titleCase(facility.facility_kind)}</DataRow>
+              <DataRow label="Inclusion class">
+                {INCLUSION_CLASS_LABELS[facility.inclusion_class] ?? titleCase(facility.inclusion_class)}
+              </DataRow>
+              <DataRow label="Ownership">
+                {titleCase(facility.ownership)}
+                <span className="ml-2 text-[#5a5a58]">({titleCase(facility.ownership_type)})</span>
+              </DataRow>
+              <DataRow label="Operator type">{titleCase(facility.operator_type)}</DataRow>
+              {facility.access_conditions ? (
+                <DataRow label="Access conditions">{facility.access_conditions}</DataRow>
+              ) : null}
+              <DataRow label="Functions">
+                {(facility.functions ?? []).length > 0
+                  ? (facility.functions ?? []).map((value) => titleCase(value)).join(", ")
+                  : "No function recorded"}
+              </DataRow>
+              <DataRow label="Registry status">
+                {titleCase(facility.record_status)} · {titleCase(facility.publication_status)}
+              </DataRow>
+            </dl>
+          </Section>
+          {facility.parent || (facility.children ?? []).length > 0 ? (
+            <Section
+              title="Campus hierarchy"
+              description="A parent and its children are linked facilities, not a merged record. Each child keeps its own identity, map point and directory entry."
+            >
+              <dl>
+                {facility.parent ? (
+                  <DataRow label="Part of">
+                    <Link
+                      className="font-medium text-[#0038a8] underline-offset-4 hover:underline"
+                      href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
+                    >
+                      {facility.parent.display_name}
+                    </Link>
+                    <span className="ml-2 text-[#5a5a58]">
+                      {titleCase(facility.parent.facility_kind)}
+                    </span>
+                  </DataRow>
+                ) : null}
+                {facility.parent && parentChedCodes.length > 0 ? (
+                  <DataRow label="Inherited CHED HEI code">{parentChedCodes.join(", ")}</DataRow>
+                ) : null}
+                {facility.parent && parentDepedIds.length > 0 ? (
+                  <DataRow label="Inherited DepEd school ID">{parentDepedIds.join(", ")}</DataRow>
+                ) : null}
+                {facility.parent && parentDohIds.length > 0 ? (
+                  <DataRow label="Inherited DOH facility ID">{parentDohIds.join(", ")}</DataRow>
+                ) : null}
+                {facility.parent && parentDoeCodes.length > 0 ? (
+                  <DataRow label="Inherited DOE facility code">{parentDoeCodes.join(", ")}</DataRow>
+                ) : null}
+                {(facility.children ?? []).length > 0 ? (
+                  <DataRow label="Facilities on this campus" stacked>
+                    <ul className="space-y-2">
+                      {(facility.children ?? []).map((child) => (
+                        <li key={child.id}>
+                          <Link
+                            className="font-medium text-[#0038a8] underline-offset-4 hover:underline"
+                            href={`/facilities/${child.slug ?? child.id}`}
+                          >
+                            {child.display_name}
+                          </Link>
+                          <span className="ml-2 text-xs text-[#5a5a58]">
+                            {titleCase(child.facility_kind)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </DataRow>
+                ) : null}
+              </dl>
+              {hasInheritedRegistryIds ? (
+                <p className="mt-4 text-sm text-[#5a5a58]">
+                  Inherited registry identifiers belong to the parent facility and are shown
+                  for context. They are not assertions about this child.
+                </p>
+              ) : null}
+            </Section>
+          ) : null}
+
+          <Section
+            title="Location and geography"
+            description="Coordinates are shown only with their source precision. A barangay centroid is an area reference, not a building pin."
+          >
+            <dl>
+              <DataRow label="Address (source text)">
+                {facility.location.address_text ?? "Not supplied"}
+              </DataRow>
+              <DataRow label="Barangay">
+                {geography.barangay_name ?? "Unknown"}
+                {geography.barangay_code ? (
+                  <span className="ml-2 font-mono text-xs text-[#5a5a58]">
+                    PSGC {geography.barangay_code}
+                  </span>
+                ) : null}
+              </DataRow>
+              <DataRow label="Municipality / city">
+                {geography.municipality_name ?? "Unknown"}
+              </DataRow>
+              <DataRow label="Province">{geography.province_name ?? "Unknown / not applicable"}</DataRow>
+              <DataRow label="Region">{geography.region_name ?? "Unknown"}</DataRow>
+              <DataRow label="PSGC release">{geography.psgc_release ?? "No linked release"}</DataRow>
+              <DataRow label="Location precision">
+                <span className="font-ui text-sm font-bold">
+                  {PRECISION_LABELS[facility.location.precision] ?? facility.location.precision}
+                </span>
+                <p className="mt-1 text-[#5a5a58]">
+                  {PRECISION_DESCRIPTIONS[facility.location.precision] ??
+                    PRECISION_DESCRIPTIONS.unknown}
+                </p>
+                {facility.location.method ? (
+                  <p className="mt-1 text-xs text-[#5a5a58]">Method: {facility.location.method}</p>
+                ) : null}
+              </DataRow>
+              <DataRow label="Raw coordinates">
+                {facility.location.latitude !== null && facility.location.longitude !== null
+                  ? `${facility.location.latitude}, ${facility.location.longitude}`
+                  : "Unknown"}
+              </DataRow>
+            </dl>
+
+            <div className="mt-5">
+              {showMap && latitude != null && longitude != null ? (
+                <LocationMap
+                  latitude={latitude}
+                  longitude={longitude}
+                  precision={facility.location.precision}
+                  name={facility.display_name}
+                />
+              ) : (
+                <Alert tone="info">
+                  <AlertTitle>No map is shown for this record</AlertTitle>
+                  <AlertDescription>
+                    {facility.location.latitude === null
+                      ? "This record has no source coordinates. Missing coordinates remain unknown; no location was inferred."
+                      : "Coordinates exist but their precision is unknown, so they are not promoted to a building pin."}
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+          </Section>
+
+          {school ? (
+            <>
+              <Section
+                title="School profile"
+                description="School characteristics are source observations tied to a school year. They are not a live operational status."
+              >
+                <dl>
+                  <DataRow label="DepEd school ID">
+                    {ownDepedId ? (
+                      ownDepedId
+                    ) : parentDepedIds.length > 0 && facility.parent ? (
+                      <>
+                        <span className="text-[#5a5a58]">Inherited from </span>
+                        <Link
+                          className="font-medium text-[#0038a8] underline-offset-4 hover:underline"
+                          href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
+                        >
+                          {facility.parent.display_name}
+                        </Link>
+                        <span>: {parentDepedIds.join(", ")}</span>
+                      </>
+                    ) : facility.parent ? (
+                      <>
+                        Unknown
+                        <span className="ml-2 text-xs text-[#5a5a58]">
+                          No DepEd school ID is recorded for this facility or its parent.
+                        </span>
+                      </>
+                    ) : (
+                      "Unknown"
+                    )}
+                  </DataRow>
+                  {chedCodes.length > 0 ? (
+                    <DataRow label="CHED HEI code">{chedCodes.join(", ")}</DataRow>
+                  ) : parentChedCodes.length > 0 && facility.parent ? (
+                    <DataRow label="CHED HEI code">
+                      <span className="text-[#5a5a58]">Inherited from </span>
+                      <Link
+                        className="font-medium text-[#0038a8] underline-offset-4 hover:underline"
+                        href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
+                      >
+                        {facility.parent.display_name}
+                      </Link>
+                      <span>: {parentChedCodes.join(", ")}</span>
+                    </DataRow>
+                  ) : null}
+                  <DataRow label="Sector / ownership">
+                    {school.facility.school?.sector ?? titleCase(facility.ownership)}
+                  </DataRow>
+                  <DataRow label="School management">
+                    {school.facility.school?.school_management ?? "Unknown"}
+                  </DataRow>
+                  <DataRow label="Division">
+                    {school.facility.school?.division ?? "Unknown"}
+                  </DataRow>
+                  <DataRow label="District">
+                    {school.facility.school?.district ?? "Unknown"}
+                  </DataRow>
+                  <DataRow label="Legislative district">
+                    {school.facility.school?.legislative_district ?? "Unknown"}
+                  </DataRow>
+                  <DataRow label="Settlement type">
+                    {school.facility.school?.settlement_type
+                      ? titleCase(school.facility.school.settlement_type)
+                      : "Unknown"}
+                  </DataRow>
+                  <DataRow label="Offers">
+                    {[
+                      school.facility.school?.offers_es ? "Elementary" : null,
+                      school.facility.school?.offers_jhs ? "Junior high school" : null,
+                      school.facility.school?.offers_shs ? "Senior high school" : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "Unknown"}
+                  </DataRow>
+                </dl>
+                {hasInheritedSchoolIds ? (
+                  <p className="mt-4 text-sm text-[#5a5a58]">
+                    Inherited identifiers belong to the parent facility and are shown for
+                    context. They are not assertions about this child.
+                  </p>
+                ) : null}
+              </Section>
+            </>
+          ) : null}
+
+          {health ? (
+            <>
+              <Section
+                title="Health facility profile"
+                description="Registry category and capacity are source values. Do not infer real-time service availability from registry presence."
+              >
+                <dl>
+                  <DataRow label="DOH NHFR ID">{health.facility.health?.doh_facility_id ?? "Not supplied"}</DataRow>
+                  <DataRow label="Facility major type">
+                    {health.facility.health?.facility_major_type ?? "Unknown"}
+                  </DataRow>
+                  <DataRow label="Facility type">
+                    {health.facility.health?.facility_type_detail ?? "Unknown"}
+                  </DataRow>
+                  <DataRow label="Facility category">
+                    {health.facility.health?.facility_category ?? "Unknown"}
+                  </DataRow>
+                  <DataRow label="Ownership sub-classification">
+                    {health.facility.health?.ownership_subclassification ?? "Unknown"}
+                  </DataRow>
+                  <DataRow label="Licensing status">
+                    {health.facility.health?.licensing_status ?? "Unknown"}
+                  </DataRow>
+                  <DataRow label="Bed capacity">
+                    {health.facility.health?.bed_capacity !== null &&
+                    health.facility.health?.bed_capacity !== undefined
+                      ? formatNumber(health.facility.health.bed_capacity)
+                      : "Unknown"}
+                  </DataRow>
+                </dl>
+              </Section>
+
+              <Section
+                title="Licenses"
+                description="Licensing data is separate from PhilHealth accreditation and from real-time operating status."
+              >
+                {health.licenses.length > 0 ? (
+                  <div className="table-scroll border border-[#d1d8e6]" role="region" aria-label="Licenses" tabIndex={0}>
+                    <table className="w-full min-w-[38rem] border-collapse text-left font-sans text-sm">
+                      <thead className="bg-[#f4f7fc] font-ui text-xs uppercase tracking-wide text-[#5a5a58]">
+                        <tr>
+                          <th className="border-b border-[#d1d8e6] p-3">Authority</th>
+                          <th className="border-b border-[#d1d8e6] p-3">License number</th>
+                          <th className="border-b border-[#d1d8e6] p-3">Source status</th>
+                          <th className="border-b border-[#d1d8e6] p-3">Valid until</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {health.licenses.map((license) => (
+                          <tr key={license.id}>
+                            <td className="border-b border-[#d1d8e6] p-3">{license.issuing_authority}</td>
+                            <td className="border-b border-[#d1d8e6] p-3">{license.license_number ?? "Unknown"}</td>
+                            <td className="border-b border-[#d1d8e6] p-3">{license.source_status ?? "Unknown"}</td>
+                            <td className="border-b border-[#d1d8e6] p-3">{formatDate(license.valid_until)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="font-sans text-sm text-[#5a5a58]">
+                    No license records are published for this facility.
+                  </p>
+                )}
+              </Section>
+
+              <Section
+                title="PhilHealth accreditation"
+                description="Accreditation is a dated, authority-specific record. It is not the same claim as a DOH license or current operating availability."
+              >
+                {health.accreditations.length > 0 ? (
+                  <div className="table-scroll border border-[#d1d8e6]" role="region" aria-label="PhilHealth accreditation" tabIndex={0}>
+                    <table className="w-full min-w-[44rem] border-collapse text-left font-sans text-sm">
+                      <thead className="bg-[#f4f7fc] font-ui text-xs uppercase tracking-wide text-[#5a5a58]">
+                        <tr>
+                          <th className="border-b border-[#d1d8e6] p-3">Authority</th>
+                          <th className="border-b border-[#d1d8e6] p-3">Category</th>
+                          <th className="border-b border-[#d1d8e6] p-3">Beds</th>
+                          <th className="border-b border-[#d1d8e6] p-3">Source as of</th>
+                          <th className="border-b border-[#d1d8e6] p-3">Valid until</th>
+                          <th className="border-b border-[#d1d8e6] p-3">PDF reference</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {health.accreditations.map((row) => (
+                          <tr key={row.id}>
+                            <td className="border-b border-[#d1d8e6] p-3">{row.authority}</td>
+                            <td className="border-b border-[#d1d8e6] p-3">
+                              {row.accreditation_category ?? row.provider_category}
+                            </td>
+                            <td className="border-b border-[#d1d8e6] p-3">
+                              {row.bed_count !== null ? formatNumber(row.bed_count) : "Unknown"}
+                            </td>
+                            <td className="border-b border-[#d1d8e6] p-3">{formatDate(row.source_as_of)}</td>
+                            <td className="border-b border-[#d1d8e6] p-3">{formatDate(row.valid_until)}</td>
+                            <td className="border-b border-[#d1d8e6] p-3 font-mono text-xs">{row.page_reference ?? "—"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="font-sans text-sm text-[#5a5a58]">
+                    No PhilHealth accreditation record is linked to this facility.
+                  </p>
+                )}
+              </Section>
+            </>
+          ) : null}
+
+          {facility.utility ? (
+            <Section
+              title="Power plant profile"
+              description="DOE registry values. Capacity is the source's reported rating, not verified current output. Registry presence does not imply that the plant is operating."
+            >
+              <dl>
+                <DataRow label="DOE facility code">
+                  {facility.utility.doe_facility_code ?? "Not supplied"}
+                </DataRow>
+                <DataRow label="Resource type">{facility.utility.resource_type ?? "Unknown"}</DataRow>
+                <DataRow label="Technology">{facility.utility.technology_type ?? "Unknown"}</DataRow>
+                <DataRow label="Connection type">
+                  {facility.utility.connection_type ?? "Unknown"}
+                </DataRow>
+                <DataRow label="Grid">{facility.utility.grid ?? "Unknown"}</DataRow>
+                <DataRow label="Owner type">{facility.utility.owner_type ?? "Unknown"}</DataRow>
+                <DataRow label="Installed capacity">
+                  {facility.utility.installed_mw !== null &&
+                  facility.utility.installed_mw !== undefined
+                    ? `${formatNumber(facility.utility.installed_mw)} MW`
+                    : "Unknown"}
+                </DataRow>
+                <DataRow label="Dependable capacity">
+                  {facility.utility.dependable_mw !== null &&
+                  facility.utility.dependable_mw !== undefined
+                    ? `${formatNumber(facility.utility.dependable_mw)} MW`
+                    : "Unknown"}
+                </DataRow>
+                <DataRow label="Units">
+                  {facility.utility.number_of_units !== null &&
+                  facility.utility.number_of_units !== undefined
+                    ? formatNumber(facility.utility.number_of_units)
+                    : "Unknown"}
+                </DataRow>
+                <DataRow label="Commissioned">
+                  {facility.utility.date_commissioned ?? "Unknown"}
+                </DataRow>
+              </dl>
+            </Section>
+          ) : null}
+
+          <Section
+            id="provenance"
+            title="Field-level source claims"
+            description="Each row is a claim one source record made about one canonical field. Claims can disagree; the registry does not silently merge them. This table is limited to the most recent claims."
+          >
+            {assertions.length > 0 ? (
+              <>
+                <div className="table-scroll border border-[#d1d8e6]" role="region" aria-label="Field-level source claims" tabIndex={0}>
+                  <table className="w-full min-w-[52rem] border-collapse text-left font-sans text-sm">
+                    <thead className="bg-[#f4f7fc] font-ui text-xs uppercase tracking-wide text-[#5a5a58]">
+                      <tr>
+                        <th className="border-b border-[#d1d8e6] p-3">Field</th>
+                        <th className="border-b border-[#d1d8e6] p-3">Claimed value</th>
+                        <th className="border-b border-[#d1d8e6] p-3">Source</th>
+                        <th className="border-b border-[#d1d8e6] p-3">Record / release</th>
+                        <th className="border-b border-[#d1d8e6] p-3">Asserted</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {assertions.slice(0, 50).map((claim) => (
+                        <tr key={claim.id}>
+                          <td className="border-b border-[#d1d8e6] p-3 font-mono text-xs">
+                            {claim.attribute}
+                            {claim.source_field && claim.source_field !== claim.attribute ? (
+                              <span className="mt-1 block text-[#5a5a58]">
+                                source field: {claim.source_field}
+                              </span>
+                            ) : null}
+                          </td>
+                          <td className="border-b border-[#d1d8e6] p-3">
+                            {claim.normalized_value ?? claim.raw_value ?? "Unknown"}
+                          </td>
+                          <td className="border-b border-[#d1d8e6] p-3">
+                            <span className="font-ui text-sm font-bold">{claim.source.agency}</span>
+                            <span className="mt-1 block text-xs text-[#5a5a58]">
+                              {claim.source.dataset}
+                            </span>
+                          </td>
+                          <td className="border-b border-[#d1d8e6] p-3 text-xs">
+                            <code>{claim.source.source_record_id}</code>
+                            <span className="mt-1 block text-[#5a5a58]">
+                              {claim.source.release_label}
+                            </span>
+                          </td>
+                          <td className="border-b border-[#d1d8e6] p-3 text-xs">
+                            {formatDateTime(claim.asserted_at)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {assertions.length > 50 ? (
+                  <p className="mt-3 font-sans text-xs text-[#5a5a58]">
+                    Showing 50 of {assertions.length} loaded claims. Use the API assertions
+                    endpoint with an attribute filter for the full set.
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <p className="font-sans text-sm text-[#5a5a58]">
+                No field-level claims are published for this record. The source table below still
+                lists the linked source records.
+              </p>
+            )}
+          </Section>
+
+          <Section
+            id="sources"
+            title="Where this information comes from"
+            description="Source publication time, reference period, retrieval time, and processing time are distinct. The canonical record's updated time is not an agency update."
+          >
+            <div className="table-scroll border border-[#d1d8e6]" role="region" aria-label="Source evidence" tabIndex={0}>
+              <table className="w-full min-w-[56rem] border-collapse text-left font-sans text-sm">
+                <thead className="bg-[#f4f7fc] font-ui text-xs uppercase tracking-wide text-[#5a5a58]">
+                  <tr>
+                    <th className="border-b border-[#d1d8e6] p-3">Agency / dataset</th>
+                    <th className="border-b border-[#d1d8e6] p-3">Source record</th>
+                    <th className="border-b border-[#d1d8e6] p-3">Release</th>
+                    <th className="border-b border-[#d1d8e6] p-3">Reference period</th>
+                    <th className="border-b border-[#d1d8e6] p-3">Published</th>
+                    <th className="border-b border-[#d1d8e6] p-3">Retrieved</th>
+                    <th className="border-b border-[#d1d8e6] p-3">Rights</th>
+                    <th className="border-b border-[#d1d8e6] p-3">Match</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sources.map((source) => (
+                    <tr key={source.id}>
+                      <td className="border-b border-[#d1d8e6] p-3">
+                        <span className="font-ui text-sm font-bold">{source.agency}</span>
+                        <span className="mt-1 block text-xs text-[#5a5a58]">
+                          <Link href={`/data/${source.dataset_slug}`} className="underline">
+                            {source.dataset}
+                          </Link>
+                          {source.is_synthetic ? " · Synthetic fixture" : ""}
+                        </span>
+                      </td>
+                      <td className="border-b border-[#d1d8e6] p-3">
+                        <code className="text-xs">{source.source_record_id}</code>
+                        <span className="mt-1 block text-xs text-[#5a5a58]">{source.row_reference}</span>
+                      </td>
+                      <td className="border-b border-[#d1d8e6] p-3 text-xs">{source.release_label}</td>
+                      <td className="border-b border-[#d1d8e6] p-3 text-xs">
+                        {formatDate(source.reference_period_start)} – {formatDate(source.reference_period_end)}
+                      </td>
+                      <td className="border-b border-[#d1d8e6] p-3 text-xs">{formatDateTime(source.source_published_at)}</td>
+                      <td className="border-b border-[#d1d8e6] p-3 text-xs">{formatDateTime(source.retrieved_at)}</td>
+                      <td className="border-b border-[#d1d8e6] p-3 text-xs">
+                        {titleCase(source.rights_status)}
+                        <span className="mt-1 block text-[#5a5a58]">
+                          Publication: {titleCase(source.publication_status)}
+                        </span>
+                        {source.attribution_text ? (
+                          <span className="mt-1 block text-[#5a5a58]">{source.attribution_text}</span>
+                        ) : null}
+                      </td>
+                      <td className="border-b border-[#d1d8e6] p-3 text-xs">
+                        {titleCase(source.match_status)}
+                        <span className="mt-1 block text-[#5a5a58]">
+                          {source.match_method} · {Math.round(source.match_confidence * 100)}%
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Section>
+
+          <Section
+            id="quality"
+            title="Data quality and unresolved caveats"
+            description="Warnings are generated from measured record properties, not editorial confidence."
+          >
+            {warnings.length > 0 ? (
+              <ul className="space-y-2">
+                {warnings.map((warning) => (
+                  <li key={`${warning.code}-${warning.message}`}>
+                    <Alert tone={warning.severity === "info" ? "info" : "warning"}>
+                      <AlertTitle className="flex items-center gap-2">
+                        <AlertTriangle aria-hidden="true" className="size-4" />
+                        {titleCase(warning.code)}
+                      </AlertTitle>
+                      <AlertDescription>{warning.message}</AlertDescription>
+                    </Alert>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="font-sans text-sm text-[#5a5a58]">
+                No record-level quality warnings are open for this facility. This does not prove the
+                source is complete.
+              </p>
+            )}
+            <dl className="mt-4">
+              <DataRow label="Identity status">{titleCase(facility.quality.identity_status)}</DataRow>
+              <DataRow label="Location precision">
+                {PRECISION_LABELS[facility.quality.location_precision] ?? facility.quality.location_precision}
+              </DataRow>
+              <DataRow label="Linked source records">{facility.quality.source_count}</DataRow>
+            </dl>
+          </Section>
+
+          <Section
+            id="history"
+            title="Canonical record history"
+            description="Only measured changes to the PhilFacilities record are shown. Source agency updates are represented by new releases, not this timeline."
+          >
+            {changes && changes.items.length > 0 ? (
+              <ol className="border-l-2 border-[#d1d8e6] pl-5">
+                {changes.items.map((event) => (
+                  <li key={event.id} className="relative pb-6 last:pb-0">
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-[1.7rem] top-1.5 size-3 border-2 border-white bg-[#0038a8]"
+                    />
+                    <p className="font-ui text-sm font-bold">{titleCase(event.change_type)}</p>
+                    <p className="mt-1 font-sans text-xs text-[#5a5a58]">
+                      {formatDateTime(event.changed_at)} · {event.changed_by}
+                    </p>
+                    {event.attribute_name ? (
+                      <p className="mt-1 font-sans text-sm">
+                        {event.attribute_name}: {JSON.stringify(event.old_value)} →{" "}
+                        {JSON.stringify(event.new_value)}
+                      </p>
+                    ) : (
+                      <pre className="mt-2 overflow-x-auto border border-[#d1d8e6] bg-[#f4f7fc] p-2 font-mono text-xs" tabIndex={0} aria-label="Change event value">
+                        {JSON.stringify(event.new_value, null, 2)}
+                      </pre>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="font-sans text-sm text-[#5a5a58]">
+                No history events are available for this record.
+              </p>
+            )}
+          </Section>
+        </div>
+
+        <aside className="min-w-0 space-y-5 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:self-start">
+          <Card>
+            <CardHeader>
+              <CardTitle>At a glance</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl>
+                <DataRow label="Source-reported status" stacked>
+                  {titleCase(facility.record_status)}
+                  <p className="mt-1 text-xs text-[#5a5a58]">
+                    Registry presence does not establish operational availability.
+                  </p>
+                </DataRow>
+                <DataRow label="Ownership" stacked>{titleCase(facility.ownership)}</DataRow>
+                <DataRow label="Location precision" stacked>
+                  {PRECISION_LABELS[facility.location.precision] ?? facility.location.precision}
+                </DataRow>
+                <DataRow label="Linked sources" stacked>{facility.source_count}</DataRow>
+                <DataRow label="PSGC release" stacked>{geography.psgc_release ?? "Not linked"}</DataRow>
+              </dl>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Use this record carefully</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 font-sans text-sm text-[#5a5a58]">
+              {isPreciseLocation(facility.location.precision) ? (
+                <p>The point is source-supplied. It is not an independently surveyed building footprint.</p>
+              ) : (
+                <p>This record does not support a building-level location claim.</p>
+              )}
+              <p>
+                Capacity and licensing values are dated source observations, not live status.
+              </p>
+              <CorrectionForm
+                facilityId={facility.id}
+                currentValues={publishedCorrectionValues(facility)}
+              />
+              <Link
+                href="/about#corrections"
+                className="inline-flex items-center gap-1 font-ui text-sm font-bold text-[#0038a8]"
+              >
+                How corrections are reviewed{" "}
+                <ExternalLink aria-hidden="true" className="size-3.5" />
+              </Link>
+            </CardContent>
+          </Card>
+        </aside>
+      </div>
+    </div>
+  );
+}

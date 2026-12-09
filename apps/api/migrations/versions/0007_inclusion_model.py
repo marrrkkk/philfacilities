@@ -26,11 +26,9 @@ treated as ownership.
 from __future__ import annotations
 
 from alembic import op
-from philfacilities_api.models import (
+from philfacilities_core.db.models import (
     FacilityFunction,
     FacilityRelationship,
-    FacilityRole,
-    FacilityService,
 )
 from sqlalchemy import inspect
 
@@ -166,7 +164,7 @@ def upgrade() -> None:
             op.execute(f"CREATE INDEX {name} ON core.facilities ({column})")
 
     # --- New relationship tables -----------------------------------------
-    for model in (FacilityFunction, FacilityService, FacilityRole, FacilityRelationship):
+    for model in (FacilityFunction, FacilityRelationship):
         if not inspector.has_table(model.__tablename__, schema="core"):
             model.__table__.create(bind=bind)
 
@@ -174,7 +172,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     bind = op.get_bind()
     inspector = inspect(bind)
-    for model in (FacilityRelationship, FacilityRole, FacilityService, FacilityFunction):
+    for model in (FacilityRelationship, FacilityFunction):
         if inspector.has_table(model.__tablename__, schema="core"):
             op.drop_table(model.__tablename__, schema="core")
 

@@ -9,19 +9,14 @@ import math
 import pyarrow.parquet as pq
 import pytest
 
+from conftest import get_json as _items
+
 pytestmark = pytest.mark.integration
-
-
-def _items(client, path: str, **params):
-    response = client.get(path, params=params)
-    assert response.status_code == 200, response.text
-    return response.json()
 
 
 FULL_DETAIL_GOLDEN_KEYS = {
     "access_conditions",
     "accreditations",
-    "contacts",
     "created_at",
     "display_name",
     "facility_kind",
@@ -39,14 +34,13 @@ FULL_DETAIL_GOLDEN_KEYS = {
     "operator_type",
     "ownership",
     "ownership_type",
-    "public_access_class",
     "publication_status",
     "quality",
     "record_status",
     "relationships",
-    "roles",
+    "parent",
+    "children",
     "school",
-    "services",
     "slug",
     "source_count",
     "source_refs",
@@ -61,15 +55,13 @@ def test_domain_details_share_the_generic_detail_shape(client):
     health = _items(client, "/v1/facilities", type="health_facility", limit=1)["items"][0]["slug"]
 
     cases = (
-        (f"/v1/schools/{school}", "resources", "school"),
-        (f"/v1/health-facilities/{health}", "licenses", "health"),
+        (f"/v1/schools/{school}", "school"),
+        (f"/v1/health-facilities/{health}", "health"),
     )
-    for path, collection_key, profile_key in cases:
+    for path, profile_key in cases:
         wrapper = client.get(path).json()
         assert set(wrapper) == (
-            {"facility", "resources"}
-            if collection_key == "resources"
-            else {"facility", "licenses", "accreditations"}
+            {"facility"} if profile_key == "school" else {"facility", "licenses", "accreditations"}
         )
         assert set(wrapper["facility"]) == FULL_DETAIL_GOLDEN_KEYS
         assert wrapper["facility"][profile_key] is not None
@@ -119,12 +111,11 @@ def test_field_coverage_counts_use_the_public_gate(client, db_session):
         assert entry["fill_ratio"] == expected_ratio
         assert entry["semantics"]
 
-    # Synthetic demo fixtures have no relationships; they do carry one resource
-    # observation per school (the working database has none, see the baseline).
+    # Synthetic demo fixtures have no relationships. Resource observations were
+    # removed from the public schema; the raw DepEd release is still preserved.
     assert fields["relationships[]"]["populated"] == 0
     assert fields["relationships[]"]["total"] == 22
-    assert fields["school.resources[]"]["populated"] == 12
-    assert fields["school.resources[]"]["total"] == 12
+    assert "school.resources[]" not in fields
     # All 22 demo facilities have a current location row (7 have no coordinates);
     # the denominator is rows, not facilities with coordinates.
     assert fields["location.postal_code"]["total"] == 22
@@ -132,7 +123,7 @@ def test_field_coverage_counts_use_the_public_gate(client, db_session):
     assert fields["health.licensing_status"]["total"] == 10  # health facilities only
 
     # An internal facility with a filled field must not change any public count.
-    from philfacilities_api.models import Facility
+    from philfacilities_core.db.models import Facility
 
     hidden = Facility(
         slug="coverage-internal-fixture",
@@ -142,7 +133,6 @@ def test_field_coverage_counts_use_the_public_gate(client, db_session):
         ownership="government",
         ownership_type="GOVERNMENT_AGENCY",
         operator_type="UNKNOWN",
-        public_access_class="PUBLIC_FREE",
         record_status="active",
         publication_status="internal",
         is_synthetic=True,
@@ -153,7 +143,7 @@ def test_field_coverage_counts_use_the_public_gate(client, db_session):
     try:
         after = {entry["field"]: entry for entry in _items(client, "/v1/fields")["fields"]}
         assert after["official_name"]["populated"] == fields["official_name"]["populated"]
-        assert after["public_access_class"]["total"] == fields["public_access_class"]["total"]
+        assert after["ownership_type"]["total"] == fields["ownership_type"]["total"]
         assert after["relationships[]"]["total"] == fields["relationships[]"]["total"]
     finally:
         db_session.delete(hidden)
@@ -204,8 +194,8 @@ def test_field_coverage_materialized_view_reconciles_with_on_demand(db_session):
 def test_publication_refresh_hook_updates_field_coverage(client, db_session):
     """The ingest hook must move the projection after a new public record."""
 
-    from philfacilities_api.models import Facility
     from philfacilities_api.services.coverage_mv import read_coverage_mv
+    from philfacilities_core.db.models import Facility
     from philfacilities_ingest.pipeline.coverage_refresh import (
         refresh_coverage_after_publication,
     )
@@ -283,12 +273,8 @@ def test_compact_detail_is_small_and_full_view_is_unchanged(client):
     assert len(compact_response.content) < 2_500
     assert compact["name"] == compact["display_name"] == "Synthetic Demo School 01"
     assert compact["id"] == default.json()["id"]
-    assert {"sources", "school", "health", "contacts", "relationships", "quality"} <= set(
-        default.json()
-    )
-    assert not {"sources", "school", "health", "contacts", "relationships", "quality"} & set(
-        compact
-    )
+    assert {"sources", "school", "health", "relationships", "quality"} <= set(default.json())
+    assert not {"sources", "school", "health", "relationships", "quality"} & set(compact)
 
     missing = client.get("/v1/facilities/does-not-exist", params={"view": "compact"})
     assert missing.status_code == 404
@@ -537,14 +523,16 @@ def test_school_and_health_domain_endpoints_preserve_observations(client):
     school = client.get("/v1/schools/synthetic-demo-school-01").json()
     assert school["facility"]["facility_type"] == "school"
     assert "enrollment" not in school
-    assert school["resources"]
-    assert all(row["observed_at"] for row in school["resources"])
+    assert "resources" not in school
 
     enrollment = client.get(
         "/v1/schools/synthetic-demo-school-01/enrollment",
         params={"school_year": "2024-2025"},
     )
     assert enrollment.status_code == 404
+
+    resources = client.get("/v1/schools/synthetic-demo-school-01/resources")
+    assert resources.status_code == 404
 
     health = client.get("/v1/health-facilities/synthetic-demo-accredited-hospital-01").json()
     assert health["facility"]["facility_type"] == "health_facility"
@@ -589,10 +577,9 @@ def test_school_and_health_domain_endpoints_preserve_observations(client):
     assert bad_filter.json()["code"] == "invalid_facility_id"
 
 
-def test_detail_exposes_source_contacts_postal_code_and_accreditation_contacts(client, db_session):
-    from philfacilities_api.models import (
+def test_detail_exposes_postal_code_and_accreditation_contacts(client, db_session):
+    from philfacilities_core.db.models import (
         Facility,
-        FacilityContact,
         FacilityLocation,
         HealthAccreditation,
     )
@@ -627,27 +614,11 @@ def test_detail_exposes_source_contacts_postal_code_and_accreditation_contacts(c
     accreditation.email = "records@example.test"
     accreditation.street_address = "100 Synthetic Avenue"
     accreditation.municipality = "Synthetic City"
-    contact = FacilityContact(
-        facility_id=facility.id,
-        contact_type="phone",
-        value="+63 2 8555 0100",
-        label="Main line",
-        source_record_id=location.source_record_id,
-        source_field="telephone",
-    )
-    db_session.add(contact)
     db_session.commit()
 
     try:
         detail = _items(client, f"/v1/facilities/{facility.id}")
         assert detail["location"]["postal_code"] == "1000"
-        phone = next(
-            item
-            for item in detail["contacts"]
-            if item["contact_type"] == "phone" and item["value"] == "+63 2 8555 0100"
-        )
-        assert phone["source_record_id"] == str(location.source_record_id)
-
         detail = _items(client, f"/v1/facilities/{accredited.id}")
         exposed = next(
             item for item in detail["accreditations"] if item["id"] == str(accreditation.id)
@@ -670,9 +641,7 @@ def test_detail_exposes_source_contacts_postal_code_and_accreditation_contacts(c
             and item["label"] == "Public elementary school"
             for item in school["subtypes"]
         )
-        assert any(item["code"] == "phone" for item in taxonomy["contact_types"])
     finally:
-        db_session.delete(contact)
         location.postal_code = original_postal_code
         accreditation.telephone = original_contacts["telephone"]
         accreditation.email = original_contacts["email"]
@@ -991,7 +960,6 @@ def test_bulk_downloads_match_publication_gate(client):
         "official_name",
         "ownership_type",
         "operator_type",
-        "public_access_class",
         "facility_kind",
         "inclusion_class",
         "postal_code",
@@ -1044,7 +1012,7 @@ def test_filtered_downloads_match_list_counts_and_stay_gated(client, db_session)
     assert pq.read_table(io.BytesIO(school_parquet.content)).num_rows == 12
 
     # A hidden facility must never appear in a filtered export.
-    from philfacilities_api.models import Facility
+    from philfacilities_core.db.models import Facility
 
     hidden = Facility(
         slug="download-internal-fixture",
@@ -1098,7 +1066,7 @@ def test_bulk_downloads_chunk_facility_id_lookups(client, monkeypatch):
 
 
 def test_facility_csv_export_neutralizes_spreadsheet_formulas(client, db_session):
-    from philfacilities_api.models import Facility
+    from philfacilities_core.db.models import Facility
     from sqlalchemy import select
 
     facility = db_session.scalars(
@@ -1125,7 +1093,7 @@ def test_internal_accreditation_source_is_not_exposed(client, db_session):
     import uuid
     from datetime import UTC, date, datetime
 
-    from philfacilities_api.models import (
+    from philfacilities_core.db.models import (
         Agency,
         Dataset,
         Facility,
@@ -1219,7 +1187,7 @@ def test_invalid_cursor_and_unknown_facility_fail_closed(client):
 def test_retired_source_suffix_slug_still_resolves(client, db_session):
     """A normalized slug keeps the previous source-suffixed URL working."""
 
-    from philfacilities_api.models import Facility, FacilitySlugAlias
+    from philfacilities_core.db.models import Facility, FacilitySlugAlias
     from sqlalchemy import select
 
     facility = db_session.scalars(

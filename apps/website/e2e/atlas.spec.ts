@@ -1,0 +1,291 @@
+import { expect, test } from "@playwright/test";
+
+const ILOCOS = "100000000";
+const ILOCOS_NORTE = "102800000";
+const LAOAG = "102812000";
+const LAOAG_BARANGAY = "102812068";
+const LAOAG_BARANGAY_NAME = "Bgy. No. 5, San Pedro";
+
+// A valid 1x1 PNG keeps satellite-mode tests deterministic without reaching
+// the public imagery service.
+const TILE_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+  "base64",
+);
+
+test.describe("facility map", () => {
+  test("opens in 3D and switches to the 2D plan and satellite imagery", async ({ page }) => {
+    test.skip(test.info().project.name === "mobile-chromium", "Desktop mode switch check");
+    await page.route("**/server.arcgisonline.com/**", (route) =>
+      route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
+    );
+
+    await page.goto("/facilities/map");
+    const modes = page.getByRole("group", { name: "Map mode" }).first();
+    await expect(modes.getByRole("button", { name: "3D map" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.locator("canvas").first()).toBeVisible({ timeout: 20_000 });
+
+    await modes.getByRole("button", { name: "2D map" }).click();
+    await expect(page).toHaveURL(/view=2d/);
+    await expect(modes.getByRole("button", { name: "2D map" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(18);
+
+    await modes.getByRole("button", { name: "Satellite map" }).click();
+    await expect(page).toHaveURL(/view=satellite/);
+    await expect(page.locator("[data-satellite-map] canvas")).toBeVisible();
+    await expect(page.getByText(/Imagery © Esri/).first()).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Regions/ }).first(),
+    ).toBeVisible();
+
+    // A shareable URL restores the satellite view directly.
+    await page.reload();
+    await expect(
+      page
+        .getByRole("group", { name: "Map mode" })
+        .first()
+        .getByRole("button", { name: "Satellite map" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-satellite-map] canvas")).toBeVisible();
+  });
+
+  test("divides satellite count clusters as the map zooms", async ({ page, isMobile }) => {
+    test.skip(isMobile, "Desktop wheel-zoom check");
+    await page.route("**/server.arcgisonline.com/**", (route) =>
+      route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
+    );
+    const zooms: string[] = [];
+    await page.route("**/api/v1/facilities/map?**", async (route) => {
+      const url = new URL(route.request().url());
+      const zoom = url.searchParams.get("zoom") ?? "6";
+      zooms.push(zoom);
+      const clusters = zoom === "6" ? 24 : 45;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          bbox: url.searchParams.get("bbox") ?? "",
+          zoom: Number(zoom),
+          total: 168917,
+          mode: "clusters",
+          points: [],
+          clusters: Array.from({ length: clusters }, (_, index) => ({
+            latitude: 12 + (index % 6) * 0.8,
+            longitude: 121 + Math.floor(index / 6) * 0.8,
+            count: 100 + index,
+            label: `${100 + index} facilities`,
+          })),
+        }),
+      });
+    });
+
+    await page.goto("/facilities/map?view=satellite");
+    await expect(page.locator("[data-satellite-map] canvas")).toBeVisible();
+    await expect(page.locator("aside")).toContainText("24 clusters");
+
+    await page.mouse.move(720, 450);
+    await page.mouse.wheel(0, -600);
+    await expect(page.locator("aside")).toContainText("45 clusters");
+    expect(zooms).toContain("6");
+    expect(zooms).toContain("7");
+  });
+
+  test("keeps the 3D map visible while drilling without a rendering overlay", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Desktop area list check");
+    await page.route("**/atlas/geo/r/100000000.json", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await route.continue();
+    });
+
+    await page.goto("/facilities/map");
+    await expect(page.locator("canvas").first()).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("button", { name: "Region I (Ilocos Region)" }).first().click();
+
+    await page.waitForTimeout(100);
+    await expect(page.getByText("Rendering the archipelago", { exact: false })).toHaveCount(0);
+    await expect(page.locator("canvas").first()).toBeVisible();
+    await expect(page.locator("aside h1")).toHaveText("Ilocos");
+    await expect(page.locator("aside")).toContainText("Provinces & districts");
+  });
+
+  test("drills from region to province to municipality and switches to 3D", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Desktop controls and the map path keyboard drill-down");
+    await page.route("**/server.arcgisonline.com/**", (route) =>
+      route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
+    );
+    // Hold the region boundary response long enough to observe the transition:
+    // the old collection must stay on screen and no rendering overlay may
+    // appear while the next level loads.
+    await page.route("**/atlas/geo/r/100000000.json", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await route.continue();
+    });
+    // The synthetic demo has no facility inside the Laoag barangay viewport.
+    // Supply one at that barangay's centre so the marker interaction is exercised
+    // against real UI behaviour without changing the demo fixture counts.
+    await page.route("**/v1/facilities/map?**", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          bbox: "120.5864,18.1943,120.5957,18.2098",
+          zoom: 14,
+          total: 1,
+          mode: "points",
+          points: [
+            {
+              id: "00000000-0000-7000-8000-000000000001",
+              slug: "synthetic-demo-school-01",
+              name: "Synthetic Demo School 01",
+              facility_type: "school",
+              inclusion_class: "GOVERNMENT_FACILITY",
+              precision: "source_gps",
+              latitude: 18.20205,
+              longitude: 120.59105,
+            },
+          ],
+          clusters: [],
+        }),
+      });
+    });
+
+    await page.goto("/facilities/map?view=2d");
+    await expect(
+      page.getByRole("heading", { name: "Republic of the Philippines" }),
+    ).toBeVisible();
+    await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(18);
+
+    const region = page.locator('svg path[aria-label="Region I (Ilocos Region)"]');
+    await region.focus();
+    await expect(page.getByText("Region I (Ilocos Region)", { exact: false }).first()).toBeVisible();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(100);
+    await expect(page.getByText("Rendering the archipelago", { exact: false })).toHaveCount(0);
+    // The national shapes remain until the region collection is ready.
+    await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(18);
+
+    await expect(page).toHaveURL(new RegExp(`r=${ILOCOS}`));
+    await expect(page.locator("aside h1")).toHaveText("Ilocos");
+    await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(4);
+
+    await page.locator('svg path[aria-label="Ilocos Norte"]').focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`p=${ILOCOS_NORTE}`));
+    await expect(page.locator("aside h1")).toHaveText("Ilocos Norte");
+    await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(23);
+
+    await page.locator('svg path[aria-label="City of Laoag"]').focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`m=${LAOAG}`));
+    await expect(page.locator("aside h1")).toHaveText("Laoag");
+    await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(80);
+    await expect(page.locator("aside")).toContainText("Barangays");
+    await expect(page.locator("aside")).toContainText("(80)");
+
+    // The fifth level draws and selects barangays.
+    const barangay = page.locator(`svg path[aria-label="${LAOAG_BARANGAY_NAME}"]`);
+    await barangay.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`b=${LAOAG_BARANGAY}`));
+    await expect(page.locator("aside h1")).toHaveText(LAOAG_BARANGAY_NAME);
+    await expect(barangay).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(80);
+
+    // A point opens the facility summary; make sure the marker layer is on.
+    const facilityToggle = page.getByRole("button", { name: /^Facilities (on|off)$/ });
+    if ((await facilityToggle.getAttribute("aria-pressed")) === "false") {
+      await facilityToggle.click();
+    }
+    const marker = page.locator("svg g.atlas-marker.cursor-pointer").first();
+    // The local API can take several seconds to aggregate a dense barangay
+    // viewport, especially after the preceding test's national map request.
+    await expect(marker).toBeVisible({ timeout: 30_000 });
+    await marker.click({ force: true });
+    await expect(page.locator("aside")).toContainText("Selected facility");
+    await expect(page.getByRole("link", { name: /Open facility record/ })).toBeVisible();
+
+    // 3D WebGPU/WebGL2 scene, satellite mode, reset, and back to the plan view.
+    const modes = page.getByRole("group", { name: "Map mode" }).first();
+    await modes.getByRole("button", { name: "3D map" }).click();
+    await expect(page.locator("canvas").first()).toBeVisible();
+    await expect(modes.getByRole("button", { name: "3D map" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await modes.getByRole("button", { name: "Satellite map" }).click();
+    await expect(page).toHaveURL(/view=satellite/);
+    await expect(page.locator("[data-satellite-map] canvas")).toBeVisible();
+    await expect(page.getByText(/Imagery © Esri/).first()).toBeVisible();
+
+    await page.getByRole("button", { name: "Reset view" }).click();
+    await modes.getByRole("button", { name: "2D map" }).click();
+    await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(80);
+
+    // Up one level returns to the municipality and clears the barangay code.
+    await page.getByRole("button", { name: "Up one level" }).click();
+    await expect(page).toHaveURL(new RegExp(`m=${LAOAG}`));
+    await expect(page).not.toHaveURL(new RegExp(`b=${LAOAG_BARANGAY}`));
+    await expect(page.locator("aside h1")).toHaveText("Laoag");
+  });
+
+  test("fits the mobile viewport and drills down with the area picker", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Mobile layout check");
+    await page.route("**/server.arcgisonline.com/**", (route) =>
+      route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
+    );
+
+    await page.goto("/facilities/map");
+    const modes = page.getByRole("group", { name: "Map mode" }).first();
+    await modes.getByRole("button", { name: "2D map" }).click();
+    await expect(page.locator("aside h1")).toHaveText("Republic of the Philippines");
+
+    const width = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      viewport: window.innerWidth,
+    }));
+    expect(width.scroll).toBeLessThanOrEqual(width.viewport);
+
+    await page.locator("select").selectOption(ILOCOS);
+    await expect(page).toHaveURL(new RegExp(`r=${ILOCOS}`));
+    await expect(page.locator("aside h1")).toHaveText("Ilocos");
+    await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(4);
+
+    await page.locator("select").selectOption(ILOCOS_NORTE);
+    await expect(page).toHaveURL(new RegExp(`p=${ILOCOS_NORTE}`));
+    await expect(page.locator("aside h1")).toHaveText("Ilocos Norte");
+
+    await page.locator("select").selectOption(LAOAG);
+    await expect(page).toHaveURL(new RegExp(`m=${LAOAG}`));
+    await expect(page.locator("aside h1")).toHaveText("Laoag");
+    await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(80);
+
+    await page.locator("select").selectOption(LAOAG_BARANGAY);
+    await expect(page).toHaveURL(new RegExp(`b=${LAOAG_BARANGAY}`));
+    await expect(page.locator("aside h1")).toHaveText(LAOAG_BARANGAY_NAME);
+
+    await modes.getByRole("button", { name: "3D map" }).click();
+    await expect(page.locator("canvas").first()).toBeVisible();
+
+    await modes.getByRole("button", { name: "Satellite map" }).click();
+    await expect(page.locator("[data-satellite-map] canvas")).toBeVisible();
+
+    await page.getByRole("button", { name: /Hide details/ }).click();
+    await expect(page.getByRole("button", { name: /Show details/ })).toBeVisible();
+  });
+});

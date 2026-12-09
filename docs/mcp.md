@@ -1,6 +1,6 @@
 # MCP server
 
-> **Implementation** — `apps/mcp/philfacilities_mcp/`
+> **Implementation** — `packages/mcp/philfacilities_mcp/`
 > **Decision** — [ADR 0009](decisions/0009-mcp-server-boundary.md)
 > **See also** — [Public API](api.md) · [Data dictionary](data-dictionary.md) · [Operations](operations.md)
 
@@ -142,7 +142,7 @@ the public origin.
 ## 8. Tests
 
 ```bash
-uv run pytest apps/mcp/tests -q
+uv run pytest packages/mcp/tests -q
 ```
 
 - `test_client.py` — query handling, null preservation, error-envelope mapping, sanitized transport failures, path allowlist.

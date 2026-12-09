@@ -1,0 +1,33 @@
+-- coverage
+SET jit = off;
+EXPLAIN (ANALYZE, BUFFERS)
+
+SELECT inclusion_class, ownership_type, facility_type, facility_subtype,
+       count(*)::bigint AS facility_count,
+       count(l.facility_id)::bigint AS coordinate_count
+FROM core.facilities f
+LEFT JOIN core.facility_locations l ON l.facility_id = f.id AND l.is_current
+WHERE f.publication_status = 'public'
+GROUP BY inclusion_class, ownership_type, facility_type, facility_subtype
+
+
+HashAggregate  (cost=29839.73..30088.17 rows=24844 width=79) (actual time=1629.539..1629.872 rows=305 loops=1)
+  Group Key: f.inclusion_class, f.ownership_type, f.facility_type, f.facility_subtype
+  Batches: 1  Memory Usage: 849kB
+  Buffers: shared hit=15411 read=1
+  ->  Hash Right Join  (cost=20217.32..26113.19 rows=248436 width=79) (actual time=701.873..1270.712 rows=248436 loops=1)
+        Hash Cond: (l.facility_id = f.id)
+        Buffers: shared hit=15411 read=1
+        ->  Index Only Scan using uq_core_facility_locations_current on facility_locations l  (cost=0.42..5249.50 rows=246392 width=16) (actual time=0.049..125.477 rows=247569 loops=1)
+              Heap Fetches: 0
+              Buffers: shared hit=1405 read=1
+        ->  Hash  (cost=17111.45..17111.45 rows=248436 width=79) (actual time=699.102..699.105 rows=248436 loops=1)
+              Buckets: 262144  Batches: 1  Memory Usage: 28445kB
+              Buffers: shared hit=14006
+              ->  Seq Scan on facilities f  (cost=0.00..17111.45 rows=248436 width=79) (actual time=0.054..219.086 rows=248436 loops=1)
+                    Filter: ((publication_status)::text = 'public'::text)
+                    Buffers: shared hit=14006
+Planning:
+  Buffers: shared hit=26 read=1
+Planning Time: 2.279 ms
+Execution Time: 1643.024 ms

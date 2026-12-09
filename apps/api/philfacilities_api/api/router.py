@@ -10,12 +10,14 @@ from . import (
     health,
     population,
     schools,
+    search,
     sources,
     taxonomy,
 )
 
 api_router = APIRouter()
 api_router.include_router(facilities.router)
+api_router.include_router(search.router)
 api_router.include_router(schools.router)
 api_router.include_router(health.router)
 api_router.include_router(accreditations.router)

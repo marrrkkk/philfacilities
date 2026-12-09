@@ -1,0 +1,86 @@
+DATABASE: local working snapshot (PostgreSQL 17.5, 229,274 public facilities)
+FTS INDEX PLAN (single term):
+  Bitmap Heap Scan on facilities  (cost=66.68..10617.15 rows=5467 width=16) (actual time=0.374..0.596 rows=12 loops=1)
+    Recheck Cond: (search_vector @@ '''silliman'':*'::tsquery)
+    Heap Blocks: exact=12
+    ->  Bitmap Index Scan on ix_core_facilities_search_vector  (cost=0.00..65.31 rows=5467 width=0) (actual time=0.328..0.329 rows=12 loops=1)
+          Index Cond: (search_vector @@ '''silliman'':*'::tsquery)
+  Planning Time: 25.542 ms
+  Execution Time: 0.739 ms
+
+RELEVANCE COUNT PLAN (q=Silliman University&sort=relevance):
+  Aggregate  (cost=100951.05..100951.06 rows=1 width=8) (actual time=1190.146..1231.618 rows=1 loops=1)
+    ->  Nested Loop  (cost=99231.99..100950.63 rows=169 width=0) (actual time=1189.819..1231.592 rows=9 loops=1)
+          ->  Finalize GroupAggregate  (cost=99231.57..99332.13 rows=200 width=24) (actual time=1189.686..1231.183 rows=12 loops=1)
+                Group Key: "*SELECT* 6".facility_id
+                ->  Gather Merge  (cost=99231.57..99329.13 rows=400 width=16) (actual time=1189.484..1230.979 rows=13 loops=1)
+                      Workers Planned: 2
+                      Workers Launched: 2
+                      ->  Partial GroupAggregate  (cost=98231.55..98282.94 rows=200 width=16) (actual time=514.071..514.089 rows=4 loops=3)
+                            Group Key: "*SELECT* 6".facility_id
+                            ->  Sort  (cost=98231.55..98256.24 rows=9878 width=16) (actual time=514.035..514.048 rows=9 loops=3)
+                                  Sort Key: "*SELECT* 6".facility_id
+                                  Sort Method: quicksort  Memory: 25kB
+                                  Worker 0:  Sort Method: quicksort  Memory: 25kB
+                                  Worker 1:  Sort Method: quicksort  Memory: 25kB
+                                  ->  Parallel Append  (cost=124.91..97576.14 rows=9878 width=16) (actual time=508.710..513.944 rows=9 loops=3)
+                                        ->  Subquery Scan on "*SELECT* 6"  (cost=129.10..276.31 rows=6 width=16) (actual time=1097.299..1097.300 rows=0 loops=1)
+                                              ->  Bitmap Heap Scan on facility_locations  (cost=129.10..276.25 rows=6 width=24) (actual time=1097.297..1097.298 rows=0 loops=1)
+                                                    Recheck Cond: (address_text % 'silliman'::text)
+                                                    Rows Removed by Index Recheck: 23763
+                                                    Filter: ((is_current IS TRUE) AND (similarity(address_text, 'silliman'::text) >= '0.55'::double precision))
+                                                    Rows Removed by Filter: 13
+                                                    ->  Bitmap Index Scan on ix_core_facility_locations_address_trgm  (cost=0.00..129.09 rows=38 width=0) (actual time=46.053..46.053 rows=23776 loops=1)
+                                                          Index Cond: (address_text % 'silliman'::text)
+                                        ->  Subquery Scan on "*SELECT* 3"  (cost=124.91..226.10 rows=9 width=16) (actual time=310.073..322.858 rows=1 loops=1)
+                                              ->  Bitmap Heap Scan on facilities facilities_1  (cost=124.91..226.01 rows=9 width=24) (actual time=310.065..322.847 rows=1 loops=1)
+                                                    Recheck Cond: ((display_name)::text % 'silliman'::text)
+                                                    Rows Removed by Index Recheck: 5617
+                                                    Filter: (similarity((display_name)::text, 'silliman'::text) >= '0.55'::double precision)
+                                                    Rows Removed by Filter: 11
+                                                    ->  Bitmap Index Scan on ix_core_facilities_display_name_trgm  (cost=0.00..124.91 rows=26 width=0) (actual time=44.150..44.150 rows=5629 loops=1)
+                                                          Index Cond: ((display_name)::text % 'silliman'::text)
+                                        ->  Subquery Scan on "*SELECT* 4"  (cost=127.14..67289.95 rows=4878 width=16) (actual time=0.778..0.786 rows=1 loops=1)
+                                              ->  Nested Loop  (cost=127.14..67241.17 rows=4878 width=24) (actual time=0.773..0.780 rows=1 loops=1)
+                                                    ->  Parallel Bitmap Heap Scan on records  (cost=126.72..37386.35 rows=6061 width=16) (actual time=0.614..0.617 rows=1 loops=1)
+                                                          Recheck Cond: (search_vector @@ '''silliman'':*'::tsquery)
+                                                          Heap Blocks: exact=1
+                                                          ->  Bitmap Index Scan on ix_source_records_search_vector  (cost=0.00..123.08 rows=14547 width=0) (actual time=0.066..0.066 rows=1 loops=1)
+                                                                Index Cond: (search_vector @@ '''silliman'':*'::tsquery)
+                                                    ->  Index Scan using ix_links_source_record on facility_source_links  (cost=0.42..4.92 rows=1 width=32) (actual time=0.085..0.087 rows=1 loops=1)
+                                                          Index Cond: (source_record_id = records.id)
+                                        ->  Subquery Scan on "*SELECT* 5"  (cost=95.97..15292.58 rows=2147 width=16) (actual time=1.877..1.927 rows=1 loops=1)
+                                              ->  Parallel Bitmap Heap Scan on facility_locations facility_locations_1  (cost=95.97..15271.11 rows=2147 width=24) (actual time=1.870..1.918 rows=1 loops=1)
+                                                    Recheck Cond: (search_vector @@ '''silliman'':*'::tsquery)
+                                                    Filter: (is_current IS TRUE)
+                                                    Rows Removed by Filter: 2
+                                                    Heap Blocks: exact=3
+                                                    ->  Bitmap Index Scan on ix_core_facility_locations_search_vector  (cost=0.00..94.69 rows=10521 width=0) (actual time=1.778..1.779 rows=3 loops=1)
+                                                          Index Cond: (search_vector @@ '''silliman'':*'::tsquery)
+                                        ->  Subquery Scan on "*SELECT* 2"  (cost=66.68..10600.07 rows=2278 width=16) (actual time=0.102..0.119 rows=12 loops=1)
+                                              ->  Parallel Bitmap Heap Scan on facilities facilities_2  (cost=66.68..10577.29 rows=2278 width=24) (actual time=0.097..0.111 rows=12 loops=1)
+                                                    Recheck Cond: (search_vector @@ '''silliman'':*'::tsquery)
+                                                    Heap Blocks: exact=12
+                                                    ->  Bitmap Index Scan on ix_core_facilities_search_vector  (cost=0.00..65.31 rows=5467 width=0) (actual time=0.075..0.075 rows=12 loops=1)
+                                                          Index Cond: (search_vector @@ '''silliman'':*'::tsquery)
+                                        ->  Subquery Scan on "*SELECT* 1"  (cost=24.27..4067.85 rows=804 width=16) (actual time=118.750..118.801 rows=12 loops=1)
+                                              ->  Parallel Bitmap Heap Scan on facilities facilities_3  (cost=24.27..4059.81 rows=804 width=24) (actual time=118.711..118.757 rows=12 loops=1)
+                                                    Recheck Cond: (search_vector @@ '''silliman'''::tsquery)
+                                                    Heap Blocks: exact=12
+                                                    ->  Bitmap Index Scan on ix_core_facilities_search_vector  (cost=0.00..23.93 rows=1367 width=0) (actual time=1.690..1.691 rows=12 loops=1)
+                                                          Index Cond: (search_vector @@ '''silliman'''::tsquery)
+          ->  Index Scan using pk_facilities on facilities  (cost=0.42..8.08 rows=1 width=16) (actual time=0.032..0.032 rows=1 loops=12)
+                Index Cond: (id = "*SELECT* 6".facility_id)
+                Filter: ((publication_status)::text = 'public'::text)
+                Rows Removed by Filter: 0
+  Planning Time: 21.535 ms
+  JIT:
+    Functions: 140
+    Options: Inlining false, Optimization false, Expressions true, Deforming true
+    Timing: Generation 28.002 ms (Deform 16.413 ms), Inlining 0.000 ms, Optimization 12.264 ms, Emission 266.950 ms, Total 307.216 ms
+  Execution Time: 1324.389 ms
+
+UNACCENT-FALLBACK PARITY:
+  with unaccent config: 'penafrancia':1
+  simple + translate   : 'penafrancia':1
+  identical: True

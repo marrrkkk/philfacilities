@@ -1,0 +1,27 @@
+-- within-geography-unordered
+SET jit = off;
+EXPLAIN (ANALYZE, BUFFERS)
+
+SELECT f.id FROM core.facilities f
+JOIN core.facility_locations l ON l.facility_id = f.id
+WHERE f.publication_status = 'public' AND l.is_current AND l.geom IS NOT NULL
+  AND ST_Intersects(l.geom, ST_MakeEnvelope(120.9,14.4,121.1,14.7,4326)::geography)
+LIMIT 201
+
+
+Limit  (cost=0.70..2086.71 rows=201 width=16) (actual time=6.166..20.923 rows=201 loops=1)
+  Buffers: shared hit=921 read=5
+  ->  Nested Loop  (cost=0.70..136380.20 rows=13141 width=16) (actual time=6.164..20.861 rows=201 loops=1)
+        Buffers: shared hit=921 read=5
+        ->  Index Scan using ix_core_facility_locations_current_geom on facility_locations l  (cost=0.28..119410.06 rows=13141 width=16) (actual time=6.109..15.319 rows=201 loops=1)
+              Index Cond: ((geom IS NOT NULL) AND (geom && '0103000020E610000001000000050000009A99999999395E40CDCCCCCCCCCC2C409A99999999395E406666666666662D406666666666465E406666666666662D406666666666465E40CDCCCCCCCCCC2C409A99999999395E40CDCCCCCCCCCC2C40'::geography))
+              Filter: st_intersects(geom, '0103000020E610000001000000050000009A99999999395E40CDCCCCCCCCCC2C409A99999999395E406666666666662D406666666666465E406666666666662D406666666666465E40CDCCCCCCCCCC2C409A99999999395E40CDCCCCCCCCCC2C40'::geography)
+              Buffers: shared hit=117 read=5
+        ->  Index Scan using pk_facilities on facilities f  (cost=0.42..1.29 rows=1 width=16) (actual time=0.024..0.024 rows=1 loops=201)
+              Index Cond: (id = l.facility_id)
+              Filter: ((publication_status)::text = 'public'::text)
+              Buffers: shared hit=804
+Planning:
+  Buffers: shared hit=16
+Planning Time: 9.854 ms
+Execution Time: 21.148 ms

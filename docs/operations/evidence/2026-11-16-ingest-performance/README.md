@@ -6,7 +6,7 @@ refactor. The current pipeline behavior is documented in
 
 ## Method
 
-The harness is [`scripts/ingest_benchmark.py`](../../../../scripts/ingest_benchmark.py).
+The harness is [`scripts/ingest_benchmark.py`](../../../../apps/ingestion/scripts/ingest_benchmark.py) (moved to `apps/ingestion/scripts/`; the commands below are historical).
 It replays preserved raw artifacts through `parse → validate → normalize` and,
 with `--full-write`, through the canonical apply path against a throwaway
 database. Each run records wall time, parsed/accepted/rejected rows, peak RSS,

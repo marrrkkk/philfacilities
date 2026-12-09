@@ -1,0 +1,48 @@
+-- nearby
+SET jit = off;
+SELECT set_config('pg_trgm.similarity_threshold', '0.55', false);
+EXPLAIN (ANALYZE, BUFFERS)
+
+SELECT f.id, nearest.distance
+FROM (VALUES (ST_SetSRID(ST_MakePoint(121.0, 14.6), 4326)::geography)) p(pt)
+CROSS JOIN LATERAL (
+    SELECT l.facility_id, l.geom <-> p.pt AS distance
+    FROM core.facility_locations l
+    JOIN core.facilities f2 ON f2.id = l.facility_id
+    WHERE f2.publication_status = 'public' AND l.is_current AND l.geom IS NOT NULL
+      AND ST_DWithin(l.geom, p.pt, 5000)
+    ORDER BY l.geom <-> p.pt
+    LIMIT 51
+) nearest
+JOIN core.facilities f ON f.id = nearest.facility_id
+ORDER BY nearest.distance
+
+
+Nested Loop  (cost=1.26..19815.32 rows=13 width=24) (actual time=3.194..5.667 rows=51 loops=1)
+  Buffers: shared hit=424
+  ->  Limit  (cost=0.83..19804.82 rows=13 width=24) (actual time=3.143..5.339 rows=51 loops=1)
+        Buffers: shared hit=270
+        ->  Nested Loop  (cost=0.83..19804.82 rows=13 width=24) (actual time=3.140..5.323 rows=51 loops=1)
+              Buffers: shared hit=270
+              ->  Index Scan using ix_core_facility_locations_current_geom on facility_locations l  (cost=0.41..19767.24 rows=13 width=48) (actual time=3.100..4.746 rows=51 loops=1)
+                    Index Cond: ((geom IS NOT NULL) AND (geom && _st_expand('0101000020E61000000000000000405E403333333333332D40'::geography, '5000'::double precision)))
+                    Order By: (geom <-> '0101000020E61000000000000000405E403333333333332D40'::geography)
+                    Filter: st_dwithin(geom, '0101000020E61000000000000000405E403333333333332D40'::geography, '5000'::double precision, true)
+                    Buffers: shared hit=66
+              ->  Index Scan using pk_facilities on facilities f2  (cost=0.42..2.64 rows=1 width=16) (actual time=0.009..0.009 rows=1 loops=51)
+                    Index Cond: (id = l.facility_id)
+                    Filter: ((publication_status)::text = 'public'::text)
+                    Buffers: shared hit=204
+  ->  Memoize  (cost=0.43..1.55 rows=1 width=16) (actual time=0.006..0.006 rows=1 loops=51)
+        Cache Key: l.facility_id
+        Cache Mode: logical
+        Hits: 0  Misses: 51  Evictions: 0  Overflows: 0  Memory Usage: 7kB
+        Buffers: shared hit=154
+        ->  Index Only Scan using pk_facilities on facilities f  (cost=0.42..1.54 rows=1 width=16) (actual time=0.004..0.004 rows=1 loops=51)
+              Index Cond: (id = l.facility_id)
+              Heap Fetches: 0
+              Buffers: shared hit=154
+Planning:
+  Buffers: shared hit=49
+Planning Time: 15.511 ms
+Execution Time: 6.026 ms

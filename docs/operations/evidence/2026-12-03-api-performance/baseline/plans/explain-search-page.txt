@@ -1,0 +1,37 @@
+-- search-page
+SET jit = off;
+EXPLAIN (ANALYZE, BUFFERS)
+
+SELECT f.id, f.display_name, f.updated_at,
+       similarity(f.display_name, 'Silliman University') AS score
+FROM core.facilities f
+WHERE f.publication_status = 'public'
+  AND (f.display_name ILIKE '%Silliman%' OR f.display_name % 'Silliman University')
+ORDER BY score DESC, f.updated_at DESC, f.id DESC
+LIMIT 21
+
+
+Limit  (cost=172.90..172.96 rows=21 width=56) (actual time=105.899..105.908 rows=21 loops=1)
+  Buffers: shared hit=1832
+  ->  Sort  (cost=172.90..173.02 rows=47 width=56) (actual time=105.896..105.901 rows=21 loops=1)
+        Sort Key: (similarity((display_name)::text, 'Silliman University'::text)) DESC, updated_at DESC, id DESC
+        Sort Method: top-N heapsort  Memory: 29kB
+        Buffers: shared hit=1832
+        ->  Bitmap Heap Scan on facilities f  (cost=119.27..171.64 rows=47 width=56) (actual time=48.056..105.058 rows=579 loops=1)
+              Recheck Cond: (((display_name)::text ~~* '%Silliman%'::text) OR ((display_name)::text % 'Silliman University'::text))
+              Rows Removed by Index Recheck: 1905
+              Filter: ((publication_status)::text = 'public'::text)
+              Heap Blocks: exact=1582
+              Buffers: shared hit=1823
+              ->  BitmapOr  (cost=119.27..119.27 rows=47 width=0) (actual time=42.887..42.889 rows=0 loops=1)
+                    Buffers: shared hit=241
+                    ->  Bitmap Index Scan on ix_core_facilities_display_name_trgm  (cost=0.00..28.05 rows=24 width=0) (actual time=1.956..1.956 rows=11 loops=1)
+                          Index Cond: ((display_name)::text ~~* '%Silliman%'::text)
+                          Buffers: shared hit=35
+                    ->  Bitmap Index Scan on ix_core_facilities_display_name_trgm  (cost=0.00..91.19 rows=24 width=0) (actual time=40.927..40.927 rows=2484 loops=1)
+                          Index Cond: ((display_name)::text % 'Silliman University'::text)
+                          Buffers: shared hit=206
+Planning:
+  Buffers: shared hit=55
+Planning Time: 36.870 ms
+Execution Time: 106.319 ms

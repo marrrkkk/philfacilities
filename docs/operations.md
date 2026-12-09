@@ -43,8 +43,8 @@ The web app calls the API over HTTP; ingest writes the database and raw store; t
 | `PHILFACILITIES_REPORT_DIR` | ingest | Default `var/reports` |
 | `PHILFACILITIES_S3_*` | ingest | Optional S3-compatible raw store |
 | `PHILFACILITIES_ALERT_WEBHOOK_URL` | ingest | Actionable check/ingestion/replay failure alerts |
-| `API_BASE_URL` | web server | API origin for server components |
-| `NEXT_PUBLIC_API_URL` | web browser | API origin inlined at build time |
+| `API_BASE_URL` | web server | API origin for server components and the same-origin proxy |
+| `NEXT_PUBLIC_API_URL` | web browser | Optional direct public API origin; unset uses the proxy |
 | `NEXT_PUBLIC_SITE_URL` | web | Canonical site origin |
 | `NEXT_PUBLIC_MAP_TILE_*` | web | Basemap template, attribution, max zoom |
 | `PHILFACILITIES_CORS_ORIGINS` | API | Comma-separated allowed origins |
@@ -52,13 +52,17 @@ The web app calls the API over HTTP; ingest writes the database and raw store; t
 | `PHILFACILITIES_MAX_PAGE_SIZE` | API | List cap |
 | `PHILFACILITIES_MAX_BBOX_AREA_DEG2`, `MAX_NEARBY_RADIUS_M`, `MAX_MAP_FEATURES` | API | Spatial/map caps |
 | `PHILFACILITIES_COVERAGE_STALE_AFTER_DAYS` | API | Coverage staleness threshold |
+| `PHILFACILITIES_CORRECTION_INTAKE_ENABLED` | API | Enables `POST /intake/corrections`; default `false` |
+| `PHILFACILITIES_CORRECTION_RATE_LIMIT_PER_MINUTE` | API | Dedicated intake cap; default `10` per client |
+| `PHILFACILITIES_CORRECTION_TURNSTILE_SECRET` | API | Optional server-side Turnstile verification secret |
+| `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED` / `NEXT_PUBLIC_CORRECTION_TURNSTILE_SITEKEY` | web | Build flags for the opt-in intake form |
 | `PHILFACILITIES_API_BASE_URL` | MCP | API origin; use the internal origin in production |
 | `PHILFACILITIES_REQUEST_TIMEOUT_SECONDS` | MCP | Upstream timeout |
 | `PHILFACILITIES_MCP_HOST` / `MCP_PORT` | MCP | HTTP bind address (stdio ignores) |
 | `PHILFACILITIES_MCP_ALLOWED_HOSTS` / `ALLOWED_ORIGINS` | MCP | Required Host/Origin allowlists for hosted use |
 | `PHILFACILITIES_MCP_FORWARDED_ALLOW_IPS` | MCP | Trusted proxy addresses |
 
-The web app issues a fresh nonce CSP per document in `apps/web/src/proxy.ts`; the root layout awaits `connection()` so Next.js can attach it. The policy derives API origin from `NEXT_PUBLIC_API_URL` and tile origin from `NEXT_PUBLIC_MAP_TILE_URL` — re-check both after changing providers.
+The web app issues a fresh nonce CSP per document in `apps/website/src/proxy.ts`; the root layout awaits `connection()` so Next.js can attach it. The policy derives an optional direct API origin from `NEXT_PUBLIC_API_URL` and tile origin from `NEXT_PUBLIC_MAP_TILE_URL` — re-check both after changing providers.
 
 ## 4. Database
 
@@ -76,6 +80,16 @@ scripts/db_restore_verify.sh var/backups/<dump>
 
 The tested local procedure, RPO/RTO targets, and production steps are in the [backup and restore runbook](operations/backup-restore-runbook.md). No production schedule, off-host retention, encryption, PITR, or backup alerting is configured in this checkout.
 
+`infra/compose.yaml` runs the local `db` with 1 GB `shared_buffers`, 512 MB
+`maintenance_work_mem`, 4 GB `max_wal_size`, parallel maintenance workers, and
+`shm_size: 1.5gb` (sized for the 5.8 GiB workstation budget — keep ingest workers
+plus PostgreSQL inside ~4.5 GiB to avoid swap thrashing). Ingest sessions turn
+off LLVM JIT and, by default, `synchronous_commit`; set
+`PHILFACILITIES_SYNCHRONOUS_COMMIT=true` where strict crash-commit visibility is
+required. The durability trade-off is safe because raw releases are immutable,
+checksum-verified, and replayable. Use `philfacilities-ingest refresh-views`
+after manual canonical edits that bypass the publication hook.
+
 ## 5. Raw storage
 
 Content-addressed layout: `var/raw/<agency>/<dataset>/<release>/<sha256>-<filename>`. With S3 configured, the same abstraction stores objects in the bucket. Preserve the exact agency file/response, URL and retrieval time, HTTP metadata, source publication/reference date, SHA-256, terms/access classification, and parser version/release label.
@@ -89,7 +103,7 @@ Private ACL by default; do not public-host a raw file unless terms permit — pu
 | Job | Command | Schedule | Effect |
 |---|---|---|---|
 | Due-source checks | `philfacilities-ingest source check --due` | Daily 03:17 UTC | Appends `source.source_checks`; no download or publication |
-| Approved refresh | `scripts/refresh_approved_sources.sh` | Weekly Sunday 04:17 UTC, or manual | Re-runs rights-cleared loaders; unchanged checksums skipped |
+| Approved refresh | `apps/ingestion/scripts/refresh_approved_sources.sh` | Weekly Sunday 04:17 UTC, or manual | Re-runs rights-cleared loaders; unchanged checksums skipped |
 | Discovery probes | `philfacilities-ingest discover-sources` | Monthly | Probes discovery-only endpoints; uploads JSON evidence; registers/publishes nothing |
 
 The workflow requires a `PHILFACILITIES_DATABASE_URL` secret and skips cleanly when absent. A successful check does **not** publish data; publication requires a new release, successful parse/validation, and a satisfied rights gate. See the [source monitoring runbook](operations/source-monitoring-runbook.md).
@@ -102,7 +116,7 @@ The workflow requires a `PHILFACILITIES_DATABASE_URL` secret and skips cleanly w
 
 Production monitoring and paging are **not configured**. Use `scripts/smoke_check.sh` as a post-deploy/uptime check.
 
-- **API** — uptime, error rate, p50/p95 latency, DB pool/query latency, 429 and 5xx rates. `scripts/api_benchmark.py` is a local regression signal, not a load test.
+- **API** — uptime, error rate, p50/p95 latency, DB pool/query latency, 429 and 5xx rates. `apps/api/scripts/api_benchmark.py` is a local regression signal, not a load test.
 - **ETL** — last successful run per source, discovery/download failures, parser/schema drift, row-count anomalies, acceptance/rejection rates, quarantined releases, PSGC match rate, ambiguous matches, quality backlog, gate status.
 - **Web/map** — page/client errors, API failures, tile availability, map response sizes, accessibility regressions.
 - **MCP** — `/healthz`, `/readyz`, tool error rate, upstream 429/5xx. The server aggregates callers behind one IP: apply edge rate limiting to `/mcp` before public launch.
@@ -124,9 +138,13 @@ A failed or below-floor new release is quarantined while the previous stays publ
 
 For a wrong, restricted, or withdrawn source: pause ingestion/publication for the dataset; identify affected releases and fields; block API/download/statistics/map exposure for the narrowest scope; preserve audit records where legally permitted or delete as required; publish a correction notice and update the rights/source record; rebuild dependent records and notify consumers if material; record the decision and date in `DATA-LICENSES.md` and the source catalog. The severity model and playbooks are in the [incident runbook](operations/incident-runbook.md); a publisher objection follows [takedown](data-policy.md).
 
+Anonymous field-value reports take a separate, lower-risk path: `POST /intake/corrections` is off by default and only records a `quality.correction_suggestions` row with `status = pending`. Maintainers triage it with `corrections list`, `corrections accept`, `corrections reject`, and `corrections apply`; acceptance requires official evidence and application creates a source-linked assertion plus a change event. Intake never overwrites a source value or bypasses the publication gate. See [Public API](api.md) §12.
+
 ## 10. Security
 
-- Public read API only, no write endpoints; the MCP server is public and read-only with host/origin allowlists and no database credentials.
+- The `/v1` read API has no write endpoints; the MCP server is public and read-only with host/origin allowlists and no database credentials. The only write surface is the opt-in `POST /intake/corrections` endpoint, outside `/v1`.
+- Correction intake is opt-in (`PHILFACILITIES_CORRECTION_INTAKE_ENABLED`, default `false`), accepts `POST` only from configured web origins, and has a dedicated per-client cap (`PHILFACILITIES_CORRECTION_RATE_LIMIT_PER_MINUTE`, default `10`) plus optional Turnstile verification (`PHILFACILITIES_CORRECTION_TURNSTILE_SECRET`). Like the read limiter it is per API process, so an edge/WAF limiter is still required in production (SEC-07).
+- Intake collects no reporter identity or contact data. Reviewer names, review notes, and evidence remain private in `quality.correction_suggestions`; public change events use the non-personal label `correction-review:<suggestion_id>` instead of a reviewer name.
 - Restricted source rows, personal data, credentials, SQL, and stack traces never appear in responses or logs.
 - CSV exports neutralize spreadsheet-formula injection; CSP nonces, CORS allowlists, request IDs, rate limits, and bounded spatial queries are implemented.
 - Dependency and container review: [security review](operations/security-review.md). External penetration testing, hosted-origin CSP verification, and formal legal/privacy review remain launch gates.
@@ -134,3 +152,23 @@ For a wrong, restricted, or withdrawn source: pause ingestion/publication for th
 ## 11. Launch gates
 
 The [Heroku + Vercel runbook](operations/hosting-heroku-vercel.md) describes a hosted API/web deployment and production URL; it is a procedure, not a provisioned environment in this checkout. Still not configured or verified: production rate-limit policy and external monitoring/paging; production backup schedule, off-host retention, encryption, and PITR; licensed production basemap; hosted scheduled-run evidence and alert destination; external security and legal/privacy review; and query-plan/caching work for unfiltered facility-list latency and bulk exports.
+
+## 12. Read API performance (2026-12-03)
+
+The API's trigram threshold for facility search is
+`PHILFACILITIES_SEARCH_TRIGRAM_THRESHOLD` (default `0.55`), applied
+transaction-locally; place lookup and did-you-mean keep `0.3`. The database
+settings used for the benchmark are `shared_buffers=1GB`, `work_mem=32MB`,
+`random_page_cost=1.1`, and `max_parallel_workers_per_gather=4` (from
+`infra/compose.yaml`). The duplicate full GiST index was removed by migration
+`0036`; the remaining full index and partial `WHERE is_current` index serve
+map, `/within`, and `/nearby`.
+
+To refresh projections manually after data changes, run
+`REFRESH MATERIALIZED VIEW CONCURRENTLY stats.api_map_cells` (and the
+statistics/coverage views) on an autocommit connection, then update
+`stats.api_read_state`. If a view is missing or unpopulated the API serves the
+live publication-gated query; no canonical data is rewritten. Rollback is
+`alembic downgrade` of `0041`, `0040`, `0039`, then `0038`; each downgrade drops
+only its own objects. See
+[the dated evidence](operations/evidence/2026-12-03-api-performance/README.md).

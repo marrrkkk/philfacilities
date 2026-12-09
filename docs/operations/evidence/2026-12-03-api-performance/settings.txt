@@ -1,0 +1,9 @@
+              name               | setting | unit 
+---------------------------------+---------+------
+ max_parallel_workers_per_gather | 4       | 
+ random_page_cost                | 1.1     | 
+ shared_buffers                  | 131072  | 8kB
+ work_mem                        | 32768   | kB
+(4 rows)
+
+pg_trgm.similarity_threshold: default 0.3 at baseline (GUC unregistered until first use); scoped 0.55 added in Phase 1

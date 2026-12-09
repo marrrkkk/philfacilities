@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from philfacilities_api.rights import (
+from philfacilities_core.domain.rights import (
     RIGHTS_APPROVED_ATTRIBUTION,
     RIGHTS_PUBLICLY_AVAILABLE_VERIFIED,
     RIGHTS_RESTRICTED,
@@ -11,7 +11,7 @@ from philfacilities_api.rights import (
     normalize_rights,
     rights_allow_public,
 )
-from philfacilities_ingest.sources.philhealth import (
+from philfacilities_ingest.sources.adapters.philhealth import (
     _expiry_half_rows,
     _is_provider_header,
     _merge_expiry_half,

@@ -1,0 +1,20 @@
+-- statistics
+SET jit = off;
+SELECT set_config('pg_trgm.similarity_threshold', '0.55', false);
+EXPLAIN (ANALYZE, BUFFERS)
+
+SELECT kind, count(*), sum(facility_count), sum(coordinate_count)
+FROM stats.api_statistics
+GROUP BY kind
+
+
+HashAggregate  (cost=3.90..3.93 rows=2 width=81) (actual time=0.124..0.127 rows=2 loops=1)
+  Group Key: kind
+  Batches: 1  Memory Usage: 24kB
+  Buffers: shared hit=2
+  ->  Seq Scan on api_statistics  (cost=0.00..2.95 rows=95 width=25) (actual time=0.030..0.054 rows=95 loops=1)
+        Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=58
+Planning Time: 0.741 ms
+Execution Time: 0.178 ms

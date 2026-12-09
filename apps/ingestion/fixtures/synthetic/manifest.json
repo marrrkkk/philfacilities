@@ -1,0 +1,48 @@
+{
+  "generated_at": "2026-11-27T10:21:03.621471+00:00",
+  "purpose": "Deterministic synthetic fixtures for PhilFacilities tests and demo.",
+  "files": [
+    {
+      "filename": "synthetic-psgc-2026-q3.xlsx",
+      "bytes": 8628,
+      "sha256": "558e9023704c3c94072055866bec6937f53fadbe99bc54054cd94f85104e5af1",
+      "synthetic": true,
+      "notice": "Synthetic demonstration data; not an official government release."
+    },
+    {
+      "filename": "synthetic-deped-masterlist-2024-2025.xlsx",
+      "bytes": 6777,
+      "sha256": "6a62e2d594c5271c5c9bf259c3395e1d69a74daa484aef1f6c8bcd6b044271b2",
+      "synthetic": true,
+      "notice": "Synthetic demonstration data; not an official government release."
+    },
+    {
+      "filename": "synthetic-deped-enrollment-2023-2025.xlsx",
+      "bytes": 6903,
+      "sha256": "e7c8125652bebf6b7ae1e5d0f25188448e6f20fac74bf06010bf9d88a1648cca",
+      "synthetic": true,
+      "notice": "Synthetic demonstration data; not an official government release."
+    },
+    {
+      "filename": "synthetic-deped-resources-2024-2025.xlsx",
+      "bytes": 6789,
+      "sha256": "543c67349e0d1f4d48ad3f94560942e8fb0ee7c33174aa3ca14e6a85047fcbdb",
+      "synthetic": true,
+      "notice": "Synthetic demonstration data; not an official government release."
+    },
+    {
+      "filename": "synthetic-doh-facilities-2026.csv",
+      "bytes": 1769,
+      "sha256": "e3bdaad423feeed83e58ad3e93c0628db3c0a0a9228748bbdc531af74eeec506",
+      "synthetic": true,
+      "notice": "Synthetic demonstration data; not an official government release."
+    },
+    {
+      "filename": "synthetic-philhealth-hospitals-2026-09-30.pdf",
+      "bytes": 2820,
+      "sha256": "65cd44e55ce063b4e24eba9111e0463a27e68f6c64b080f42a8fed786ff3ce17",
+      "synthetic": true,
+      "notice": "Synthetic demonstration data; not an official government release."
+    }
+  ]
+}

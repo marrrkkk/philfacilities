@@ -1,0 +1,51 @@
+-- map-national
+SET jit = off;
+EXPLAIN (ANALYZE, BUFFERS)
+
+SELECT floor(((floor(longitude / 0.25) + 0.5) * 0.25 - 116.9) / 1.144) AS cell_lon,
+       floor(((floor(latitude / 0.25) + 0.5) * 0.25 - 4.5) / 1.144) AS cell_lat,
+       count(*) AS n,
+       sum(latitude) / count(*) AS latitude,
+       sum(longitude) / count(*) AS longitude
+FROM core.facility_locations l
+JOIN core.facilities f ON f.id = l.facility_id
+WHERE f.publication_status = 'public' AND l.is_current
+  AND l.latitude IS NOT NULL AND l.longitude IS NOT NULL
+  AND l.latitude BETWEEN 4.5 AND 21.2 AND l.longitude BETWEEN 116.9 AND 126.7
+GROUP BY 1, 2
+ORDER BY n DESC
+LIMIT 801
+
+
+Limit  (cost=14351.48..14353.48 rows=801 width=136) (actual time=2794.713..2854.959 rows=77 loops=1)
+  Buffers: shared hit=3191 read=1921
+  ->  Sort  (cost=14351.48..14403.50 rows=20811 width=136) (actual time=2794.710..2854.939 rows=77 loops=1)
+        Sort Key: (count(*)) DESC
+        Sort Method: quicksort  Memory: 33kB
+        Buffers: shared hit=3191 read=1921
+        ->  HashAggregate  (cost=11995.08..13243.74 rows=20811 width=136) (actual time=2794.025..2854.790 rows=77 loops=1)
+              Group Key: (floor(((((floor((l.longitude / 0.25)) + 0.5) * 0.25) - 116.9) / 1.144))), (floor(((((floor((l.latitude / 0.25)) + 0.5) * 0.25) - 4.5) / 1.144)))
+              Batches: 1  Memory Usage: 849kB
+              Buffers: shared hit=3188 read=1921
+              ->  Gather  (cost=3508.26..11726.91 rows=21454 width=80) (actual time=2216.897..2492.645 rows=192551 loops=1)
+                    Workers Planned: 4
+                    Workers Launched: 4
+                    Buffers: shared hit=3188 read=1921
+                    ->  Parallel Hash Join  (cost=2508.26..8581.51 rows=5364 width=80) (actual time=2169.172..2553.221 rows=38510 loops=5)
+                          Hash Cond: (f.id = l.facility_id)
+                          Buffers: shared hit=3188 read=1921
+                          ->  Parallel Index Only Scan using ix_core_facilities_public_feed on facilities f  (cost=0.42..5642.88 rows=62109 width=16) (actual time=0.175..94.219 rows=49687 loops=5)
+                                Index Cond: (publication_status = 'public'::text)
+                                Heap Fetches: 0
+                                Buffers: shared hit=2780
+                          ->  Parallel Hash  (cost=2421.33..2421.33 rows=6921 width=32) (actual time=2165.109..2165.111 rows=38510 loops=5)
+                                Buckets: 262144 (originally 32768)  Batches: 1 (originally 1)  Memory Usage: 17440kB
+                                Buffers: shared hit=208 read=1921
+                                ->  Parallel Index Only Scan using ix_core_facility_locations_current_lat_lon on facility_locations l  (cost=0.42..2421.33 rows=6921 width=32) (actual time=6.934..2084.335 rows=38510 loops=5)
+                                      Index Cond: ((latitude IS NOT NULL) AND (latitude >= 4.5) AND (latitude <= 21.2) AND (longitude IS NOT NULL) AND (longitude >= 116.9) AND (longitude <= 126.7))
+                                      Heap Fetches: 0
+                                      Buffers: shared hit=208 read=1921
+Planning:
+  Buffers: shared hit=43 read=1
+Planning Time: 2.692 ms
+Execution Time: 2856.373 ms

@@ -7,25 +7,15 @@
 # variables (and PHILFACILITIES_COMPOSE_FILE) when using another Compose service.
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-COMPOSE_FILE="${PHILFACILITIES_COMPOSE_FILE:-${ROOT_DIR}/infra/compose.yaml}"
-DB_SERVICE="${PHILFACILITIES_DB_SERVICE:-db}"
-DB_NAME="${PHILFACILITIES_DB_NAME:-philfacilities}"
-DB_USER="${PHILFACILITIES_DB_USER:-philfacilities}"
-BACKUP_DIR="${PHILFACILITIES_BACKUP_DIR:-${ROOT_DIR}/var/backups}"
-TIMESTAMP="${PHILFACILITIES_BACKUP_TIMESTAMP:-$(date -u +%Y%m%dT%H%M%SZ)}"
+# shellcheck source=db_common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/db_common.sh"
 
-compose() {
-  docker compose -f "${COMPOSE_FILE}" "$@"
-}
+DB_NAME="${PHILFACILITIES_DB_NAME:-philfacilities}"
+TIMESTAMP="${PHILFACILITIES_BACKUP_TIMESTAMP:-$(date -u +%Y%m%dT%H%M%SZ)}"
 
 psql_value() {
   compose exec -T "${DB_SERVICE}" psql \
     -U "${DB_USER}" -d "${DB_NAME}" -v ON_ERROR_STOP=1 -Atc "$1"
-}
-
-count_rows() {
-  psql_value "select count(*) from $1;" | tr -d '[:space:]'
 }
 
 require_value() {
@@ -77,19 +67,15 @@ printf '%s  %s\n' "${SHA256}" "$(basename "${DUMP_FILE}")" >"${DUMP_FILE}.sha256
   require_value bytes "${BYTES}"
   require_value sha256 "${SHA256}"
   require_value toc_entries "${TOC_ENTRIES}"
-  require_value postgres_version "$(psql_value 'show server_version;' | tr -d '[:space:]')"
-  require_value postgis_version "$(psql_value 'select postgis_version();' | tr -d '\n')"
-  require_value alembic_revision "$(psql_value "select coalesce(max(version_num), 'none') from alembic_version;" | tr -d '[:space:]')"
-  require_value schemas "$(psql_value "select count(*) from information_schema.schemata where schema_name in ('source','core','geo','school','health','quality','history');" | tr -d '[:space:]')"
-  require_value tables "$(psql_value "select count(*) from pg_tables where schemaname in ('source','core','geo','school','health','quality','history');" | tr -d '[:space:]')"
-  require_value facilities "$(count_rows core.facilities)"
-  require_value source_records "$(count_rows source.records)"
-  require_value releases "$(count_rows source.releases)"
-  require_value geographic_releases "$(count_rows geo.geographic_releases)"
-  require_value administrative_units "$(count_rows geo.administrative_units)"
-  require_value facility_locations "$(count_rows core.facility_locations)"
-  require_value locations_with_geom "$(psql_value 'select count(*) from core.facility_locations where geom is not null;' | tr -d '[:space:]')"
-  require_value locations_srid_4326 "$(psql_value 'select count(*) from core.facility_locations where geom is not null and ST_SRID(geom) = 4326;' | tr -d '[:space:]')"
+  for entry in "${DB_MANIFEST_CHECKS[@]}"; do
+    IFS='|' read -r key sql trim <<<"${entry}"
+    if [[ "${trim}" == "newline" ]]; then
+      value="$(psql_value "${sql}" | tr -d '\n')"
+    else
+      value="$(psql_value "${sql}" | tr -d '[:space:]')"
+    fi
+    require_value "${key}" "${value}"
+  done
 } >"${MANIFEST_FILE}"
 
 echo "Backup complete."

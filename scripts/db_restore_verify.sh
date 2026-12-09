@@ -6,11 +6,9 @@
 # PHILFACILITIES_KEEP_RESTORE_DB=1 is set.
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-COMPOSE_FILE="${PHILFACILITIES_COMPOSE_FILE:-${ROOT_DIR}/infra/compose.yaml}"
-DB_SERVICE="${PHILFACILITIES_DB_SERVICE:-db}"
-DB_USER="${PHILFACILITIES_DB_USER:-philfacilities}"
-BACKUP_DIR="${PHILFACILITIES_BACKUP_DIR:-${ROOT_DIR}/var/backups}"
+# shellcheck source=db_common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/db_common.sh"
+
 SCRATCH_DB="${PHILFACILITIES_RESTORE_DB:-philfacilities_restore_test}"
 KEEP_DB="${PHILFACILITIES_KEEP_RESTORE_DB:-0}"
 
@@ -36,10 +34,6 @@ if [[ "${SCRATCH_DB}" != *_test ]]; then
   echo "Refusing restore: scratch database must end in _test (got ${SCRATCH_DB})." >&2
   exit 1
 fi
-
-compose() {
-  docker compose -f "${COMPOSE_FILE}" "$@"
-}
 
 manifest_value() {
   local key="$1"
@@ -124,19 +118,10 @@ check_scalar() {
   record_check "${key}" "${expected}" "${actual}"
 }
 
-check_scalar postgres_version "show server_version;"
-check_scalar postgis_version "select postgis_version();"
-check_scalar schemas "select count(*) from information_schema.schemata where schema_name in ('source','core','geo','school','health','quality','history');"
-check_scalar tables "select count(*) from pg_tables where schemaname in ('source','core','geo','school','health','quality','history');"
-check_scalar alembic_revision "select coalesce(max(version_num), 'none') from alembic_version;"
-check_scalar facilities "select count(*) from core.facilities;"
-check_scalar source_records "select count(*) from source.records;"
-check_scalar releases "select count(*) from source.releases;"
-check_scalar geographic_releases "select count(*) from geo.geographic_releases;"
-check_scalar administrative_units "select count(*) from geo.administrative_units;"
-check_scalar facility_locations "select count(*) from core.facility_locations;"
-check_scalar locations_with_geom "select count(*) from core.facility_locations where geom is not null;"
-check_scalar locations_srid_4326 "select count(*) from core.facility_locations where geom is not null and ST_SRID(geom) = 4326;"
+for entry in "${DB_MANIFEST_CHECKS[@]}"; do
+  IFS='|' read -r key sql _ <<<"${entry}"
+  check_scalar "${key}" "${sql}"
+done
 
 POSTGIS_VERSION="$(psql_scratch_value 'select postgis_version();' | tr -d '\n')"
 if [[ -z "${POSTGIS_VERSION}" ]]; then

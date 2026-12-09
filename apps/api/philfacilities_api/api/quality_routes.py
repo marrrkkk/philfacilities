@@ -11,13 +11,7 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends, Query, Request
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session, aliased
-
-from ..db import get_db
-from ..errors import ApiError
-from ..middleware import conditional_json
-from ..models import (
+from philfacilities_core.db.models import (
     Dataset,
     Facility,
     FacilityLocation,
@@ -25,13 +19,19 @@ from ..models import (
     MatchCandidate,
     QualityIssue,
 )
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, aliased
+
+from ..db import get_db
+from ..errors import ApiError
+from ..middleware import conditional_json
 from ..schemas import (
     MatchCandidateListResponse,
     MatchCandidateOut,
     QualityIssueOut,
     QualitySummary,
 )
-from ..services import public_facility_index_filter
+from ..services import read_state_timestamp
 from .sources_common import _MATCH_STATUSES as _MATCH_STATUSES
 from .sources_common import router as router
 from .sources_common import settings as settings
@@ -39,15 +39,15 @@ from .sources_common import settings as settings
 
 @router.get("/quality/summary", response_model=QualitySummary, summary="Quality overview")
 def quality_summary(request: Request, db: Annotated[Session, Depends(get_db)]):
-    facility_count = db.scalar(select(func.count()).select_from(Facility)) or 0
-    published = (
-        db.scalar(select(func.count()).select_from(Facility).where(*public_facility_index_filter()))
-        or 0
-    )
-    synthetic = (
-        db.scalar(select(func.count()).select_from(Facility).where(Facility.is_synthetic.is_(True)))
-        or 0
-    )
+    # One facility scan replaces three separate national count queries.
+    counts = db.execute(
+        select(
+            func.count().label("total"),
+            func.count().filter(Facility.publication_status == "public").label("published"),
+            func.count().filter(Facility.is_synthetic.is_(True)).label("synthetic"),
+        ).select_from(Facility)
+    ).one()
+    facility_count, published, synthetic = counts.total, counts.published, counts.synthetic
     precision_rows = db.execute(
         select(FacilityLocation.precision, func.count())
         .where(FacilityLocation.is_current.is_(True))
@@ -103,7 +103,7 @@ def quality_summary(request: Request, db: Annotated[Session, Depends(get_db)]):
         )
     match_status_counts = dict(match_status_rows)
     payload = QualitySummary(
-        as_of=datetime.now(UTC),
+        as_of=read_state_timestamp(db) or datetime.now(UTC),
         facility_count=facility_count,
         published_facility_count=published,
         synthetic_facility_count=synthetic,

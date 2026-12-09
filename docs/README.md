@@ -18,6 +18,7 @@ Start with the route that matches your task, then follow the links. Each documen
 | Adding or fixing a source | [Adding a source](adding-a-source.md) → [Ingestion](ingestion.md) → [Sources](sources.md) |
 | Reviewing rights or privacy | [Data policy](data-policy.md) → [Data dictionary](data-dictionary.md) |
 | Consuming data through AI tools | [MCP](mcp.md) → [Public API](api.md) |
+| Understanding how data is gathered | [Methodology](methodology.md) → [Ingestion](ingestion.md) → [Data policy](data-policy.md) |
 | Operating a deployment | [Operations](operations.md) → runbooks in [`operations/`](operations/) |
 | Contributing a change | [Contributing](contributing.md) → [Testing](testing.md) |
 
@@ -28,10 +29,11 @@ Start with the route that matches your task, then follow the links. Each documen
 | [Getting started](getting-started.md) | Prerequisites, local setup, database, seed/real ingestion, running API and web app, common tasks, troubleshooting |
 | [Architecture](architecture.md) | Services, boundaries, request/data flow, repository map, where to change what |
 | [Public API](api.md) | Developer-facing usage: base URL, quickstart, endpoint families, filters, pagination, errors, downloads, contract workflow |
-| [API DX improvement plan](api-dx-improvement-plan.md) | Proposed phased work to reduce response noise, expose field coverage, and improve developer experience |
+| [API DX improvement plan](api-dx-improvement-plan.md) | Historical phased work that reduced response noise, exposed field coverage, and improved developer experience |
 | [Data model](data-model.md) | Canonical tables, provenance, identity, temporal model, constraints, migrations |
 | [Data dictionary](data-dictionary.md) | Consumer-facing fields, controlled vocabularies, null semantics, precision, rights states |
 | [Ingestion](ingestion.md) | Source registry, acquisition, parsing, validation, matching, fusion, release/publication pipeline |
+| [Methodology](methodology.md) | Public, end-to-end explanation of how data is gathered and published, with the techniques and limits behind each stage |
 | [Adding a source](adding-a-source.md) | End-to-end checklist and patterns for a new source adapter |
 | [Sources](sources.md) | Research register of candidate and active sources, evidence labels, access reality |
 | [Data policy](data-policy.md) | Inclusion, ownership, rights, privacy, publication gate, takedown, review evidence |
@@ -47,34 +49,47 @@ Retained evidence and decisions:
 
 | Path | Contents |
 |---|---|
-| [`decisions/`](decisions/) | Architecture decision records (ADRs) 0001–0009 |
+| [`decisions/`](decisions/) | Architecture decision records — see [the ADR index](decisions/README.md) |
 | [`operations/`](operations/) | Backup/restore, incident, and security-review runbooks plus dated evidence |
 | [`design-audit/`](design-audit/) | Live-reference measurements, screenshots, and implementation captures |
 | [`../data.md`](../data.md) | Source-discovery, pipeline-adjustment, and full-rebuild brief |
 | [`../packages/api-client/openapi.json`](../packages/api-client/openapi.json) | Committed OpenAPI contract |
+
+## App and package READMEs
+
+Short entry-point and boundary notes live with each deployable or package:
+
+- [`apps/website`](../apps/website/README.md)
+- [`apps/ingestion`](../apps/ingestion/README.md)
+- [`apps/api`](../apps/api/README.md)
+- [`packages/core`](../packages/core/README.md)
+- [`packages/mcp`](../packages/mcp/README.md)
+- [`packages/api-client`](../packages/api-client/README.md)
 
 ## What is canonical
 
 When documents disagree, these sources win:
 
 1. **API shape:** `packages/api-client/openapi.json`, generated from the FastAPI app. Contract tests fail if it drifts.
-2. **Controlled vocabularies:** `apps/api/philfacilities_api/taxonomy.py` for facility categories, inclusion classes, ownership, access, roles, and functions; `apps/api/philfacilities_api/rights.py` for rights and publication states.
-3. **Database shape:** `apps/api/philfacilities_api/models.py` and Alembic migrations under `apps/api/migrations/versions/`.
-4. **Ingestion behavior:** the pipeline under `apps/ingest/philfacilities_ingest/pipeline/` and source adapters under `apps/ingest/philfacilities_ingest/sources/`.
+2. **Controlled vocabularies:** `packages/core/philfacilities_core/domain/taxonomy.py` for facility categories, inclusion classes, ownership, access, roles, and functions; `packages/core/philfacilities_core/domain/rights.py` for rights and publication states.
+3. **Database shape:** `packages/core/philfacilities_core/db/models/` and Alembic migrations under `apps/api/migrations/versions/`.
+4. **Ingestion behavior:** the pipeline under `apps/ingestion/philfacilities_ingest/pipeline/` and source adapters under `apps/ingestion/philfacilities_ingest/sources/`.
 5. **Source research state:** [sources](sources.md) plus machine-readable files under `data/sources/`; live state comes from `/v1/sources` and `/v1/monitoring`.
-6. **Design values:** `docs/design-audit/reference-measurements.md` for measured values; `apps/web/src/app/globals.css` for implemented tokens.
+6. **Design values:** `docs/design-audit/reference-measurements.md` for measured values; `apps/website/src/app/globals.css` for implemented tokens.
 
 These documents describe those sources. If code and prose disagree, fix both in the same change.
 
 ## Repository map
 
 ```text
-apps/web/                  Next.js App Router client (directory, map, profiles, data pages)
-apps/api/                  FastAPI read API, SQLAlchemy models, Alembic migrations
-apps/ingest/               Acquisition, source adapters, validation, matching, fusion, reports
-apps/mcp/                  Read-only MCP adapter over the public API (stdio and Streamable HTTP)
-packages/api-client/       OpenAPI contract and generated TypeScript client
-database/fixtures/         Deterministic synthetic fixtures and checksum manifest
+apps/website/               Next.js App Router client (directory, map, profiles, data pages)
+apps/api/                   FastAPI read API, services, schemas, Alembic migrations
+apps/ingestion/             Acquisition, source adapters, validation, matching, fusion, reports
+apps/ingestion/fixtures/    Deterministic synthetic fixtures and checksum manifest
+apps/ingestion/rust/        App-local native extension workspace
+packages/core/              Shared SQLAlchemy models, taxonomy, rights, publication predicates
+packages/mcp/               Read-only MCP adapter over the public API (stdio and Streamable HTTP)
+packages/api-client/        OpenAPI contract and generated TypeScript client
 data/sources/              Candidate index, probe ledger, Geoportal layer index
 docs/                      This documentation set, ADRs, runbooks, evidence, design audit
 infra/                     Local PostgreSQL/PostGIS Compose services
@@ -104,7 +119,7 @@ PostgreSQL/PostGIS → FastAPI → directory, map, downloads, MCP, third-party c
 
 - The web app reads the public API through `packages/api-client`; it never connects to PostgreSQL and never imports ingest internals.
 - The MCP server is another read-only client of the public API. It has no database credentials, no second copy of the publication gate, and no reshaped response schemas.
-- The API is read-only and applies one publication gate to every public response.
+- The `/v1` API contract is read-only and applies one publication gate to every public response; the only write surface is the opt-in correction intake outside `/v1` ([Public API](api.md) §12).
 - Ingestion may store restricted records, but they stay internal and are excluded from public endpoints and bulk exports.
 - Raw source releases are preserved with checksums and release metadata. Source values, nulls, and identifiers are not overwritten by normalization.
 

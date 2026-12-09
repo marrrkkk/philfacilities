@@ -8,32 +8,30 @@ from __future__ import annotations
 import uuid
 from collections import defaultdict
 
-from sqlalchemy import and_, select
-from sqlalchemy.orm import Session
-
-from ..models import (
+from philfacilities_core.db.models import (
     AdministrativeUnit,
     Agency,
     AttributeAssertion,
     Dataset,
     FacilityFunction,
     FacilityLocation,
-    FacilityRole,
-    FacilityService,
     FacilitySourceLink,
     GeographicRelease,
     Release,
     SourceRecord,
 )
-from ..publication import (
+from philfacilities_core.db.publication import (
     latest_public_release_cte,
     public_dataset_condition,
     public_dataset_release_condition,
     public_source_record_condition,
 )
-from ..publication import (
+from philfacilities_core.db.publication import (
     latest_published_release_id as _latest_published_release_id,
 )
+from sqlalchemy import and_, select
+from sqlalchemy.orm import Session
+
 from ..schemas import (
     AttributeAssertionOut,
     GeographyOut,
@@ -266,44 +264,19 @@ def load_functions(
     return grouped
 
 
-def load_roles(
-    session: Session, facility_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, list[FacilityRole]]:
-    grouped: dict[uuid.UUID, list[FacilityRole]] = defaultdict(list)
-    if not facility_ids:
-        return grouped
-    for chunk in _chunked(facility_ids):
-        rows = session.scalars(
-            select(FacilityRole)
-            .where(
-                FacilityRole.facility_id.in_(chunk),
-                public_source_record_condition(FacilityRole.source_record_id),
-            )
-            .order_by(FacilityRole.role_type, FacilityRole.entity_name)
-        ).all()
-        for row in rows:
-            grouped[row.facility_id].append(row)
-    return grouped
+def latest_geographic_release_id():
+    """Scalar subquery for the newest geography release by reference date.
 
+    This is the pure date ordering used by the read-side search paths; unlike
+    :func:`latest_geographic_release` it does not prefer real over synthetic.
+    """
 
-def load_services(
-    session: Session, facility_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, list[FacilityService]]:
-    grouped: dict[uuid.UUID, list[FacilityService]] = defaultdict(list)
-    if not facility_ids:
-        return grouped
-    for chunk in _chunked(facility_ids):
-        rows = session.scalars(
-            select(FacilityService)
-            .where(
-                FacilityService.facility_id.in_(chunk),
-                public_source_record_condition(FacilityService.source_record_id),
-            )
-            .order_by(FacilityService.service_code)
-        ).all()
-        for row in rows:
-            grouped[row.facility_id].append(row)
-    return grouped
+    return (
+        select(GeographicRelease.id)
+        .order_by(GeographicRelease.reference_date.desc().nullslast())
+        .limit(1)
+        .scalar_subquery()
+    )
 
 
 def latest_geographic_release(session: Session) -> GeographicRelease | None:

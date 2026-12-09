@@ -7,12 +7,12 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm --filter @philfacilities/web dev",
-    "build": "pnpm --filter @philfacilities/web build",
-    "start": "pnpm --filter @philfacilities/web start",
-    "lint": "pnpm --filter @philfacilities/web lint",
-    "typecheck": "pnpm --filter @philfacilities/web typecheck",
-    "test:e2e": "pnpm --filter @philfacilities/web test:e2e",
+    "dev": "pnpm --filter @philfacilities/website dev",
+    "build": "pnpm --filter @philfacilities/website build",
+    "start": "pnpm --filter @philfacilities/website start",
+    "lint": "pnpm --filter @philfacilities/website lint",
+    "typecheck": "pnpm --filter @philfacilities/website typecheck",
+    "test:e2e": "pnpm --filter @philfacilities/website test:e2e",
     "typegen": "pnpm --filter @philfacilities/api-client generate"
   }
 }

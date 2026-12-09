@@ -1,14 +1,14 @@
 # PhilFacilities implementation screenshots
 
 **Captured:** 15 November 2026  
-**Build:** local production build (`pnpm --filter @philfacilities/web build && pnpm --filter @philfacilities/web start`)  
+**Build:** local production build (`pnpm --filter @philfacilities/website build && pnpm --filter @philfacilities/website start`)  
 **URL:** `http://127.0.0.1:3000`  
 **Data at capture time:** deterministic synthetic demo (22 published facilities; 15 with coordinates). The screenshots are a historical layout record; the current working database serves real data with recorded publication decisions (61,806 public facilities as of 15 November 2026).  
 **Commands:**
 
 ```bash
-pnpm --filter @philfacilities/web capture:responsive
-pnpm --filter @philfacilities/web check:responsive
+pnpm --filter @philfacilities/website capture:responsive
+pnpm --filter @philfacilities/website check:responsive
 ```
 
 The capture script uses Playwright at a 1× device scale with reduced motion. It waits for headings and network idle on content pages, and for the map canvas plus the bounded viewport query on `/map`. The check script opens every public page at 390, 768, 1024, and 1440px and fails if the document is wider than the viewport. Its full output, screenshot dimensions, and SHA-256 values are recorded in `docs/operations/evidence/2026-11-15-responsive/audit.txt`.

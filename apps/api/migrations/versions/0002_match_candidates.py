@@ -12,7 +12,7 @@ therefore idempotent for fresh installs and adds the table to existing databases
 from __future__ import annotations
 
 from alembic import op
-from philfacilities_api.models import MatchCandidate
+from philfacilities_core.db.models import MatchCandidate
 from sqlalchemy import inspect
 
 revision = "0002_match_candidates"

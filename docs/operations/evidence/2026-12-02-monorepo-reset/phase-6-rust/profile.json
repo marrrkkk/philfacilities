@@ -1,0 +1,542 @@
+→ ebeis: 19 file(s)
+  1cd13707110f8a9f-deped-ebeis-masterlist-region-iii-2026-11-17.html: 7,781 rows, 7,781 candidates, 2,336.2 ms
+  25c8bcfa2bfa5257-deped-ebeis-masterlist-region-x-2026-11-17.html: 4,541 rows, 4,541 candidates, 1,531.8 ms
+  2a886751d2855e09-deped-ebeis-masterlist-barmm-2026-11-17.html: 4,268 rows, 4,268 candidates, 1,080.3 ms
+  2ac0ab5020a5e5a8-deped-ebeis-masterlist-region-vi-2026-11-17.html: 4,383 rows, 4,383 candidates, 1,197.3 ms
+  3c9fed01bc8fc7bc-deped-ebeis-masterlist-region-v-2026-11-17.html: 5,476 rows, 5,476 candidates, 1,612.7 ms
+  497306a3a30f156f-deped-ebeis-masterlist-region-ii-2026-11-17.html: 3,705 rows, 3,705 candidates, 996.8 ms
+  5e471eeb4223e562-deped-ebeis-masterlist-region-xii-2026-11-17.html: 3,614 rows, 3,614 candidates, 998.9 ms
+  617f53a3db17c07f-deped-ebeis-masterlist-region-xi-2026-11-17.html: 3,971 rows, 3,971 candidates, 1,086.9 ms
+  7cb8c7f47122803c-deped-ebeis-masterlist-nir-2026-11-17.html: 3,451 rows, 3,451 candidates, 969.0 ms
+  a8015b96985499f3-deped-ebeis-masterlist-caraga-2026-11-17.html: 2,995 rows, 2,995 candidates, 792.6 ms
+  c91ca975aeaf506f-deped-ebeis-masterlist-pso-2026-11-17.html: 78 rows, 78 candidates, 35.4 ms
+  d2314ff8d60b69ca-deped-ebeis-masterlist-car-2026-11-17.html: 2,613 rows, 2,613 candidates, 801.6 ms
+  d5f467e64abeb0a7-deped-ebeis-masterlist-region-ix-2026-11-17.html: 4,113 rows, 4,113 candidates, 1,058.5 ms
+  d88366da15ef2552-deped-ebeis-masterlist-region-iva-2026-11-17.html: 9,660 rows, 9,660 candidates, 3,128.2 ms
+  e3608b40cd3676a9-deped-ebeis-masterlist-ncr-2026-11-17.html: 5,055 rows, 5,055 candidates, 1,525.4 ms
+  ec6ef2bffd079365-deped-ebeis-masterlist-region-i-2026-11-17.html: 4,370 rows, 4,370 candidates, 1,359.5 ms
+  eebfa669ae18516c-deped-ebeis-masterlist-region-vii-2026-11-17.html: 4,873 rows, 4,873 candidates, 1,380.0 ms
+  ef0a69bc42da931e-deped-ebeis-masterlist-mimaropa-2026-11-17.html: 3,114 rows, 3,114 candidates, 799.3 ms
+  f64ea19eb56249b5-deped-ebeis-masterlist-region-viii-2026-11-17.html: 5,157 rows, 5,157 candidates, 1,329.6 ms
+{
+  "workload": "ebeis",
+  "mode": "read_only",
+  "generated_at": "2026-12-02T11:21:45.067002+00:00",
+  "files": [
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-region-iii/DEPED-EBEIS-REGION-III-2026-11-17/1cd13707110f8a9f-deped-ebeis-masterlist-region-iii-2026-11-17.html",
+      "filename": "1cd13707110f8a9f-deped-ebeis-masterlist-region-iii-2026-11-17.html",
+      "status": "ok",
+      "bytes": 1358967,
+      "parsed_rows": 7781,
+      "accepted_rows": 7781,
+      "rejected_rows": 0,
+      "candidates": 7781,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 277.749,
+      "validate_ms": 362.231,
+      "normalize_ms": 1696.232,
+      "full_write_ms": 0.0,
+      "total_ms": 2336.213,
+      "peak_rss_mb": 196.3,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "b089509749c826664a2afa57533d13ddb718c82a390f502d7ffc2edbe52046ca",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-region-x/DEPED-EBEIS-REGION-X-2026-11-17/25c8bcfa2bfa5257-deped-ebeis-masterlist-region-x-2026-11-17.html",
+      "filename": "25c8bcfa2bfa5257-deped-ebeis-masterlist-region-x-2026-11-17.html",
+      "status": "ok",
+      "bytes": 773925,
+      "parsed_rows": 4541,
+      "accepted_rows": 4541,
+      "rejected_rows": 0,
+      "candidates": 4541,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 167.174,
+      "validate_ms": 215.203,
+      "normalize_ms": 1149.429,
+      "full_write_ms": 0.0,
+      "total_ms": 1531.806,
+      "peak_rss_mb": 214.55,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "5995d93779f320dc9ac232429939442d5dfd688a023741609df378a4b393acf3",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-barmm/DEPED-EBEIS-BARMM-2026-11-17/2a886751d2855e09-deped-ebeis-masterlist-barmm-2026-11-17.html",
+      "filename": "2a886751d2855e09-deped-ebeis-masterlist-barmm-2026-11-17.html",
+      "status": "ok",
+      "bytes": 629431,
+      "parsed_rows": 4268,
+      "accepted_rows": 4268,
+      "rejected_rows": 0,
+      "candidates": 4268,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 129.714,
+      "validate_ms": 120.077,
+      "normalize_ms": 830.527,
+      "full_write_ms": 0.0,
+      "total_ms": 1080.318,
+      "peak_rss_mb": 214.55,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "50dcc95895fb393151318c963cdf195668ebf0c4c2679ad90f9139de947ca1ca",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-region-vi/DEPED-EBEIS-REGION-VI-2026-11-17/2ac0ab5020a5e5a8-deped-ebeis-masterlist-region-vi-2026-11-17.html",
+      "filename": "2ac0ab5020a5e5a8-deped-ebeis-masterlist-region-vi-2026-11-17.html",
+      "status": "ok",
+      "bytes": 713071,
+      "parsed_rows": 4383,
+      "accepted_rows": 4383,
+      "rejected_rows": 0,
+      "candidates": 4383,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 136.163,
+      "validate_ms": 162.451,
+      "normalize_ms": 898.671,
+      "full_write_ms": 0.0,
+      "total_ms": 1197.284,
+      "peak_rss_mb": 214.55,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "a3648d012f3c288689170609854e5aeac6a7fb4d07f11b5abf3dbdd3fc57bf53",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-region-v/DEPED-EBEIS-REGION-V-2026-11-17/3c9fed01bc8fc7bc-deped-ebeis-masterlist-region-v-2026-11-17.html",
+      "filename": "3c9fed01bc8fc7bc-deped-ebeis-masterlist-region-v-2026-11-17.html",
+      "status": "ok",
+      "bytes": 903952,
+      "parsed_rows": 5476,
+      "accepted_rows": 5476,
+      "rejected_rows": 0,
+      "candidates": 5476,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 165.846,
+      "validate_ms": 195.421,
+      "normalize_ms": 1251.461,
+      "full_write_ms": 0.0,
+      "total_ms": 1612.728,
+      "peak_rss_mb": 214.55,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "0e4431e36d7a67a5dd4894556d8aa0a8bc2c99377f84698c5244000ee2234306",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-region-ii/DEPED-EBEIS-REGION-II-2026-11-17/497306a3a30f156f-deped-ebeis-masterlist-region-ii-2026-11-17.html",
+      "filename": "497306a3a30f156f-deped-ebeis-masterlist-region-ii-2026-11-17.html",
+      "status": "ok",
+      "bytes": 624794,
+      "parsed_rows": 3705,
+      "accepted_rows": 3705,
+      "rejected_rows": 0,
+      "candidates": 3705,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 105.838,
+      "validate_ms": 136.995,
+      "normalize_ms": 753.963,
+      "full_write_ms": 0.0,
+      "total_ms": 996.796,
+      "peak_rss_mb": 214.55,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "46f5374a50f5e36117c204ce68154bc9e9e6624b2fed3fc88339c92c8f5a491c",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-region-xii/DEPED-EBEIS-REGION-XII-2026-11-17/5e471eeb4223e562-deped-ebeis-masterlist-region-xii-2026-11-17.html",
+      "filename": "5e471eeb4223e562-deped-ebeis-masterlist-region-xii-2026-11-17.html",
+      "status": "ok",
+      "bytes": 603388,
+      "parsed_rows": 3614,
+      "accepted_rows": 3614,
+      "rejected_rows": 0,
+      "candidates": 3614,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 104.577,
+      "validate_ms": 145.606,
+      "normalize_ms": 748.706,
+      "full_write_ms": 0.0,
+      "total_ms": 998.889,
+      "peak_rss_mb": 214.55,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "aeed4b550948fad155f3b3a2fc122da9ea8143ef9b8f43de7c131bc2268b8110",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-region-xi/DEPED-EBEIS-REGION-XI-2026-11-17/617f53a3db17c07f-deped-ebeis-masterlist-region-xi-2026-11-17.html",
+      "filename": "617f53a3db17c07f-deped-ebeis-masterlist-region-xi-2026-11-17.html",
+      "status": "ok",
+      "bytes": 685516,
+      "parsed_rows": 3971,
+      "accepted_rows": 3971,
+      "rejected_rows": 0,
+      "candidates": 3971,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 121.301,
+      "validate_ms": 157.13,
+      "normalize_ms": 808.494,
+      "full_write_ms": 0.0,
+      "total_ms": 1086.924,
+      "peak_rss_mb": 214.55,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "0eadec35a4444a23e0cbacb14347871266d10bed3e0bccb6d60c326cb48d64a3",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-nir/DEPED-EBEIS-NIR-2026-11-17/7cb8c7f47122803c-deped-ebeis-masterlist-nir-2026-11-17.html",
+      "filename": "7cb8c7f47122803c-deped-ebeis-masterlist-nir-2026-11-17.html",
+      "status": "ok",
+      "bytes": 577985,
+      "parsed_rows": 3451,
+      "accepted_rows": 3451,
+      "rejected_rows": 0,
+      "candidates": 3451,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 100.059,
+      "validate_ms": 131.206,
+      "normalize_ms": 737.718,
+      "full_write_ms": 0.0,
+      "total_ms": 968.983,
+      "peak_rss_mb": 214.55,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "b5a32c8d0567757bf15fdffd5687984a90aade0aa63b9f70dabb0739bf0677a8",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-caraga/DEPED-EBEIS-CARAGA-2026-11-17/a8015b96985499f3-deped-ebeis-masterlist-caraga-2026-11-17.html",
+      "filename": "a8015b96985499f3-deped-ebeis-masterlist-caraga-2026-11-17.html",
+      "status": "ok",
+      "bytes": 514932,
+      "parsed_rows": 2995,
+      "accepted_rows": 2995,
+      "rejected_rows": 0,
+      "candidates": 2995,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 87.792,
+      "validate_ms": 103.272,
+      "normalize_ms": 601.489,
+      "full_write_ms": 0.0,
+      "total_ms": 792.554,
+      "peak_rss_mb": 214.55,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "221204d0e72f3788d93f274ea2b49c146d267e847e5f195451fe2ea7ebab127b",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-pso/DEPED-EBEIS-PSO-2026-11-17/c91ca975aeaf506f-deped-ebeis-masterlist-pso-2026-11-17.html",
+      "filename": "c91ca975aeaf506f-deped-ebeis-masterlist-pso-2026-11-17.html",
+      "status": "ok",
+      "bytes": 15972,
+      "parsed_rows": 78,
+      "accepted_rows": 78,
+      "rejected_rows": 0,
+      "candidates": 78,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 2.634,
+      "validate_ms": 7.106,
+      "normalize_ms": 25.686,
+      "full_write_ms": 0.0,
+      "total_ms": 35.425,
+      "peak_rss_mb": 214.55,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "0c065f91c310fd9c58b6fa6014ae0d5ffe1042df3cac3084ccba822868821fa3",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-car/DEPED-EBEIS-CAR-2026-11-17/d2314ff8d60b69ca-deped-ebeis-masterlist-car-2026-11-17.html",
+      "filename": "d2314ff8d60b69ca-deped-ebeis-masterlist-car-2026-11-17.html",
+      "status": "ok",
+      "bytes": 409044,
+      "parsed_rows": 2613,
+      "accepted_rows": 2613,
+      "rejected_rows": 0,
+      "candidates": 2613,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 194.366,
+      "validate_ms": 90.97,
+      "normalize_ms": 516.308,
+      "full_write_ms": 0.0,
+      "total_ms": 801.645,
+      "peak_rss_mb": 214.55,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "fcf0a8dd93a198563e2fee420e7b7926257ebd66dd695cf4ea3efb31256d0cdd",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-region-ix/DEPED-EBEIS-REGION-IX-2026-11-17/d5f467e64abeb0a7-deped-ebeis-masterlist-region-ix-2026-11-17.html",
+      "filename": "d5f467e64abeb0a7-deped-ebeis-masterlist-region-ix-2026-11-17.html",
+      "status": "ok",
+      "bytes": 641161,
+      "parsed_rows": 4113,
+      "accepted_rows": 4113,
+      "rejected_rows": 0,
+      "candidates": 4113,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 127.826,
+      "validate_ms": 131.121,
+      "normalize_ms": 799.557,
+      "full_write_ms": 0.0,
+      "total_ms": 1058.504,
+      "peak_rss_mb": 214.55,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "54921c35286e7208cbaa5465e9dade80fc2e3fdcc93a253211d8c62d3693140d",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-region-iva/DEPED-EBEIS-REGION-IVA-2026-11-17/d88366da15ef2552-deped-ebeis-masterlist-region-iva-2026-11-17.html",
+      "filename": "d88366da15ef2552-deped-ebeis-masterlist-region-iva-2026-11-17.html",
+      "status": "ok",
+      "bytes": 1734756,
+      "parsed_rows": 9660,
+      "accepted_rows": 9660,
+      "rejected_rows": 0,
+      "candidates": 9660,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 301.386,
+      "validate_ms": 479.614,
+      "normalize_ms": 2347.198,
+      "full_write_ms": 0.0,
+      "total_ms": 3128.198,
+      "peak_rss_mb": 221.05,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "28942e89decf461ba0717f43e53f656e93f3affe7d0d2b9457027de9f5e9da06",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-ncr/DEPED-EBEIS-NCR-2026-11-17/e3608b40cd3676a9-deped-ebeis-masterlist-ncr-2026-11-17.html",
+      "filename": "e3608b40cd3676a9-deped-ebeis-masterlist-ncr-2026-11-17.html",
+      "status": "ok",
+      "bytes": 998039,
+      "parsed_rows": 5055,
+      "accepted_rows": 5055,
+      "rejected_rows": 0,
+      "candidates": 5055,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 148.25,
+      "validate_ms": 271.97,
+      "normalize_ms": 1105.203,
+      "full_write_ms": 0.0,
+      "total_ms": 1525.423,
+      "peak_rss_mb": 226.21,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "5788258da2e5e4f5c5b6b42c2461a73ca1d53005f66fcf42a9c7dcdbfc270800",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-region-i/DEPED-EBEIS-REGION-I-2026-11-17/ec6ef2bffd079365-deped-ebeis-masterlist-region-i-2026-11-17.html",
+      "filename": "ec6ef2bffd079365-deped-ebeis-masterlist-region-i-2026-11-17.html",
+      "status": "ok",
+      "bytes": 734516,
+      "parsed_rows": 4370,
+      "accepted_rows": 4370,
+      "rejected_rows": 0,
+      "candidates": 4370,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 127.342,
+      "validate_ms": 175.851,
+      "normalize_ms": 1056.305,
+      "full_write_ms": 0.0,
+      "total_ms": 1359.498,
+      "peak_rss_mb": 226.21,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "fb55cb2fd4194e9fff5c152e78b8c570540fb1defbe93663588af98300ef2382",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-region-vii/DEPED-EBEIS-REGION-VII-2026-11-17/eebfa669ae18516c-deped-ebeis-masterlist-region-vii-2026-11-17.html",
+      "filename": "eebfa669ae18516c-deped-ebeis-masterlist-region-vii-2026-11-17.html",
+      "status": "ok",
+      "bytes": 814353,
+      "parsed_rows": 4873,
+      "accepted_rows": 4873,
+      "rejected_rows": 0,
+      "candidates": 4873,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 151.517,
+      "validate_ms": 211.256,
+      "normalize_ms": 1017.193,
+      "full_write_ms": 0.0,
+      "total_ms": 1379.966,
+      "peak_rss_mb": 226.21,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "e5ea8857b5756aaa8f5da3dbeb3a17f23f7f7d5d0b358652487a67cb47032737",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-mimaropa/DEPED-EBEIS-MIMAROPA-2026-11-17/ef0a69bc42da931e-deped-ebeis-masterlist-mimaropa-2026-11-17.html",
+      "filename": "ef0a69bc42da931e-deped-ebeis-masterlist-mimaropa-2026-11-17.html",
+      "status": "ok",
+      "bytes": 500944,
+      "parsed_rows": 3114,
+      "accepted_rows": 3114,
+      "rejected_rows": 0,
+      "candidates": 3114,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 92.007,
+      "validate_ms": 97.907,
+      "normalize_ms": 609.403,
+      "full_write_ms": 0.0,
+      "total_ms": 799.317,
+      "peak_rss_mb": 226.21,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "b3ec56b80aab6c8a01bdb5094f3dede1a979da3d8c99fed791f77e895709a757",
+      "error": null,
+      "extra": {}
+    },
+    {
+      "path": "/home/mark/code/projects/philfacilities/var/raw/deped/deped-ebeis-masterlist-region-viii/DEPED-EBEIS-REGION-VIII-2026-11-17/f64ea19eb56249b5-deped-ebeis-masterlist-region-viii-2026-11-17.html",
+      "filename": "f64ea19eb56249b5-deped-ebeis-masterlist-region-viii-2026-11-17.html",
+      "status": "ok",
+      "bytes": 840306,
+      "parsed_rows": 5157,
+      "accepted_rows": 5157,
+      "rejected_rows": 0,
+      "candidates": 5157,
+      "issues": 1,
+      "warnings": 2,
+      "parse_ms": 149.757,
+      "validate_ms": 161.03,
+      "normalize_ms": 1018.775,
+      "full_write_ms": 0.0,
+      "total_ms": 1329.562,
+      "peak_rss_mb": 226.21,
+      "sql_statements": 0,
+      "sql_time_ms": 0.0,
+      "fingerprint": "b50cc6dc52345f39d90980b7d01c96730f9edb93bf28a69b9b16c7ddfaa470d0",
+      "error": null,
+      "extra": {}
+    }
+  ],
+  "aggregate": {
+    "files": 19,
+    "failed_files": 0,
+    "parsed_rows": 83218,
+    "accepted_rows": 83218,
+    "rejected_rows": 0,
+    "candidates": 83218,
+    "issues": 19,
+    "parse_ms": 2691.298,
+    "validate_ms": 3356.417,
+    "normalize_ms": 17972.318,
+    "stage_ms": 24020.033,
+    "wall_ms": 31871.794,
+    "rows_per_second": 2611.02,
+    "peak_rss_mb": 226.21,
+    "sql_statements": 0,
+    "sql_time_ms": 0.0
+  }
+}
+# Profile: `/home/mark/code/projects/philfacilities/.venv/bin/python scripts/ingest_benchmark.py --workload ebeis --json`
+
+33208 ms in all; 28% of it in the repository's own code.
+
+| Function | File | Total | Self | Calls | Unit |
+| --- | --- | ---: | ---: | ---: | --- |
+| `<module>` | `scripts/ingest_benchmark.py:1` | 97% (32202 ms) | 0 ms | 1 | `scripts/` |
+| `main` | `scripts/ingest_benchmark.py:624` | 97% (32147 ms) | 0 ms | 1 | `scripts/` |
+| `_run_read_only` | `scripts/ingest_benchmark.py:383` | 96% (31872 ms) | 256 ms | 1 | `scripts/` |
+| `_timed` | `scripts/ingest_benchmark.py:360` | 72% (24021 ms) | 75 ms | 19 | `scripts/` |
+| `normalize` | `philfacilities_ingest/sources/adapters/deped_ebeis.py:241` | 54% (17905 ms) | 1184 ms | 19 | `philfacilities_ingest/sources/adapters/` |
+| `candidate_batch_from_candidates` | `philfacilities_ingest/contracts.py:322` | 33% (11009 ms) | 65 ms | 19 | `philfacilities_ingest/` |
+| `_prefixed_aliases` | `philfacilities_ingest/sources/adapters/deped_ebeis.py:210` | 15% (5057 ms) | 773 ms | 38 | `philfacilities_ingest/sources/adapters/` |
+| `_build_spec` | `scripts/ingest_benchmark.py:229` | 14% (4545 ms) | 1 ms | 19 | `scripts/` |
+| `<module>` | `philfacilities_ingest/sources/registry.py:1` | 13% (4472 ms) | 0 ms | 1 | `philfacilities_ingest/sources/` |
+| `validate` | `philfacilities_ingest/sources/adapters/deped_ebeis.py:140` | 10% (3351 ms) | 228 ms | 19 | `philfacilities_ingest/sources/adapters/` |
+| `_parse_fingerprint` | `scripts/ingest_benchmark.py:114` | 9% (3045 ms) | 1 ms | 19 | `scripts/` |
+| `<genexpr>` | `scripts/ingest_benchmark.py:126` | 9% (2854 ms) | 52 ms | 83237 | `scripts/` |
+| `__iter__` | `philfacilities_ingest/contracts.py:297` | 8% (2802 ms) | 57 ms | 83237 | `philfacilities_ingest/` |
+| `__getitem__` | `philfacilities_ingest/contracts.py:307` | 8% (2744 ms) | 179 ms | 83218 | `philfacilities_ingest/` |
+| `parse` | `philfacilities_ingest/sources/adapters/deped_ebeis.py:91` | 8% (2689 ms) | 533 ms | 19 | `philfacilities_ingest/sources/adapters/` |
+| `_candidate_from_mapping` | `philfacilities_ingest/contracts.py:349` | 8% (2507 ms) | 2083 ms | 83218 | `philfacilities_ingest/` |
+| `school_name_key` | `philfacilities_ingest/domain/identity.py:400` | 7% (2470 ms) | 229 ms | 38312 | `philfacilities_ingest/domain/` |
+| `clean_text` | `philfacilities_ingest/sources/common.py:35` | 6% (1895 ms) | 1136 ms | 477948 | `philfacilities_ingest/sources/` |
+| `parse_html_table` | `philfacilities_ingest/native.py:196` | 6% (1867 ms) | 75 ms | 19 | `philfacilities_ingest/` |
+| `school_levels` | `philfacilities_ingest/sources/adapters/deped_ebeis.py:64` | 4% (1245 ms) | 226 ms | 83218 | `philfacilities_ingest/sources/adapters/` |
+| `normalise_code` | `philfacilities_ingest/sources/common.py:24` | 4% (1176 ms) | 804 ms | 582526 | `philfacilities_ingest/sources/` |
+| `_uppercase_tokens` | `philfacilities_ingest/domain/identity.py:389` | 3% (1136 ms) | 681 ms | 38312 | `philfacilities_ingest/domain/` |
+| `facility_name_key` | `philfacilities_ingest/domain/identity.py:351` | 3% (989 ms) | 272 ms | 38312 | `philfacilities_ingest/domain/` |
+| `<module>` | `philfacilities_ingest/sources/adapters/bettergov.py:1` | 3% (905 ms) | 0 ms | 1 | `philfacilities_ingest/sources/adapters/` |
+| `<module>` | `philfacilities_ingest/acquisition/acquisition.py:1` | 2% (766 ms) | 0 ms | 1 | `philfacilities_ingest/acquisition/` |
+
+## How far to trust this
+
+- Python is profiled with cProfile, which traces every call and slows call-heavy code several times: the times are of the profiled run, and a function with many small calls looks hotter than it is.
+
+## What to port
+
+- **`main`** (97%): Hot, but `scripts/` must stay in the source language (see `rust-anything analyze`).
+- **`_run_read_only`** (96%): Hot, but `scripts/` must stay in the source language (see `rust-anything analyze`).
+- **`_timed`** (72%): Hot, but `scripts/` must stay in the source language (see `rust-anything analyze`).
+- **`normalize`** (54%): Hot inside `philfacilities_ingest/sources/adapters/`: port the exported function that calls it, with it.
+- **`candidate_batch_from_candidates`** (33%): Hot and exported by `philfacilities_ingest/`: port it (`rust-anything bridge /home/mark/code/projects/philfacilities/apps/ingestion philfacilities_ingest/`), then check `rust-anything bench`.
+- **`_prefixed_aliases`** (15%): Hot inside `philfacilities_ingest/sources/adapters/`: port the exported function that calls it, with it.
+- **`_build_spec`** (14%): Hot, but `scripts/` must stay in the source language (see `rust-anything analyze`).
+- **`validate`** (10%): Hot inside `philfacilities_ingest/sources/adapters/`: port the exported function that calls it, with it.
+- **`_parse_fingerprint`** (9%): Hot, but `scripts/` must stay in the source language (see `rust-anything analyze`).
+- **`<genexpr>`** (9%): Hot, but `scripts/` must stay in the source language (see `rust-anything analyze`).
+- **`__iter__`** (8%): Hot inside `philfacilities_ingest/`: port the exported function that calls it, with it.
+- **`__getitem__`** (8%): Hot inside `philfacilities_ingest/`: port the exported function that calls it, with it.
+- **`parse`** (8%): Hot inside `philfacilities_ingest/sources/adapters/`: port the exported function that calls it, with it.
+- **`_candidate_from_mapping`** (8%): Hot inside `philfacilities_ingest/`: port the exported function that calls it, with it.
+- **`school_name_key`** (7%): Hot and exported by `philfacilities_ingest/domain/`: port it (`rust-anything bridge /home/mark/code/projects/philfacilities/apps/ingestion philfacilities_ingest/domain/`), then check `rust-anything bench`.
+- **`clean_text`** (6%): Mostly called by `normalize` (philfacilities_ingest/sources/adapters/deped_ebeis.py:241, 477948 calls): port `normalize` together with `clean_text`, so one call into Rust does the whole loop.
+- **`parse_html_table`** (6%): Hot and exported by `philfacilities_ingest/`: port it (`rust-anything bridge /home/mark/code/projects/philfacilities/apps/ingestion philfacilities_ingest/`), then check `rust-anything bench`.
+- **`school_levels`** (4%): Mostly called by `normalize` (philfacilities_ingest/sources/adapters/deped_ebeis.py:241, 83218 calls): port `normalize` together with `school_levels`, so one call into Rust does the whole loop.
+- **`normalise_code`** (4%): Mostly called by `_prefixed_aliases` (philfacilities_ingest/sources/adapters/deped_ebeis.py:210, 582526 calls): port `_prefixed_aliases` together with `normalise_code`, so one call into Rust does the whole loop.
+- **`_uppercase_tokens`** (3%): Hot inside `philfacilities_ingest/domain/`: port the exported function that calls it, with it.
+- **`facility_name_key`** (3%): Too little to call hot: 3% of a 33208 ms run. Profile a longer workload (loop it, or give it a bigger input) before porting `facility_name_key`; if it still stands out, `rust-anything bridge /home/mark/code/projects/philfacilities/apps/ingestion philfacilities_ingest/domain/`.
+

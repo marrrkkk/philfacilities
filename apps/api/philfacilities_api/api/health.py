@@ -4,12 +4,12 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
+from philfacilities_core.db.models import HealthAccreditation, HealthLicense
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
-from ..models import HealthAccreditation, HealthLicense
 from ..pagination import clamp_limit
 from ..schemas import (
     AccreditationOut,

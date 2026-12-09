@@ -1,5 +1,5 @@
 packages:
-  - "apps/web"
+  - "apps/website"
   - "packages/api-client"
 minimumReleaseAgeExclude:
   - "@playwright/test@1.65.1"

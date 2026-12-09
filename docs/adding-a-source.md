@@ -33,7 +33,7 @@ Add the source to [Sources](sources.md) and the rights register [`DATA-LICENSES.
 
 ## 3. Add source metadata
 
-In `apps/ingest/philfacilities_ingest/sources/registry_data.py`, add a `RealSource` to `REAL_SOURCES`:
+In `apps/ingestion/philfacilities_ingest/sources/registry_data.py`, add a `RealSource` to `REAL_SOURCES`:
 
 ```python
 "foo-directory": RealSource(
@@ -55,11 +55,13 @@ In `apps/ingest/philfacilities_ingest/sources/registry_data.py`, add a `RealSour
 
 Use rights constants from `philfacilities_api.rights`, not free-form approval language. A source requiring login, agreement, FOI, CAPTCHA, or carrying an explicit restriction belongs in the `skipped` group with a controlled reason from `skip_reasons.py`; it must never be silently approved. The group is derived: blocked publication state or human-only access → `skipped`; otherwise `approved`. A missing licence or terms page is not an explicit prohibition: a public, official, verified release is recorded as `publicly_available_verified` and published with attribution, provenance, and a takedown route.
 
+Add a short, accurate public description to `SOURCE_DESCRIPTIONS` in the same module, keyed by the `RealSource` key. It summarises the recorded coverage note, acquisition note, and rights decision for the dataset page; it never claims completeness, current operation, or a licence the registry has not recorded. `source_spec()` copies it into the release spec and the dataset record.
+
 `RealSource` also carries `minimum_acceptance_rate` and `minimum_acceptance_rows` (defaults `0.90` / `20`). Keep defaults unless the verified source shape justifies a different floor, and record why.
 
 ## 4. Write the adapter
 
-Create `apps/ingest/philfacilities_ingest/sources/foo.py`. The adapter only parses preserved bytes, validates them, and returns normalized candidates. It never downloads and never invents values. Check headings/columns inside `parse()` with `require_columns()` from `.common` and raise an error naming missing fields.
+Create `apps/ingestion/philfacilities_ingest/sources/foo.py`. The adapter only parses preserved bytes, validates them, and returns normalized candidates. It never downloads and never invents values. Check headings/columns inside `parse()` with `require_columns()` from `.common` and raise an error naming missing fields.
 
 ```python
 from ..contracts import (
@@ -131,7 +133,7 @@ class FooDirectoryAdapter:
         return candidates
 ```
 
-Use shared helpers in `validators.py` rather than local copies: `coordinate_in_philippines` / `coordinate_issue` (plausibility only), `psgc_shape_issue`, `missing_required_fields`, `duplicate_values`. Keep untouched source values in `raw_payload` and document every normalization in the module docstring. Missing is not zero, false, or inactive; registry presence is not operational status.
+Use shared helpers rather than local copies: `coordinate_in_philippines` / `coordinate_issue` and `sources/common.py`'s `require_columns()` / `normalise_code()` / `source_key_slug()` / `collapse_text()` / `html_text_with_line_breaks()` / `bounded_float()` / `visible_html_lines()` / `strip_tags_and_collapse()` / `FirstTableParser`. Label folding lives in `taxonomy_labels.py`; PSGC shape checks live in `lgu_inventory.py` and `psgc_fill.py`. Each adapter owns its own required-field and duplicate-row checks. Keep untouched source values in `raw_payload` and document every normalization in the module docstring. Missing is not zero, false, or inactive; registry presence is not operational status.
 
 ## 5. Register acquisition
 
@@ -169,11 +171,11 @@ At minimum, test that:
 - normalization does not invent a coordinate, PSGC code, ownership, or status;
 - `source validate <key> --fixture <path>` succeeds.
 
-Put tests in `apps/ingest/tests/` (usually `test_parsers.py` or a source-specific module), using deterministic fixtures — never live downloads:
+Put tests in `apps/ingestion/tests/` (usually `test_parsers.py` or a source-specific module), using deterministic fixtures — never live downloads:
 
 ```bash
-uv run pytest apps/ingest/tests/test_parsers.py -q
-uv run pytest apps/ingest/tests/test_adapter_contract.py -q
+uv run pytest apps/ingestion/tests/test_parsers.py -q
+uv run pytest apps/ingestion/tests/test_adapter_contract.py -q
 ```
 
 ## 7. Validate before writing
@@ -202,7 +204,7 @@ Then record in [Sources](sources.md) and `DATA-LICENSES.md`:
 - actual parsed/accepted/rejected counts and known exclusions;
 - quality issues, coordinate precision, and coverage limits.
 
-If the source is skipped, record the controlled reason, detail, official alternate route, and next retry; do not load it and do not send it to a human queue. For a large source, run `scripts/ingest_benchmark.py` before and after and store the JSON under `docs/operations/evidence/`.
+If the source is skipped, record the controlled reason, detail, official alternate route, and next retry; do not load it and do not send it to a human queue. For a large source, run `apps/ingestion/scripts/ingest_benchmark.py` before and after and store the JSON under `docs/operations/evidence/`.
 
 ## 9. Common mistakes
 

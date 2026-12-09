@@ -4,26 +4,22 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
-from ..models import ResourceObservation
 from ..pagination import clamp_limit
 from ..schemas import (
     FacilityCompact,
     FacilityCompactExtended,
     FacilityDetail,
     FacilityListResponse,
-    ResourceObservationOut,
     SchoolDetailResponse,
 )
 from ..services import (
     build_facility_compact,
     build_facility_compact_extended,
     build_facility_detail,
-    public_source_record_condition,
 )
 from .common import (
     DetailShape,
@@ -89,14 +85,12 @@ def list_schools(
     | FacilityCompactExtended,
     summary="School detail",
     description=(
-        "The default `shape=wrapper` keeps the historical `{facility, resources}` keys. "
+        "The default `shape=wrapper` keeps the historical `{facility}` wrapper. "
         "`shape=detail` opts in to the unified FacilityDetail shared with "
         "`GET /v1/facilities/{id}`. `view=compact` returns the twelve-key card, and "
         "`include=sources,assertions,domain` attaches only the requested sections "
         "to a compact card. `assertions` is capped at 200 rows; use the paginated "
-        "`/v1/facilities/{facility_id}/assertions` endpoint for the complete claim set. "
-        "School resource observations are currently empty in the working database "
-        "until a public observation source is ingested."
+        "`/v1/facilities/{facility_id}/assertions` endpoint for the complete claim set."
     ),
 )
 def get_school(
@@ -118,33 +112,12 @@ def get_school(
 
         raise ApiError(404, "school_not_found", "The requested facility is not a school.")
     sections = parse_include(include)
-    resource_rows = db.scalars(
-        select(ResourceObservation)
-        .where(
-            ResourceObservation.facility_id == facility.id,
-            public_source_record_condition(ResourceObservation.source_record_id),
-        )
-        .order_by(ResourceObservation.school_year.desc(), ResourceObservation.resource_code)
-    ).all()
-    resources = [
-        ResourceObservationOut(
-            school_year=row.school_year,
-            resource_category=row.resource_category,
-            resource_code=row.resource_code,
-            value_numeric=(float(row.value_numeric) if row.value_numeric is not None else None),
-            value_text=row.value_text,
-            unit=row.unit,
-            observed_at=row.observed_at,
-            source_record_id=row.source_record_id,
-        )
-        for row in resource_rows
-    ]
 
     if shape == "detail":
         if view == "compact":
             if sections:
                 return compact_extended_response(
-                    build_facility_compact_extended(db, facility, sections, resources=resources),
+                    build_facility_compact_extended(db, facility, sections),
                     sections,
                 )
             return build_facility_compact(db, facility)
@@ -152,49 +125,9 @@ def get_school(
 
     if view == "compact":
         compact = (
-            build_facility_compact_extended(db, facility, sections, resources=resources)
+            build_facility_compact_extended(db, facility, sections)
             if sections
             else build_facility_compact(db, facility)
         )
-        return compact_wrapper_response(compact, sections, resources=resources)
-    return SchoolDetailResponse(facility=build_facility_detail(db, facility), resources=resources)
-
-
-@router.get(
-    "/{facility_id}/resources",
-    response_model=list[ResourceObservationOut],
-    summary="School resource observations",
-    description=(
-        "Currently empty in the working database: no rights-cleared public "
-        "resource-observation source has been ingested. The endpoint is kept in "
-        "/v1 for compatibility and will populate when such a source is published."
-    ),
-)
-def get_school_resources(
-    facility_id: str,
-    db: Annotated[Session, Depends(get_db)],
-    school_year: str | None = None,
-):
-    facility = get_public_facility(db, facility_id)
-    query = select(ResourceObservation).where(
-        ResourceObservation.facility_id == facility.id,
-        public_source_record_condition(ResourceObservation.source_record_id),
-    )
-    if school_year:
-        query = query.where(ResourceObservation.school_year == school_year)
-    rows = db.scalars(
-        query.order_by(ResourceObservation.school_year.desc(), ResourceObservation.resource_code)
-    ).all()
-    return [
-        ResourceObservationOut(
-            school_year=row.school_year,
-            resource_category=row.resource_category,
-            resource_code=row.resource_code,
-            value_numeric=float(row.value_numeric) if row.value_numeric is not None else None,
-            value_text=row.value_text,
-            unit=row.unit,
-            observed_at=row.observed_at,
-            source_record_id=row.source_record_id,
-        )
-        for row in rows
-    ]
+        return compact_wrapper_response(compact, sections)
+    return SchoolDetailResponse(facility=build_facility_detail(db, facility))

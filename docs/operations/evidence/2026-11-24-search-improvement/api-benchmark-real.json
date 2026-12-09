@@ -1,0 +1,119 @@
+[
+  {
+    "name": "health",
+    "path": "/healthz",
+    "samples": 5,
+    "p50_ms": 10,
+    "p95_ms": 12,
+    "max_ms": 12,
+    "mean_bytes": 102
+  },
+  {
+    "name": "statistics",
+    "path": "/v1/statistics",
+    "samples": 5,
+    "p50_ms": 548,
+    "p95_ms": 631,
+    "max_ms": 631,
+    "mean_bytes": 3281
+  },
+  {
+    "name": "facilities",
+    "path": "/v1/facilities?limit=20",
+    "samples": 5,
+    "p50_ms": 184,
+    "p95_ms": 204,
+    "max_ms": 204,
+    "mean_bytes": 32393
+  },
+  {
+    "name": "facility detail",
+    "path": "/v1/facilities/gma-pharmacy",
+    "samples": 5,
+    "p50_ms": 108,
+    "p95_ms": 116,
+    "max_ms": 116,
+    "mean_bytes": 7480
+  },
+  {
+    "name": "detail compact",
+    "path": "/v1/facilities/gma-pharmacy?view=compact",
+    "samples": 5,
+    "p50_ms": 53,
+    "p95_ms": 55,
+    "max_ms": 55,
+    "mean_bytes": 1095
+  },
+  {
+    "name": "search exact",
+    "path": "/v1/facilities?q=Silliman%20University&sort=relevance&limit=20",
+    "samples": 5,
+    "p50_ms": 1196,
+    "p95_ms": 1271,
+    "max_ms": 1271,
+    "mean_bytes": 7438
+  },
+  {
+    "name": "search typo",
+    "path": "/v1/facilities?q=Silliman%20Univesity&sort=relevance&limit=20",
+    "samples": 5,
+    "p50_ms": 452,
+    "p95_ms": 466,
+    "max_ms": 466,
+    "mean_bytes": 1866
+  },
+  {
+    "name": "search suggest",
+    "path": "/v1/search/suggest?q=Silliman&limit=6",
+    "samples": 5,
+    "p50_ms": 774,
+    "p95_ms": 811,
+    "max_ms": 811,
+    "mean_bytes": 685
+  },
+  {
+    "name": "list compact",
+    "path": "/v1/facilities?limit=100&view=compact",
+    "samples": 5,
+    "p50_ms": 283,
+    "p95_ms": 296,
+    "max_ms": 296,
+    "mean_bytes": 64448
+  },
+  {
+    "name": "list full",
+    "path": "/v1/facilities?limit=100",
+    "samples": 5,
+    "p50_ms": 275,
+    "p95_ms": 307,
+    "max_ms": 307,
+    "mean_bytes": 151587
+  },
+  {
+    "name": "bbox query",
+    "path": "/v1/facilities/within?bbox=120.9,14.4,121.1,14.7&limit=500",
+    "samples": 5,
+    "p50_ms": 1076,
+    "p95_ms": 1231,
+    "max_ms": 1231,
+    "mean_bytes": 771529
+  },
+  {
+    "name": "sources",
+    "path": "/v1/sources",
+    "samples": 5,
+    "p50_ms": 42,
+    "p95_ms": 43,
+    "max_ms": 43,
+    "mean_bytes": 175528
+  },
+  {
+    "name": "fields (cached)",
+    "path": "/v1/fields",
+    "samples": 5,
+    "p50_ms": 18,
+    "p95_ms": 25,
+    "max_ms": 25,
+    "mean_bytes": 5810
+  }
+]

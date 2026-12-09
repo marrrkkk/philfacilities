@@ -14,6 +14,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from .config import get_settings
 from .errors import ApiError
+from .pagination import request_id as get_request_id
 
 settings = get_settings()
 access_logger = logging.getLogger("philfacilities.api.access")
@@ -74,7 +75,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         while window and now - window[0] > 60:
             window.popleft()
         if len(window) >= self.limit:
-            request_id = getattr(request.state, "request_id", "unknown")
+            request_id = get_request_id(request)
             return JSONResponse(
                 status_code=429,
                 content={
@@ -156,7 +157,17 @@ def install_error_handlers(app: FastAPI) -> None:
 
 def conditional_json(request: Request, payload, max_age: int = 60):
     """Return a JSON response with an ETag and optional 304 when unchanged."""
-    body = json.dumps(payload, default=str, separators=(",", ":"), sort_keys=True).encode()
+    # Encode once. JSONResponse previously re-encoded json.loads(body); using
+    # ensure_ascii=False here matches the bytes Starlette emits for non-ASCII
+    # names, and the ETag now hashes the exact body sent.
+    body = json.dumps(
+        payload,
+        default=str,
+        separators=(",", ":"),
+        sort_keys=True,
+        ensure_ascii=False,
+        allow_nan=False,
+    ).encode("utf-8")
     etag = '"' + hashlib.sha256(body).hexdigest()[:32] + '"'
     headers = {"ETag": etag, "Cache-Control": f"public, max-age={max_age}"}
     if request.headers.get("if-none-match") == etag:
@@ -168,4 +179,4 @@ def conditional_json(request: Request, payload, max_age: int = 60):
             content=b"",
             headers={**headers, "Content-Length": "0"},
         )
-    return JSONResponse(content=json.loads(body), headers=headers)
+    return Response(content=body, media_type="application/json", headers=headers)

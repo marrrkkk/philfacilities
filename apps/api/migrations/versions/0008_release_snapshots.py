@@ -13,7 +13,7 @@ source records, or change history of the rollback itself.
 from __future__ import annotations
 
 from alembic import op
-from philfacilities_api.models import ReleaseFacilitySnapshot
+from philfacilities_core.db.models import ReleaseFacilitySnapshot
 from sqlalchemy import inspect
 
 revision = "0008_release_snapshots"

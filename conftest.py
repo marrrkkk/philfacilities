@@ -18,6 +18,15 @@ from urllib.parse import urlparse
 
 import pytest
 
+
+def get_json(client, path: str, **params):
+    """GET an API path and return its decoded JSON body, failing on errors."""
+
+    response = client.get(path, params=params)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
 ROOT = Path(__file__).resolve().parent
 DEFAULT_TEST_DATABASE_URL = (
     "postgresql+psycopg://philfacilities:philfacilities@localhost:54330/philfacilities_test"
@@ -51,6 +60,21 @@ SCHEMAS = (
     "history",
     "stats",
 )
+
+
+# Three end-to-end modules assert exact fixture counts. They must run before
+# other integration tests add their own datasets/facilities to the shared test
+# database. Collection order was previously an accident of file placement;
+# pinning it here keeps the assertions exact after tests moved to their owners.
+_EXACT_COUNT_MODULES = {
+    "test_manifest.py",
+    "test_pipeline_idempotency.py",
+    "test_api_integration.py",
+}
+
+
+def pytest_collection_modifyitems(items) -> None:
+    items.sort(key=lambda item: 0 if item.path.name in _EXACT_COUNT_MODULES else 1)
 
 
 def pytest_addoption(parser):

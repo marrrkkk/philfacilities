@@ -1,0 +1,29 @@
+-- within-numeric-unordered
+SET jit = off;
+SELECT set_config('pg_trgm.similarity_threshold', '0.55', false);
+EXPLAIN (ANALYZE, BUFFERS)
+
+SELECT f.id FROM core.facilities f
+JOIN core.facility_locations l ON l.facility_id = f.id
+WHERE f.publication_status = 'public' AND l.is_current
+  AND l.latitude IS NOT NULL AND l.longitude IS NOT NULL
+  AND l.latitude BETWEEN 14.4 AND 14.7 AND l.longitude BETWEEN 120.9 AND 121.1
+LIMIT 201
+
+
+Limit  (cost=0.84..666.55 rows=201 width=16) (actual time=0.096..2.580 rows=201 loops=1)
+  Buffers: shared hit=811
+  ->  Nested Loop  (cost=0.84..921.58 rows=278 width=16) (actual time=0.095..2.529 rows=201 loops=1)
+        Buffers: shared hit=811
+        ->  Index Only Scan using ix_core_facility_locations_current_lat_lon on facility_locations l  (cost=0.42..220.66 rows=278 width=16) (actual time=0.068..0.257 rows=201 loops=1)
+              Index Cond: ((latitude IS NOT NULL) AND (latitude >= 14.4) AND (latitude <= 14.7) AND (longitude IS NOT NULL) AND (longitude >= 120.9) AND (longitude <= 121.1))
+              Heap Fetches: 0
+              Buffers: shared hit=7
+        ->  Index Scan using pk_facilities on facilities f  (cost=0.42..2.52 rows=1 width=16) (actual time=0.010..0.010 rows=1 loops=201)
+              Index Cond: (id = l.facility_id)
+              Filter: ((publication_status)::text = 'public'::text)
+              Buffers: shared hit=804
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.807 ms
+Execution Time: 2.668 ms

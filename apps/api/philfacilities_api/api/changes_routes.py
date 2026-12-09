@@ -11,15 +11,15 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends, Query
+from philfacilities_core.db.models import (
+    Facility,
+    FacilityChangeEvent,
+)
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..errors import ApiError
-from ..models import (
-    Facility,
-    FacilityChangeEvent,
-)
 from ..schemas import (
     ChangeListResponse,
 )

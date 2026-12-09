@@ -1,0 +1,29 @@
+[package]
+name = "philfacilities-native"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Bounded, hardware-aware encoders for the PhilFacilities ingestion pipeline"
+
+[lib]
+name = "philfacilities_native"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde_json = "1"
+sha2 = "0.10"
+pyo3 = { version = "0.24", features = ["abi3-py312"], optional = true }
+parquet = { version = "60", features = ["arrow", "snap", "zstd", "lz4"] }
+arrow-array = "60"
+arrow-schema = "60"
+calamine = "0.39"
+csv = "1"
+html-escape = "0.3"
+pdfium-render = "0.9"
+
+[features]
+default = []
+# maturin builds with --features python; plain `cargo test` builds only the
+# dependency-free core so the pure-Rust encoders can be verified without a
+# Python interpreter or a linked libpython.
+python = ["dep:pyo3", "pyo3/extension-module"]

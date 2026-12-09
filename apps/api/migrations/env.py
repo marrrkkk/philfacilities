@@ -4,7 +4,7 @@ import os
 from logging.config import fileConfig
 
 from alembic import context
-from philfacilities_api.models import Base
+from philfacilities_core.db.models import Base
 from sqlalchemy import engine_from_config, pool
 
 config = context.config

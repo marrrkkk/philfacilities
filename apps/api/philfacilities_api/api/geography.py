@@ -3,13 +3,13 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
+from philfacilities_core.db.models import AdministrativeUnit, GeographicRelease, GeographyCrosswalk
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..errors import ApiError
 from ..middleware import conditional_json
-from ..models import AdministrativeUnit, GeographicRelease, GeographyCrosswalk
 from ..pagination import clamp_limit
 from ..schemas import (
     AdministrativeUnitOut,

@@ -1,0 +1,191 @@
+[
+  {
+    "name": "health",
+    "path": "/healthz",
+    "samples": 20,
+    "p50_ms": 12,
+    "p95_ms": 14,
+    "max_ms": 15,
+    "mean_bytes": 102
+  },
+  {
+    "name": "statistics",
+    "path": "/v1/statistics",
+    "samples": 20,
+    "p50_ms": 38,
+    "p95_ms": 42,
+    "max_ms": 66,
+    "mean_bytes": 3144
+  },
+  {
+    "name": "facilities",
+    "path": "/v1/facilities?limit=20",
+    "samples": 20,
+    "p50_ms": 102,
+    "p95_ms": 109,
+    "max_ms": 119,
+    "mean_bytes": 21947
+  },
+  {
+    "name": "facility detail",
+    "path": "/v1/facilities/mandaluyong-legislative-building",
+    "samples": 20,
+    "p50_ms": 61,
+    "p95_ms": 69,
+    "max_ms": 80,
+    "mean_bytes": 2574
+  },
+  {
+    "name": "detail compact",
+    "path": "/v1/facilities/mandaluyong-legislative-building?view=compact",
+    "samples": 20,
+    "p50_ms": 52,
+    "p95_ms": 61,
+    "max_ms": 63,
+    "mean_bytes": 690
+  },
+  {
+    "name": "search exact",
+    "path": "/v1/facilities?q=Silliman%20University&sort=relevance&limit=20",
+    "samples": 20,
+    "p50_ms": 139,
+    "p95_ms": 168,
+    "max_ms": 187,
+    "mean_bytes": 9916
+  },
+  {
+    "name": "search typo",
+    "path": "/v1/facilities?q=Silliman%20Univesity&sort=relevance&limit=20",
+    "samples": 20,
+    "p50_ms": 157,
+    "p95_ms": 209,
+    "max_ms": 243,
+    "mean_bytes": 3701
+  },
+  {
+    "name": "search suggest",
+    "path": "/v1/search/suggest?q=Silliman&limit=6",
+    "samples": 20,
+    "p50_ms": 46,
+    "p95_ms": 51,
+    "max_ms": 51,
+    "mean_bytes": 678
+  },
+  {
+    "name": "search no total",
+    "path": "/v1/facilities?q=Silliman%20University&sort=relevance&limit=20&total=false",
+    "samples": 20,
+    "p50_ms": 166,
+    "p95_ms": 210,
+    "max_ms": 238,
+    "mean_bytes": 9919
+  },
+  {
+    "name": "list compact",
+    "path": "/v1/facilities?limit=100&view=compact",
+    "samples": 20,
+    "p50_ms": 204,
+    "p95_ms": 291,
+    "max_ms": 600,
+    "mean_bytes": 57521
+  },
+  {
+    "name": "list full",
+    "path": "/v1/facilities?limit=100",
+    "samples": 20,
+    "p50_ms": 208,
+    "p95_ms": 370,
+    "max_ms": 403,
+    "mean_bytes": 110241
+  },
+  {
+    "name": "filtered list",
+    "path": "/v1/facilities?type=school&limit=20",
+    "samples": 20,
+    "p50_ms": 137,
+    "p95_ms": 188,
+    "max_ms": 198,
+    "mean_bytes": 23717
+  },
+  {
+    "name": "bbox query",
+    "path": "/v1/facilities/within?bbox=120.9,14.4,121.1,14.7&limit=500",
+    "samples": 20,
+    "p50_ms": 832,
+    "p95_ms": 1135,
+    "max_ms": 1489,
+    "mean_bytes": 558169
+  },
+  {
+    "name": "bbox none",
+    "path": "/v1/facilities/within?bbox=120.9,14.4,121.1,14.7&sort=none&limit=500",
+    "samples": 20,
+    "p50_ms": 706,
+    "p95_ms": 1214,
+    "max_ms": 1224,
+    "mean_bytes": 570765
+  },
+  {
+    "name": "map national",
+    "path": "/v1/facilities/map?bbox=116.9,4.5,126.7,21.2&zoom=5",
+    "samples": 20,
+    "p50_ms": 139,
+    "p95_ms": 197,
+    "max_ms": 199,
+    "mean_bytes": 7605
+  },
+  {
+    "name": "map city",
+    "path": "/v1/facilities/map?bbox=120.9,14.4,121.1,14.7&zoom=12",
+    "samples": 20,
+    "p50_ms": 347,
+    "p95_ms": 517,
+    "max_ms": 533,
+    "mean_bytes": 53918
+  },
+  {
+    "name": "nearby",
+    "path": "/v1/facilities/nearby?lat=14.6&lon=121.0&radius_m=5000&limit=50",
+    "samples": 20,
+    "p50_ms": 110,
+    "p95_ms": 132,
+    "max_ms": 132,
+    "mean_bytes": 56449
+  },
+  {
+    "name": "coverage",
+    "path": "/v1/coverage",
+    "samples": 20,
+    "p50_ms": 152,
+    "p95_ms": 187,
+    "max_ms": 200,
+    "mean_bytes": 76809
+  },
+  {
+    "name": "quality",
+    "path": "/v1/quality/summary",
+    "samples": 20,
+    "p50_ms": 393,
+    "p95_ms": 479,
+    "max_ms": 559,
+    "mean_bytes": 13548
+  },
+  {
+    "name": "sources",
+    "path": "/v1/sources",
+    "samples": 20,
+    "p50_ms": 57,
+    "p95_ms": 87,
+    "max_ms": 114,
+    "mean_bytes": 145253
+  },
+  {
+    "name": "fields (cached)",
+    "path": "/v1/fields",
+    "samples": 20,
+    "p50_ms": 28,
+    "p95_ms": 39,
+    "max_ms": 42,
+    "mean_bytes": 4729
+  }
+]

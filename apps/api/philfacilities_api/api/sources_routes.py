@@ -10,14 +10,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import Depends, Query, Request
-from sqlalchemy import select
-from sqlalchemy.dialects.postgresql import distinct_on
-from sqlalchemy.orm import Session
-
-from ..db import get_db
-from ..errors import ApiError
-from ..middleware import conditional_json
-from ..models import (
+from philfacilities_core.db.models import (
     Agency,
     Dataset,
     GeographicRelease,
@@ -26,6 +19,13 @@ from ..models import (
     Release,
     SourceCheck,
 )
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import distinct_on
+from sqlalchemy.orm import Session
+
+from ..db import get_db
+from ..errors import ApiError
+from ..middleware import conditional_json
 from ..schemas import (
     DatasetOut,
     ReleaseOut,

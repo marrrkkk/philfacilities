@@ -1,6 +1,6 @@
 """Scalar API reference theme mapped to the PhilFacilities design system.
 
-The colours mirror the tokens in ``apps/web/src/app/globals.css`` (see also
+The colours mirror the tokens in ``apps/website/src/app/globals.css`` (see also
 ``docs/design-system.md``): white paper, ``#0a0a0a`` ink, ``#0038a8`` primary
 blue, ``#fcd116`` sun accent, ``#d1d8e6`` rules, square corners and the
 ``#ffcf4a`` focus ring. Dark mode maps the same tokens onto ink surfaces with

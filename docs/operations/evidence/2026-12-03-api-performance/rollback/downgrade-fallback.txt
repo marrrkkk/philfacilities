@@ -1,0 +1,7 @@
+FALLBACK SMOKE after downgrade to 0037 (no new views/index)
+200    1214 bytes  /v1/statistics
+200   24267 bytes  /v1/coverage
+200   10997 bytes  /v1/quality/summary
+200    2192 bytes  /v1/facilities/map?bbox=120.9,14.4,121.1,14.7&zoom=12
+200    7198 bytes  /v1/facilities?type=school&limit=5
+200     435 bytes  /v1/search/suggest?q=School

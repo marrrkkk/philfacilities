@@ -3,28 +3,35 @@ from __future__ import annotations
 import csv
 import io
 import math
+from collections import namedtuple
+from contextlib import ExitStack
 from datetime import date, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse, Response
 from geoalchemy2.types import Geography
-from sqlalchemy import Float, and_, cast, func, or_, select
+from philfacilities_core.db.models import (
+    Facility,
+    FacilityChangeEvent,
+    FacilityLocation,
+    HealthAccreditation,
+)
+from sqlalchemy import Float, and_, cast, func, literal, or_, select, text
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..csv_safety import sanitize_csv_cell
 from ..db import get_db
 from ..errors import ApiError
-from ..models import (
-    Facility,
-    FacilityChangeEvent,
-    FacilityLocation,
-    HealthAccreditation,
+from ..pagination import (
+    clamp_limit,
+    decode_cursor,
+    decode_relevance_cursor,
+    encode_cursor,
+    encode_relevance_cursor,
 )
-from ..pagination import clamp_limit, decode_cursor, encode_cursor
 from ..schemas import (
-    AccessClass,
     AccreditationOut,
     AttributeAssertionOut,
     ChangeListResponse,
@@ -46,13 +53,23 @@ from ..services import (
     build_facility_compact,
     build_facility_detail,
     build_summaries,
+    choose_resolution,
+    did_you_mean,
+    facility_search_scores,
+    facility_trigram_threshold,
     load_attribute_assertions,
     load_source_evidence,
+    lookup_places,
+    map_cells_available,
+    parse_query,
     project_compact_list_item,
     public_source_record_condition,
+    read_map_cells,
 )
 from .common import get_public_facility
 from .query import facility_conditions
+
+ClusterRow = namedtuple("ClusterRow", "cell_lon cell_lat count latitude longitude")
 
 router = APIRouter(prefix="/facilities", tags=["facilities"])
 settings = get_settings()
@@ -100,7 +117,6 @@ def list_facilities(
     ownership: OwnershipFilter | None = None,
     ownership_type: OwnershipType | None = None,
     operator_type: OperatorType | None = None,
-    public_access_class: AccessClass | None = None,
     facility_kind: FacilityKind | None = None,
     function: str | None = Query(None, max_length=60),
     q: str | None = Query(None, max_length=200),
@@ -125,59 +141,189 @@ def list_facilities(
     view: Literal["full", "compact"] = Query(
         "full", description="compact returns twelve-key cards instead of full summaries."
     ),
+    sort: Literal["updated", "relevance"] = Query(
+        "updated",
+        description="relevance ranks q matches best-first and needs its own cursor.",
+    ),
+    ignore_intent: str | None = Query(
+        None, description="Comma-separated intent fields removed by a directory chip."
+    ),
 ):
-    conditions = facility_conditions(
-        facility_type=facility_type or type,
-        facility_subtype=subtype,
-        inclusion_class=inclusion_class,
-        ownership=ownership,
-        ownership_type=ownership_type,
-        operator_type=operator_type,
-        public_access_class=public_access_class,
-        facility_kind=facility_kind,
-        function=function,
-        q=q,
-        psgc=psgc,
-        region_code=region_code,
-        province_code=province_code,
-        municipality_code=municipality_code,
-        barangay_code=barangay_code,
-        source=source,
-        has_coordinates=has_coordinates,
-        location_precision=location_precision,
-        reference_period_start=reference_period_start,
-        reference_period_end=reference_period_end,
-        updated_since=updated_since,
-    )
-    selected_limit = clamp_limit(limit, settings.max_page_size, settings.default_page_size)
-    total_count = (
-        db.scalar(select(func.count()).select_from(Facility).where(*conditions)) or 0
-        if total
-        else None
-    )
-
-    query = select(Facility).where(*conditions)
-    if cursor:
-        updated_at, facility_id = decode_cursor(cursor)
-        query = query.where(
-            or_(
-                Facility.updated_at < updated_at,
-                and_(Facility.updated_at == updated_at, Facility.id < facility_id),
+    relevance = sort == "relevance" and bool(q and q.strip())
+    ignored_fields = {field.strip() for field in (ignore_intent or "").split(",") if field.strip()}
+    plan = None
+    did_you_mean_value = None
+    applied_intent: list = []
+    suggested_intent: list = []
+    with ExitStack() as search_scope:
+        if relevance:
+            base = parse_query(q, keep_intent_fields=ignored_fields)
+            parsed = parse_query(
+                q,
+                place_matches=lookup_places(db, base),
+                keep_intent_fields=ignored_fields,
             )
+            search_scope.enter_context(facility_trigram_threshold(db))
+            plan = facility_search_scores(q, parsed=parsed, session=db)
+            visible_intent = parsed.active_intent
+            applied_intent = [
+                item.as_dict() for item in visible_intent if item.confidence == "applied"
+            ]
+            suggested_intent = [
+                item.as_dict() for item in visible_intent if item.confidence == "suggested"
+            ]
+            # Only high-confidence intent becomes an actual filter. An explicit
+            # filter from the caller always wins, and chips are removable in the UI.
+            detected = {
+                item.field: item.value
+                for item in parsed.active_intent
+                if item.confidence == "applied"
+            }
+        else:
+            detected = {}
+
+        effective_type = facility_type or type or detected.get("type")
+        effective_region = region_code or detected.get("region_code")
+        effective_province = province_code or detected.get("province_code")
+        effective_municipality = municipality_code or detected.get("municipality_code")
+        effective_barangay = barangay_code or detected.get("barangay_code")
+
+        conditions = facility_conditions(
+            facility_type=effective_type,
+            facility_subtype=subtype,
+            inclusion_class=inclusion_class,
+            ownership=ownership,
+            ownership_type=ownership_type,
+            operator_type=operator_type,
+            facility_kind=facility_kind,
+            function=function,
+            q=None if relevance else q,
+            psgc=psgc,
+            region_code=effective_region,
+            province_code=effective_province,
+            municipality_code=effective_municipality,
+            barangay_code=effective_barangay,
+            source=source,
+            has_coordinates=has_coordinates,
+            location_precision=location_precision,
+            reference_period_start=reference_period_start,
+            reference_period_end=reference_period_end,
+            updated_since=updated_since,
         )
-    facilities = list(
-        db.scalars(
-            query.order_by(Facility.updated_at.desc(), Facility.id.desc()).limit(selected_limit + 1)
-        ).all()
-    )
-    has_more = len(facilities) > selected_limit
-    facilities = facilities[:selected_limit]
+        selected_limit = clamp_limit(limit, settings.max_page_size, settings.default_page_size)
+
+        score_column = (
+            plan.scores.c.score
+            if relevance and plan is not None and plan.scores is not None
+            else None
+        )
+        # A window count on the first relevance page evaluates the scored set once.
+        # Cursor pages keep the separate count: a count after the cursor predicate
+        # would report remaining rows, and carrying the total in the cursor would
+        # change the cursor contract. Browse and total=false are unchanged.
+        use_window_count = bool(total and score_column is not None and cursor is None)
+        count_over = func.count().over().label("total_count") if use_window_count else None
+        if use_window_count:
+            total_count = 0  # replaced by the window count when rows exist
+        else:
+            count_query = select(func.count()).select_from(Facility)
+            if score_column is not None:
+                count_query = count_query.outerjoin(
+                    plan.scores, plan.scores.c.facility_id == Facility.id
+                ).where(score_column.is_not(None))
+            total_count = (db.scalar(count_query.where(*conditions)) or 0) if total else None
+
+        if score_column is not None:
+            columns = [Facility, score_column]
+            if count_over is not None:
+                columns.append(count_over)
+            query = select(*columns).outerjoin(
+                plan.scores, plan.scores.c.facility_id == Facility.id
+            )
+            # DESC sorts NULLS FIRST in PostgreSQL: without this, every unmatched
+            # public facility outranks the actual matches.
+            query = query.where(plan.scores.c.facility_id.is_not(None), *conditions)
+        else:
+            query = select(Facility, cast(literal(None), Float).label("score"))
+            query = query.where(*conditions)
+        if cursor:
+            if score_column is not None:
+                last_score, last_updated, last_id = decode_relevance_cursor(cursor)
+                query = query.where(
+                    or_(
+                        score_column < last_score,
+                        and_(
+                            score_column == last_score,
+                            or_(
+                                Facility.updated_at < last_updated,
+                                and_(
+                                    Facility.updated_at == last_updated,
+                                    Facility.id < last_id,
+                                ),
+                            ),
+                        ),
+                    )
+                )
+            else:
+                updated_at, facility_id = decode_cursor(cursor)
+                query = query.where(
+                    or_(
+                        Facility.updated_at < updated_at,
+                        and_(Facility.updated_at == updated_at, Facility.id < facility_id),
+                    )
+                )
+
+        if score_column is not None:
+            query = query.order_by(
+                score_column.desc(), Facility.updated_at.desc(), Facility.id.desc()
+            )
+        else:
+            query = query.order_by(Facility.updated_at.desc(), Facility.id.desc())
+        rows = list(db.execute(query.limit(selected_limit + 1)).all())
+    if use_window_count and rows:
+        total_count = int(rows[0][-1])
+    has_more = len(rows) > selected_limit
+    rows = rows[:selected_limit]
+    facilities = [row[0] for row in rows]
+    scores = [row[1] for row in rows]
     summaries = build_summaries(db, facilities)
-    next_cursor = (
-        encode_cursor(summaries[-1].updated_at, summaries[-1].id)
-        if has_more and summaries
-        else None
+
+    weak = relevance and (
+        not rows
+        or (
+            scores
+            and any(score is not None for score in scores)
+            and max(float(score) for score in scores if score is not None) < 0.45
+        )
     )
+    if weak:
+        did_you_mean_value = did_you_mean(db, plan.parsed)
+
+    if score_column is not None and has_more and summaries:
+        last = summaries[-1]
+        next_cursor = encode_relevance_cursor(
+            float(scores[-1]) if scores and scores[-1] is not None else 0.0,
+            last.updated_at,
+            last.id,
+        )
+    elif has_more and summaries:
+        next_cursor = encode_cursor(summaries[-1].updated_at, summaries[-1].id)
+    else:
+        next_cursor = None
+
+    extra = {
+        "next_cursor": next_cursor,
+        "has_more": has_more,
+        "total": total_count,
+        "limit": selected_limit,
+        "scores": [float(score) if score is not None else None for score in scores]
+        if relevance
+        else None,
+        "did_you_mean": did_you_mean_value,
+        "applied_intent": applied_intent,
+        "suggested_intent": suggested_intent,
+        "sort": sort,
+    }
     if view == "compact":
         # Same page, same gate, same loaders; only the projection is smaller.
         return JSONResponse(
@@ -185,19 +331,10 @@ def list_facilities(
                 "items": [
                     project_compact_list_item(item).model_dump(mode="json") for item in summaries
                 ],
-                "next_cursor": next_cursor,
-                "has_more": has_more,
-                "total": total_count,
-                "limit": selected_limit,
+                **extra,
             }
         )
-    return FacilityListResponse(
-        items=summaries,
-        next_cursor=next_cursor,
-        has_more=has_more,
-        total=total_count,
-        limit=selected_limit,
-    )
+    return FacilityListResponse(items=summaries, **extra)
 
 
 @router.get("/within", response_model=FacilityMapResponse, summary="Facilities inside a bbox")
@@ -213,7 +350,6 @@ def facilities_within(
     ownership: OwnershipFilter | None = None,
     ownership_type: OwnershipType | None = None,
     operator_type: OperatorType | None = None,
-    public_access_class: AccessClass | None = None,
     facility_kind: FacilityKind | None = None,
     function: str | None = Query(None, max_length=60),
     q: str | None = Query(None, max_length=200),
@@ -228,6 +364,13 @@ def facilities_within(
     reference_period_end: date | None = None,
     updated_since: datetime | None = None,
     limit: int = Query(200, ge=1),
+    sort: Literal["updated", "none", "distance"] = Query(
+        "updated",
+        description=(
+            "updated keeps newest-first ordering; none is unordered and not "
+            "cursor-stable; distance orders from the bbox centre."
+        ),
+    ),
 ):
     min_lon, min_lat, max_lon, max_lat = _parse_bbox(bbox, max_area=settings.max_bbox_area_deg2)
     selected_limit = min(limit, settings.max_map_features)
@@ -238,7 +381,6 @@ def facilities_within(
         ownership=ownership,
         ownership_type=ownership_type,
         operator_type=operator_type,
-        public_access_class=public_access_class,
         facility_kind=facility_kind,
         function=function,
         q=q,
@@ -253,21 +395,38 @@ def facilities_within(
         reference_period_end=reference_period_end,
         updated_since=updated_since,
     )
-    envelope = cast(func.ST_MakeEnvelope(min_lon, min_lat, max_lon, max_lat, 4326), Geography)
-    facilities = list(
-        db.scalars(
-            select(Facility)
-            .join(FacilityLocation, FacilityLocation.facility_id == Facility.id)
-            .where(
-                *conditions,
-                FacilityLocation.is_current.is_(True),
-                FacilityLocation.geom.is_not(None),
-                func.ST_Intersects(FacilityLocation.geom, envelope),
-            )
-            .order_by(Facility.updated_at.desc())
-            .limit(selected_limit + 1)
-        ).all()
+    query = (
+        select(Facility)
+        .join(FacilityLocation, FacilityLocation.facility_id == Facility.id)
+        .where(*conditions, FacilityLocation.is_current.is_(True))
     )
+    if sort == "none":
+        # Numeric bounds on the partial (latitude, longitude) index let the
+        # planner stop at the limit instead of sorting every geography match.
+        # The publication gate and every caller filter are unchanged.
+        query = query.where(
+            FacilityLocation.latitude.is_not(None),
+            FacilityLocation.longitude.is_not(None),
+            FacilityLocation.latitude.between(min_lat, max_lat),
+            FacilityLocation.longitude.between(min_lon, max_lon),
+        )
+    else:
+        envelope = cast(func.ST_MakeEnvelope(min_lon, min_lat, max_lon, max_lat, 4326), Geography)
+        query = query.where(
+            FacilityLocation.geom.is_not(None),
+            func.ST_Intersects(FacilityLocation.geom, envelope),
+        )
+    if sort == "distance":
+        centre = cast(
+            func.ST_SetSRID(
+                func.ST_MakePoint((min_lon + max_lon) / 2, (min_lat + max_lat) / 2), 4326
+            ),
+            Geography,
+        )
+        query = query.order_by(FacilityLocation.geom.op("<->")(centre))
+    elif sort == "updated":
+        query = query.order_by(Facility.updated_at.desc())
+    facilities = list(db.scalars(query.limit(selected_limit + 1)).all())
     truncated = len(facilities) > selected_limit
     facilities = facilities[:selected_limit]
     return FacilityMapResponse(
@@ -296,7 +455,6 @@ def facilities_map(
     ownership: OwnershipFilter | None = None,
     ownership_type: OwnershipType | None = None,
     operator_type: OperatorType | None = None,
-    public_access_class: AccessClass | None = None,
     facility_kind: FacilityKind | None = None,
     function: str | None = Query(None, max_length=60),
     q: str | None = Query(None, max_length=200),
@@ -328,7 +486,6 @@ def facilities_map(
         ownership=ownership,
         ownership_type=ownership_type,
         operator_type=operator_type,
-        public_access_class=public_access_class,
         facility_kind=facility_kind,
         function=function,
         q=q,
@@ -343,18 +500,18 @@ def facilities_map(
         reference_period_end=reference_period_end,
         updated_since=updated_since,
     )
-    envelope = cast(func.ST_MakeEnvelope(min_lon, min_lat, max_lon, max_lat, 4326), Geography)
-    # Points use the partial GiST index so a sparse viewport stops as soon as
-    # the page is full. Clusters use the numeric coordinate columns instead:
-    # reading the 258k-row table once is far cheaper than 150k+ random heap
-    # lookups through the geography index for a national viewport.
+    # The probe only needs the coordinate columns. Using numeric bounds lets
+    # PostgreSQL stop as soon as the page is full, and the partial btree index
+    # on current (latitude, longitude) avoids building a national bitmap from
+    # the GiST geography index. Latitude/longitude are the map's authoritative
+    # point; the geography column is a derived convenience for other queries.
     point_filters = (
         *conditions,
         FacilityLocation.is_current.is_(True),
-        FacilityLocation.geom.is_not(None),
         FacilityLocation.latitude.is_not(None),
         FacilityLocation.longitude.is_not(None),
-        func.ST_Intersects(FacilityLocation.geom, envelope),
+        FacilityLocation.latitude.between(min_lat, max_lat),
+        FacilityLocation.longitude.between(min_lon, max_lon),
     )
     probe = db.execute(
         select(
@@ -412,34 +569,93 @@ def facilities_map(
         FacilityLocation.latitude.between(min_lat, max_lat),
         FacilityLocation.longitude.between(min_lon, max_lon),
     )
+    # The projection is unfiltered by design. Any non-bbox filter stays on the
+    # live query so it cannot silently return unfiltered counts.
+    unfiltered = not any(
+        (
+            facility_type or type,
+            subtype,
+            inclusion_class,
+            ownership,
+            ownership_type,
+            operator_type,
+            facility_kind,
+            function,
+            q,
+            psgc,
+            region_code,
+            province_code,
+            municipality_code,
+            barangay_code,
+            source,
+            location_precision,
+            reference_period_start,
+            reference_period_end,
+            updated_since,
+        )
+    )
     rows = []
     truncated = False
-    for _attempt in range(4):
-        rows = db.execute(
-            select(
-                longitude_cell.label("cell_lon"),
-                latitude_cell.label("cell_lat"),
-                func.count().label("count"),
-                func.avg(cast(FacilityLocation.latitude, Float)).label("latitude"),
-                func.avg(cast(FacilityLocation.longitude, Float)).label("longitude"),
+    cells_used = False
+    total_count = 0
+    resolution = choose_resolution(cell_deg) if unfiltered and map_cells_available(db) else None
+    if resolution is not None:
+        cells = read_map_cells(db, resolution, (min_lon, min_lat, max_lon, max_lat))
+        buckets: dict[tuple[int, int], list[float]] = {}
+        for ix, iy, n, sy, sx in cells:
+            centre_lon = (ix + 0.5) * resolution
+            centre_lat = (iy + 0.5) * resolution
+            target = (
+                math.floor((centre_lon - min_lon) / cell_deg),
+                math.floor((centre_lat - min_lat) / cell_deg),
             )
-            .select_from(FacilityLocation)
-            .join(Facility, Facility.id == FacilityLocation.facility_id)
-            .where(*range_filters)
-            .group_by(longitude_cell, latitude_cell)
-            .order_by(func.count().desc(), longitude_cell, latitude_cell)
-            .limit(settings.max_map_clusters + 1)
-        ).all()
-        if len(rows) <= settings.max_map_clusters:
-            break
-        cell_deg *= 1.5
-    else:
-        truncated = True
-        rows = rows[: settings.max_map_clusters]
+            bucket = buckets.setdefault(target, [0, 0.0, 0.0])
+            bucket[0] += int(n)
+            bucket[1] += float(sy)
+            bucket[2] += float(sx)
+        if buckets:
+            total_count = sum(bucket[0] for bucket in buckets.values())
+            ordered = sorted(buckets.items(), key=lambda item: (-item[1][0], item[0]))
+            truncated = len(ordered) > settings.max_map_clusters
+            rows = [
+                ClusterRow(
+                    target[0],
+                    target[1],
+                    bucket[0],
+                    bucket[1] / bucket[0],
+                    bucket[2] / bucket[0],
+                )
+                for target, bucket in ordered[: settings.max_map_clusters]
+            ]
+            cells_used = True
+    if not cells_used:
+        for _attempt in range(4):
+            rows = db.execute(
+                select(
+                    longitude_cell.label("cell_lon"),
+                    latitude_cell.label("cell_lat"),
+                    func.count().label("count"),
+                    func.avg(cast(FacilityLocation.latitude, Float)).label("latitude"),
+                    func.avg(cast(FacilityLocation.longitude, Float)).label("longitude"),
+                )
+                .select_from(FacilityLocation)
+                .join(Facility, Facility.id == FacilityLocation.facility_id)
+                .where(*range_filters)
+                .group_by(longitude_cell, latitude_cell)
+                .order_by(func.count().desc(), longitude_cell, latitude_cell)
+                .limit(settings.max_map_clusters + 1)
+            ).all()
+            if len(rows) <= settings.max_map_clusters:
+                break
+            cell_deg *= 1.5
+        else:
+            truncated = True
+            rows = rows[: settings.max_map_clusters]
+        total_count = sum(row.count for row in rows)
     return FacilityMapPointsResponse(
         bbox=bbox,
         zoom=zoom,
-        total=sum(row.count for row in rows),
+        total=total_count,
         mode="clusters",
         clusters=[
             FacilityMapCluster(
@@ -470,7 +686,6 @@ def facilities_nearby(
     ownership: OwnershipFilter | None = None,
     ownership_type: OwnershipType | None = None,
     operator_type: OperatorType | None = None,
-    public_access_class: AccessClass | None = None,
     facility_kind: FacilityKind | None = None,
     function: str | None = Query(None, max_length=60),
     q: str | None = Query(None, max_length=200),
@@ -501,7 +716,6 @@ def facilities_nearby(
         ownership=ownership,
         ownership_type=ownership_type,
         operator_type=operator_type,
-        public_access_class=public_access_class,
         facility_kind=facility_kind,
         function=function,
         q=q,
@@ -517,21 +731,31 @@ def facilities_nearby(
         updated_since=updated_since,
     )
     point = cast(func.ST_SetSRID(func.ST_MakePoint(lon, lat), 4326), Geography)
-    distance = func.ST_Distance(FacilityLocation.geom, point)
-    facilities = list(
-        db.scalars(
-            select(Facility)
-            .join(FacilityLocation, FacilityLocation.facility_id == Facility.id)
-            .where(
-                *conditions,
-                FacilityLocation.is_current.is_(True),
-                FacilityLocation.geom.is_not(None),
-                func.ST_DWithin(FacilityLocation.geom, point, radius_m),
-            )
-            .order_by(distance)
-            .limit(selected_limit + 1)
-        ).all()
+    # Lateral KNN: the inner ORDER BY <-> LIMIT lets the GiST KNN scan stop
+    # after the page, while the radius filter and publication gate stay inside
+    # the lateral so the limit counts only eligible rows. The scoped setting
+    # prevents the planner from choosing a bitmap scan + exact-distance sort.
+    distance = FacilityLocation.geom.op("<->")(point)
+    nearest = (
+        select(FacilityLocation.facility_id.label("facility_id"), distance.label("distance"))
+        .join(Facility, Facility.id == FacilityLocation.facility_id)
+        .where(
+            *conditions,
+            FacilityLocation.is_current.is_(True),
+            FacilityLocation.geom.is_not(None),
+            func.ST_DWithin(FacilityLocation.geom, point, radius_m),
+        )
+        .order_by(distance)
+        .limit(selected_limit + 1)
+        .lateral("nearest")
     )
+    db.execute(text("SET LOCAL enable_bitmapscan = off"))
+    query = (
+        select(Facility)
+        .join(nearest, nearest.c.facility_id == Facility.id)
+        .order_by(nearest.c.distance)
+    )
+    facilities = list(db.scalars(query).all())
     truncated = len(facilities) > selected_limit
     facilities = facilities[:selected_limit]
     return NearbyResponse(

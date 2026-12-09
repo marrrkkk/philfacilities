@@ -15,7 +15,7 @@
 | Docker + Compose | current |
 | `just` (optional) | any recent version |
 
-The repository is a uv workspace (`apps/api`, `apps/ingest`, `apps/mcp`) and a pnpm workspace (`apps/web`, `packages/api-client`). The lowercase `justfile` wraps the commands below; nothing requires `just`.
+The repository is a uv workspace (`apps/api`, `apps/ingestion`, `packages/mcp`) and a pnpm workspace (`apps/website`, `packages/api-client`). The lowercase `justfile` wraps the commands below; nothing requires `just`.
 
 ## 2. Install dependencies
 
@@ -49,6 +49,8 @@ DATABASE_URL=postgresql+psycopg://philfacilities:philfacilities@localhost:54329/
 ```
 
 Alembic reads `DATABASE_URL`; the API, ingest, and MCP applications read `PHILFACILITIES_` prefixed variables. `.env.example` sets both. If you export only one, export the prefixed one for the apps and pass `DATABASE_URL` to Alembic as shown.
+
+`PHILFACILITIES_SEARCH_TRIGRAM_THRESHOLD` (default `0.55`, constrained to 0–1) tunes the typo tolerance of the facility search and suggest paths. It is applied with a transaction-local `set_config` only while facility matches run; place lookup and did-you-mean keep the PostgreSQL default of 0.3, because raising it globally measurably loses place candidates. No schema change is needed to adjust it.
 
 ## 5. Load data
 
@@ -99,10 +101,10 @@ PHILFACILITIES_DATABASE_URL=postgresql+psycopg://philfacilities:philfacilities@l
 In a separate terminal:
 
 ```bash
-pnpm --filter @philfacilities/web dev
+pnpm --filter @philfacilities/website dev
 ```
 
-Open `http://127.0.0.1:3000`. The web app reads `API_BASE_URL` server-side and `NEXT_PUBLIC_API_URL` in the browser; both default to `http://127.0.0.1:8010`. `NEXT_PUBLIC_*` values are inlined at build time, so set them before `pnpm build` in a deployed environment.
+Open `http://127.0.0.1:3000` (or the LAN address Next.js prints). The web app is mounted at `/facilities`, so the root redirects there. `API_BASE_URL` is used by server components and by the same-origin `/facilities/api` proxy, which is how browsers reach the API without a second exposed port or a CORS allowlist. `NEXT_PUBLIC_API_URL` is optional; set it only when the browser should call a separate public API origin, and rebuild because it is inlined at build time.
 
 Basemap variables (the local default is attributed OpenStreetMap raster tiles; use a licensed provider before launch — see [ADR 0006](decisions/0006-basemap-provider.md)):
 
@@ -146,10 +148,11 @@ scripts/smoke_check.sh
 | Remove synthetic records | `uv run philfacilities-ingest purge-synthetic` |
 | Back up the database | `scripts/db_backup.sh` |
 | Verify a restore | `scripts/db_restore_verify.sh <dump>` |
-| Benchmark API endpoints | `uv run python scripts/api_benchmark.py` |
-| Generate measured reports | `uv run python scripts/generate_data_reports.py` |
-| Capture API examples | `PHILFACILITIES_API_URL=http://127.0.0.1:8010 uv run python scripts/capture_api_examples.py` |
-| Capture responsive screenshots | `pnpm --filter @philfacilities/web capture:responsive` |
+| Benchmark API endpoints | `uv run python apps/api/scripts/api_benchmark.py` |
+| Generate measured reports | `uv run python apps/ingestion/scripts/generate_data_reports.py` |
+| Capture API examples | `PHILFACILITIES_API_URL=http://127.0.0.1:8010 uv run python apps/api/scripts/capture_api_examples.py` |
+| Capture responsive screenshots | `pnpm --filter @philfacilities/website capture:responsive` |
+| Read how the data is gathered | [Methodology](methodology.md) · in-app `/facilities/methodology` |
 
 Generated reports go to `var/reports/` and raw files to `var/raw/`; both are gitignored.
 
@@ -165,7 +168,7 @@ uv run pytest --require-integration
 pnpm lint
 pnpm typecheck
 pnpm build
-pnpm --filter @philfacilities/web test:e2e
+pnpm --filter @philfacilities/website test:e2e
 
 uv run python scripts/check_markdown_links.py
 ```
@@ -182,4 +185,4 @@ uv run python scripts/check_markdown_links.py
 
 **`psycopg` cannot connect.** The apps read `PHILFACILITIES_DATABASE_URL`; Alembic reads `DATABASE_URL`. Set both or pass the variable inline.
 
-**Map tiles fail.** The directory must still work without tiles. Check `NEXT_PUBLIC_MAP_TILE_URL` and the CSP `connect-src`/`img-src` origins derived in `apps/web/src/proxy.ts`.
+**Map tiles fail.** The directory must still work without tiles. Check `NEXT_PUBLIC_MAP_TILE_URL` and the CSP `connect-src`/`img-src` origins derived in `apps/website/src/proxy.ts`.

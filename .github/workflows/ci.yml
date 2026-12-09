@@ -44,6 +44,12 @@ jobs:
       - name: Mypy (ingest core)
         run: uv run mypy
 
+      - name: Repository layout
+        run: uv run python scripts/check_repo_layout.py
+
+      - name: Import boundaries
+        run: uv run python scripts/check_import_boundaries.py
+
       - name: Markdown links
         run: uv run python scripts/check_markdown_links.py
 
@@ -130,6 +136,31 @@ jobs:
       - name: Next.js production build
         run: pnpm build
 
+  # The native extension is app-local: build and test it from apps/ingestion/rust.
+  native:
+    name: Native extension
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/ingestion/rust
+
+      - name: Cargo tests
+        run: cargo test --manifest-path apps/ingestion/rust/Cargo.toml --workspace
+
+      - name: Cargo fmt
+        run: cargo fmt --manifest-path apps/ingestion/rust/Cargo.toml --all -- --check
+
+      - name: Cargo clippy
+        run: cargo clippy --manifest-path apps/ingestion/rust/Cargo.toml --workspace --all-targets -- -D warnings
+
   # Runs against the deterministic synthetic demo: CI cannot download the
   # restricted or bulk real sources. Fixture values are supplied by env so the
   # spec stays data-source agnostic.
@@ -207,12 +238,12 @@ jobs:
         run: pnpm build
 
       - name: Install Playwright Chromium
-        run: pnpm --filter @philfacilities/web exec playwright install --with-deps chromium
+        run: pnpm --filter @philfacilities/website exec playwright install --with-deps chromium
 
       - name: Start API and web server
         run: |
           PHILFACILITIES_RATE_LIMIT_PER_MINUTE=100000 uv run uvicorn philfacilities_api.main:app --host 127.0.0.1 --port 8010 > /tmp/philfacilities-api.log 2>&1 &
-          pnpm --filter @philfacilities/web start > /tmp/philfacilities-web.log 2>&1 &
+          pnpm --filter @philfacilities/website start > /tmp/philfacilities-web.log 2>&1 &
           for _ in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:8010/healthz > /dev/null \
               && curl --fail --silent http://127.0.0.1:3000/ > /dev/null; then
@@ -227,14 +258,14 @@ jobs:
           exit 1
 
       - name: Playwright functional and axe checks
-        run: pnpm --filter @philfacilities/web test:e2e
+        run: pnpm --filter @philfacilities/website test:e2e
 
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: apps/web/playwright-report
+          path: apps/website/playwright-report
           if-no-files-found: ignore
 
   # Single required check for branch protection. Any failed or skipped
@@ -242,7 +273,7 @@ jobs:
   ci-ok:
     name: CI passed
     if: always()
-    needs: [quality, python-tests, web, e2e]
+    needs: [quality, python-tests, native, web, e2e]
     runs-on: ubuntu-24.04
     steps:
       - name: Check required jobs

@@ -1,0 +1,38 @@
+-- search-page
+SET jit = off;
+SELECT set_config('pg_trgm.similarity_threshold', '0.55', false);
+EXPLAIN (ANALYZE, BUFFERS)
+
+SELECT f.id, f.display_name, f.updated_at,
+       similarity(f.display_name, 'Silliman University') AS score
+FROM core.facilities f
+WHERE f.publication_status = 'public'
+  AND (f.display_name ILIKE '%Silliman%' OR f.display_name % 'Silliman University')
+ORDER BY score DESC, f.updated_at DESC, f.id DESC
+LIMIT 21
+
+
+Limit  (cost=172.90..172.96 rows=21 width=56) (actual time=83.607..83.616 rows=11 loops=1)
+  Buffers: shared hit=1500
+  ->  Sort  (cost=172.90..173.02 rows=47 width=56) (actual time=83.603..83.608 rows=11 loops=1)
+        Sort Key: (similarity((display_name)::text, 'Silliman University'::text)) DESC, updated_at DESC, id DESC
+        Sort Method: quicksort  Memory: 26kB
+        Buffers: shared hit=1500
+        ->  Bitmap Heap Scan on facilities f  (cost=119.27..171.64 rows=47 width=56) (actual time=28.707..83.468 rows=11 loops=1)
+              Recheck Cond: (((display_name)::text ~~* '%Silliman%'::text) OR ((display_name)::text % 'Silliman University'::text))
+              Rows Removed by Index Recheck: 2016
+              Filter: ((publication_status)::text = 'public'::text)
+              Heap Blocks: exact=1240
+              Buffers: shared hit=1491
+              ->  BitmapOr  (cost=119.27..119.27 rows=47 width=0) (actual time=23.521..23.524 rows=0 loops=1)
+                    Buffers: shared hit=251
+                    ->  Bitmap Index Scan on ix_core_facilities_display_name_trgm  (cost=0.00..28.05 rows=24 width=0) (actual time=1.214..1.215 rows=11 loops=1)
+                          Index Cond: ((display_name)::text ~~* '%Silliman%'::text)
+                          Buffers: shared hit=35
+                    ->  Bitmap Index Scan on ix_core_facilities_display_name_trgm  (cost=0.00..91.19 rows=24 width=0) (actual time=22.303..22.304 rows=2025 loops=1)
+                          Index Cond: ((display_name)::text % 'Silliman University'::text)
+                          Buffers: shared hit=216
+Planning:
+  Buffers: shared hit=55
+Planning Time: 6.694 ms
+Execution Time: 84.246 ms

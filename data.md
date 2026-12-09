@@ -191,7 +191,7 @@ facility directory.
 ### 4.1 Taxonomy
 
 Cover every category in
-[`apps/api/philfacilities_api/taxonomy.py`](apps/api/philfacilities_api/taxonomy.py):
+[`packages/core/philfacilities_core/domain/taxonomy.py`](packages/core/philfacilities_core/domain/taxonomy.py):
 
 `GOV_ADMIN`, `COMMUNITY`, `EDUCATION`, `HEALTH`, `EMERGENCY_DRM`, `SOCIAL_WELFARE`,
 `SPORTS_RECREATION`, `PUBLIC_SPACE`, `CULTURE_KNOWLEDGE`, `PUBLIC_COMMERCE`,
@@ -230,7 +230,7 @@ a facility point.
 Classify every record under [`docs/data-policy.md`](docs/data-policy.md) as `GOVERNMENT_FACILITY`,
 `PRIVATE_PUBLIC_SERVICE_PROVIDER`, `PUBLIC_ACCESS_VENUE` or published-as-unclassified `DISCOVERY_CANDIDATE`.
 Record owner, operator, manager, host/landlord, funder, regulator, licensor, accreditor, recognition
-authority, public-access class, and the evidence for each. A government licence or accreditation
+authority, source-stated access conditions, and the evidence for each. A government licence or accreditation
 does not make a private provider government-owned. A government service desk inside a private mall is
 a host relationship, not a government building.
 
@@ -556,7 +556,7 @@ better than a larger unverified one.
 
 ## 9. Pipeline adjustment mandate
 
-The rebuild is allowed to change `apps/ingest/` — adapters, validators, canonical writes, matching,
+The rebuild is allowed to change `apps/ingestion/` — adapters, validators, canonical writes, matching,
 fusion, reports and CLI — when the current implementation cannot retain valid source data. Make the
 smallest change that recovers the data without weakening provenance, rights or identity guarantees.
 Structural refactoring is also in scope under section 9.4; it must preserve behavior.
@@ -585,7 +585,7 @@ Structural refactoring is also in scope under section 9.4; it must preserve beha
 - **Fill gaps from complementary sources.** After ingestion, run deterministic matching, merge only
   duplicates that pass the documented identity test (exact stable ID, or exact normalized name plus
   PSGC and address/coordinate evidence), and fuse safe fields so a second source can fill a missing
-  subtype, ownership, operator, access class, status, stable identifier, address, PSGC code or
+  subtype, ownership, operator, status, stable identifier, address, PSGC code or
   coordinate. When the facility has no point at all, an OSM-derived `map_geocoded` point may fill the
   map gap under section 10.6. Everything less certain remains an unmerged candidate, is excluded
   from canonical application, and is retried automatically when new evidence or a newer release
@@ -638,7 +638,7 @@ release still reprocesses to the same or better verified output.
 
 ### 9.4 Refactor ingestion code and file layout
 
-Treat the rebuild as a cleanup pass as well. Refactor `apps/ingest/` so each module has one
+Treat the rebuild as a cleanup pass as well. Refactor `apps/ingestion/` so each module has one
 responsibility, files stay reviewable, and no source-specific logic leaks into the shared pipeline.
 Prefer moving code over rewriting behavior; a pure refactor must not change parser output, canonical
 data, CLI commands or API contracts.
@@ -646,7 +646,7 @@ data, CLI commands or API contracts.
 Suggested target boundaries (adapt names to the codebase, but keep the separation):
 
 ```text
-apps/ingest/philfacilities_ingest/
+apps/ingestion/philfacilities_ingest/
   pipeline/
     runner.py          # release lifecycle and stage orchestration only
     acceptance.py      # validation result -> publish/quarantine decision
@@ -718,7 +718,7 @@ uv run pytest
 uv run ruff check .
 uv run ruff format --check .
 uv run philfacilities-ingest source replay <manifest>
-uv run pytest apps/ingest/tests/test_golden_replay.py
+uv run pytest apps/ingestion/tests/test_golden_replay.py
 ```
 
 The refactor is complete only when the golden replay, parser fingerprints, CLI tests and API contract
@@ -883,7 +883,7 @@ never remove or rename a core field.
 `access_state` is `OPEN` or `SKIPPED`; a skipped source always carries `skip_reason`, `skip_detail`,
 `alternate_route` and `next_retry_at` in the extended fields. Do not keep a blocked access state.
 `rights_state` and `publication_state` use the controlled values in
-[`apps/api/philfacilities_api/rights.py`](apps/api/philfacilities_api/rights.py); do not invent a new
+[`packages/core/philfacilities_core/domain/rights.py`](packages/core/philfacilities_core/domain/rights.py); do not invent a new
 rights or publication state in reports.
 
 **Extended fields (include when known; never invent):**
