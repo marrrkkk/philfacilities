@@ -24,6 +24,10 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlencode
 
+from philfacilities_core.domain.taxonomy import (
+    DESIGNATION_STATUS_SOURCE_LISTED,
+    DESIGNATION_STATUS_UNKNOWN,
+)
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     HttpAcquirer,
@@ -322,7 +326,9 @@ class DtiNegosyoCenterAdapter:
                             function_code="BUSINESS_ADVISORY",
                             source_value="Negosyo Center",
                             designation_status=(
-                                "active_in_registry" if active is True else "unknown"
+                                DESIGNATION_STATUS_SOURCE_LISTED
+                                if active is True
+                                else DESIGNATION_STATUS_UNKNOWN
                             ),
                             evidence={
                                 "source": "DTI Negosyo Center finder",

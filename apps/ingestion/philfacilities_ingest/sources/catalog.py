@@ -77,6 +77,9 @@ from philfacilities_ingest.sources.adapters.doh_nhfr import (
     MIRROR_XLSX_URL as DOH_NHFR_XLSX_URL,
 )
 from philfacilities_ingest.sources.adapters.doh_nhfr import (
+    SNAPSHOT_LABEL as DOH_NHFR_SNAPSHOT_LABEL,
+)
+from philfacilities_ingest.sources.adapters.doh_nhfr import (
     DohNhfrAdapter,
     fetch_doh_nhfr,
 )
@@ -485,7 +488,7 @@ def _build_catalog() -> tuple[dict[str, SourceDefinition], dict[str, SourceConne
         fetcher=fetch_doh_nhfr,
         adapter=DohNhfrAdapter,
         filename=_fixed("doh-nhfr-2026-09.xlsx"),
-        release_label=_fixed("DOH-NHFR-2026-09"),
+        release_label=_fixed(DOH_NHFR_SNAPSHOT_LABEL),
         max_bytes=DOH_NHFR_MAX_BYTES,
         # The export states only "as of September 2026"; no official publication
         # day is given, so the publication timestamp stays null rather than

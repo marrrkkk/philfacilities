@@ -52,7 +52,7 @@ from philfacilities_ingest.sources.common import (
 # Acquisition ---------------------------------------------------------------
 
 BETTERGOV_DATASET_ID = 41
-BETTERGOV_DATASET_URL = "https://data.bettergov.ph/datasets/41"
+BETTERGOV_DATASET_URL = f"https://data.bettergov.ph/datasets/{BETTERGOV_DATASET_ID}"
 KAGGLE_DATASET_URL = (
     "https://www.kaggle.com/datasets/bendlikeabamboo/"
     "philippines-deped-basic-education-master-list-2020"
