@@ -106,6 +106,11 @@ test-db:
 test-required:
     PHILFACILITIES_TEST_DATABASE_URL="{{test_database_url}}" uv run pytest --require-integration
 
+# Build and verify the deterministic logical manifest.
+build-verify:
+    uv run philfacilities-ingest build manifest -o var/reports/data-integrity/build-manifest.json
+    uv run philfacilities-ingest build verify --manifest var/reports/data-integrity/build-manifest.json
+
 lint:
     uv run ruff check .
     uv run ruff format --check .

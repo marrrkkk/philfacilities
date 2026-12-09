@@ -30,3 +30,6 @@ target/
 # Ignore all local environment files, but keep the committed example.
 .env*
 !.env.example
+
+# Shrike analysis cache (generated per-machine).
+.shrike/
