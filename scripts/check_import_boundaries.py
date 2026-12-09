@@ -92,7 +92,7 @@ def main() -> int:
             if any(part in {".venv", "__pycache__", "node_modules"} for part in path.parts):
                 continue
             rel = path.relative_to(ROOT).as_posix()
-            tree = ast.parse(path.read_text(), filename=rel)
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
             for lineno, root in _imported_roots(tree):
                 if root in forbidden and not _is_allowed(rel, root):
                     violations.append(f"{rel}:{lineno} imports {root} (forbidden: {reason})")

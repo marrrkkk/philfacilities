@@ -108,13 +108,15 @@ def test_crawl_discovers_same_host_pages_and_records_blocks(tmp_path: Path) -> N
     assert summary.links_discovered == 3
     assert summary.tables_written == 1
     assert output.exists()
-    rows = [json.loads(line) for line in output.read_text().splitlines()]
+    rows = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
     assert {row["url"] for row in rows} == {
         "https://example.org/",
         "https://example.org/a",
         "https://example.org/b",
     }
-    assert (tables / "page-0001-table-01.csv").read_text().strip().startswith("Name")
+    assert (
+        (tables / "page-0001-table-01.csv").read_text(encoding="utf-8").strip().startswith("Name")
+    )
     assert "https://other.example/x" not in {row["url"] for row in rows}
 
 
