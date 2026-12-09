@@ -99,7 +99,11 @@ def _suffix_is_part_of_name(old_slug: str, display_name: str) -> bool:
         return False
     if old_slug == name_slug:
         return True
-    return re.fullmatch(rf"{re.escape(name_slug)}-\d+", old_slug) is not None
+    # Same test as a fullmatch of "<name_slug>-\d+" without compiling a fresh,
+    # cache-defeating regex per facility; \d matches Unicode decimal digits,
+    # which isdecimal() checks exactly.
+    prefix = f"{name_slug}-"
+    return old_slug.startswith(prefix) and old_slug[len(prefix) :].isdecimal()
 
 
 SLUG_UPDATE_TEMP = "tmp_slug_updates"
