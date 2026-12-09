@@ -1,5 +1,13 @@
 from __future__ import annotations
 
+from ...domain.taxonomy import (
+    FACILITY_CATEGORIES,
+    FUNCTION_CODES,
+    OPERATOR_TYPES,
+    OWNERSHIP_TYPES,
+    RECORD_STATUSES,
+    RELATIONSHIP_TYPES,
+)
 from ..base import (
     JSONB,
     Any,
@@ -71,6 +79,24 @@ class Facility(Base):
             "'PUBLIC_ACCESS_VENUE', 'DISCOVERY_CANDIDATE')",
             name="inclusion_class_allowed",
         ),
+        CheckConstraint(
+            "facility_type IN ({})".format(
+                ", ".join(f"'{value}'" for value in FACILITY_CATEGORIES)
+            ),
+            name="facility_type_allowed",
+        ),
+        CheckConstraint(
+            "ownership_type IN ({})".format(", ".join(f"'{value}'" for value in OWNERSHIP_TYPES)),
+            name="ownership_type_allowed",
+        ),
+        CheckConstraint(
+            "operator_type IN ({})".format(", ".join(f"'{value}'" for value in OPERATOR_TYPES)),
+            name="operator_type_allowed",
+        ),
+        CheckConstraint(
+            "record_status IN ({})".format(", ".join(f"'{value}'" for value in RECORD_STATUSES)),
+            name="record_status_allowed",
+        ),
         {"schema": "core"},
     )
 
@@ -133,6 +159,10 @@ class FacilityFunction(Base):
         UniqueConstraint(
             "facility_id", "function_code", "source_record_id", name="uq_facility_function_source"
         ),
+        CheckConstraint(
+            "function_code IN ({})".format(", ".join(f"'{value}'" for value in FUNCTION_CODES)),
+            name="function_code_allowed",
+        ),
         Index("ix_core_facility_functions_code", "function_code"),
         {"schema": "core"},
     )
@@ -171,8 +201,9 @@ class FacilityRelationship(Base):
             name="uq_facility_relationship",
         ),
         CheckConstraint(
-            "relationship_type IN ('LOCATED_WITHIN', 'SHARED_SITE', 'HOSTED_AT', 'PARENT_OF', "
-            "'SUCCESSOR_OF', 'REPLACED_BY')",
+            "relationship_type IN ({})".format(
+                ", ".join(f"'{value}'" for value in RELATIONSHIP_TYPES)
+            ),
             name="facility_relationship_type_allowed",
         ),
         {"schema": "core"},

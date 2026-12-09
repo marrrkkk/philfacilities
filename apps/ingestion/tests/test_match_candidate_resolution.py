@@ -38,7 +38,7 @@ def _facility(
     facility_type: str = "health_facility",
     subtype: str = "HOSPITAL",
     official: bool = False,
-    record_status: str = "active",
+    record_status: str = "active_in_registry",
     publication_status: str = "public",
     psgc_code: str = "1374040010",
     latitude: float = 14.5995,
@@ -82,8 +82,8 @@ def _facility(
         facility_kind="facility",
         inclusion_class="GOVERNMENT_FACILITY",
         ownership="government",
-        ownership_type="GOVERNMENT",
-        operator_type="GOVERNMENT",
+        ownership_type="GOVERNMENT_UNSPECIFIED",
+        operator_type="GOVERNMENT_UNSPECIFIED",
         record_status=record_status,
         publication_status=publication_status,
         is_synthetic=True,
@@ -230,7 +230,7 @@ def test_resolver_rejects_same_agency_city_only_pairs(db_session) -> None:
     assert candidate.match_status == "rejected"
     assert candidate.reviewer == "system:match-candidate-resolution"
     assert "different places" in (candidate.review_note or "")
-    assert source.record_status == "active"
+    assert source.record_status == "active_in_registry"
 
 
 def test_resolver_rejects_stale_candidates(db_session) -> None:
@@ -312,7 +312,7 @@ def test_resolver_rejects_cross_type_candidates_as_review_only(db_session) -> No
     assert stats["rejected"] >= 1
     assert candidate.match_status == "rejected"
     assert "review-only" in (candidate.review_note or "")
-    assert source.record_status == "active"
+    assert source.record_status == "active_in_registry"
 
 
 def test_resolver_leaves_non_public_pairs_pending(db_session) -> None:
@@ -356,7 +356,7 @@ def test_resolver_leaves_non_public_pairs_pending(db_session) -> None:
     assert stats["skipped_not_public"] >= 1
     assert stats["rejected"] == 0
     assert candidate.match_status == "pending"
-    assert source.record_status == "active"
+    assert source.record_status == "active_in_registry"
 
 
 def test_resolver_leaves_no_pending_candidate_behind(db_session) -> None:
