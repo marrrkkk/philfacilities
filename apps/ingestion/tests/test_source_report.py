@@ -17,7 +17,6 @@ from philfacilities_ingest.reporting.source_inventory import (
 from philfacilities_ingest.reporting.source_report import (
     attach_published_release_evidence,
     build_acquisition_queue,
-    build_blocked_register,
     build_gap_report,
     build_probe_ledger,
     enrich_source_inventory,
@@ -241,14 +240,6 @@ def test_probe_ledger_keeps_blocks_and_unmatched():
     assert len(ledger) == 2
     assert {entry["outcome"] for entry in ledger} == {"HTTP_403", "TRANSPORT_ERROR"}
     assert next(entry for entry in ledger if entry["probe_key"] == "unknown")["source_id"] is None
-
-
-def test_blocked_register_names_official_alternate():
-    payload = enrich_source_inventory(_payload())
-    text = build_blocked_register(payload)
-    assert "doh.nhfr" in text
-    assert "NHA GeoServer" in text
-    assert "Cloudflare" in text
 
 
 def test_gap_report_covers_all_regions_and_categories():

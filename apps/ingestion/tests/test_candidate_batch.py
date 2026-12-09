@@ -28,6 +28,7 @@ def _compact_rows() -> list[dict]:
                 "latitude": 14.5,
                 "longitude": 121.0,
                 "precision": "source_gps",
+                "method": "source_gps",
             },
             "school": {"deped_school_id": "001", "sector": "public"},
             "accreditations": [
@@ -108,7 +109,7 @@ def test_runner_detects_and_registers_a_native_batch() -> None:
     assert stats["native_candidate_batch"] is True
 
 
-def test_parsed_release_capsule_alias() -> None:
+def test_parsed_release_carries_native_batch() -> None:
     batch = CandidateBatch(_compact_rows(), native=True)
     parsed = ParsedRelease(
         rows=[],
@@ -117,4 +118,3 @@ def test_parsed_release_capsule_alias() -> None:
         native_batch=batch,
     )
     assert parsed.native_batch is batch
-    assert parsed._native_batch is batch

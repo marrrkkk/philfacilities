@@ -6,8 +6,6 @@ remaining research outputs required by ``data.md``:
 * ``probe-ledger.jsonl`` — one line per tested URL, including every block;
 * ``gap-report.md`` — taxonomy category by region matrix with positive and
   negative findings;
-* ``blocked-register.md`` — blocked sources, the reason, the official alternate
-  route and the authorization a human must obtain;
 * ``acquisition-queue.md`` — candidates ranked by coverage, observed record
   count, access, rights clarity and public-interest priority.
 
@@ -370,13 +368,6 @@ BULK_EXTENSIONS = {
     ".zip": "ZIP",
     ".shp": "SHP",
     ".parquet": "PARQUET",
-}
-
-BLOCKED_ACCESS_STATES = {
-    "ACCESS_BLOCKED",
-    "FOI_REQUIRED",
-    "HUMAN_DOWNLOAD_REQUIRED",
-    "AGREEMENT_REQUIRED",
 }
 
 
@@ -1156,81 +1147,6 @@ def build_gap_report(
             "",
         ]
     )
-    return "\n".join(lines)
-
-
-def build_blocked_register(payload: dict[str, Any]) -> str:
-    blocked = []
-    for source in payload.get("sources") or []:
-        access = _as_text(source.get("access_state")).upper()
-        probe_status = _as_text(source.get("probe_status")).upper()
-        if access not in BLOCKED_ACCESS_STATES and not any(
-            token in probe_status for token in ("HTTP_403", "TRANSPORT_ERROR", "HTTP_404")
-        ):
-            continue
-        if source.get("publication_state") == PUBLICATION_PUBLISHED:
-            continue
-        blocked.append(source)
-
-    lines = [
-        "# Blocked and gated sources",
-        "",
-        f"**As of:** {payload.get('as_of') or 'UNKNOWN'}",
-        "",
-        "A block is recorded, not bypassed. No Cloudflare/WAF challenge, CAPTCHA, login, "
-        "download form, paywall or robots refusal was circumvented in this pass.",
-        "",
-    ]
-    if not blocked:
-        lines.append("No blocked or gated source is recorded in the current inventory.")
-        lines.append("")
-        return "\n".join(lines)
-
-    for source in sorted(blocked, key=lambda item: _as_text(item.get("source_id"))):
-        source_id = _as_text(source.get("source_id"))
-        lines.append(f"## `{source_id}` — {source.get('custodian')}")
-        lines.append("")
-        lines.append(f"- **Category:** {source.get('category')}")
-        lines.append(f"- **Access state:** {source.get('access_state')}")
-        lines.append(f"- **Rights state:** {source.get('rights_state')}")
-        lines.append(f"- **Evidence state:** {source.get('evidence_state')}")
-        lines.append(
-            f"- **Probe:** {source.get('probe_status')} on {source.get('probe_date') or 'UNKNOWN'}"
-        )
-        if source.get("probe_notes"):
-            lines.append(f"- **Probe notes:** {source.get('probe_notes')}")
-        lines.append(f"- **Official URLs:** {', '.join(_as_list(source.get('official_urls')))}")
-        alternates = OFFICIAL_ALTERNATES.get(source_id, ())
-        if alternates:
-            lines.append("- **Official alternate routes:**")
-            for alternate in alternates:
-                lines.append(
-                    f"  - [{alternate['title']}]({alternate['url']}) — {alternate['note']}"
-                )
-        else:
-            lines.append("- **Official alternate routes:** none verified in this pass.")
-        if source.get("access_state") == "FOI_REQUIRED":
-            lines.append(
-                "- **Authorization needed:** a human must submit or review the FOI request and "
-                "the response conditions before ingestion."
-            )
-        elif source.get("access_state") == "AGREEMENT_REQUIRED":
-            lines.append(
-                "- **Authorization needed:** a responsible officer must review and sign the "
-                "data-use agreement; no agreement was accepted by an agent."
-            )
-        elif source.get("access_state") == "HUMAN_DOWNLOAD_REQUIRED":
-            lines.append(
-                "- **Authorization needed:** a human must complete the publisher's download "
-                "form/terms flow and preserve the exact release."
-            )
-        else:
-            lines.append(
-                "- **Authorization needed:** none identified for a public retry; a human must "
-                "confirm the publisher's terms before acquisition."
-            )
-        lines.append(f"- **Next action:** {source.get('next_action')}")
-        lines.append("")
     return "\n".join(lines)
 
 

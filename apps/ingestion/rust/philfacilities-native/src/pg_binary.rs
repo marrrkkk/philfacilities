@@ -41,14 +41,6 @@ pub fn encode_int4(value: i32) -> Vec<u8> {
     value.to_be_bytes().to_vec()
 }
 
-pub fn encode_int8(value: i64) -> Vec<u8> {
-    value.to_be_bytes().to_vec()
-}
-
-pub fn encode_float8(value: f64) -> Vec<u8> {
-    value.to_be_bytes().to_vec()
-}
-
 pub fn encode_bool(value: bool) -> Vec<u8> {
     vec![u8::from(value)]
 }
