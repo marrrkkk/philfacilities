@@ -66,7 +66,6 @@ SERVICE_URL = (
 )
 PAGE_SIZE = 1_000
 MAX_FEATURES = 10_000
-EXPECTED_FEATURES = 7_886
 
 # Only institutional fields are requested. In particular the layer's G11/G12
 # enrollment columns are excluded at acquisition time.

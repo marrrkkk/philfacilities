@@ -521,7 +521,7 @@ class NhaHousingProjectAdapter:
                     source_entity_id=_text(payload.get("proj_code")) or None,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="housing_project",
+                    facility_type="housing_service",
                     facility_subtype=(
                         _subtype(project_class) if project_class else "HOUSING_PROJECT"
                     ),
@@ -541,7 +541,7 @@ class NhaHousingProjectAdapter:
                     ),
                     functions=[
                         FunctionData(
-                            function_code="HOUSING",
+                            function_code="HOUSING_SERVICE",
                             source_value=project_class or "NHA project location",
                             designation_status="source_listed",
                             evidence={
