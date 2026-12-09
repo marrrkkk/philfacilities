@@ -53,7 +53,7 @@ export function publishedCorrectionValues(facility: FacilityDetail): PublishedCo
   };
 }
 
-export interface CorrectionFormValues {
+interface CorrectionFormValues {
   attribute_name: string;
   proposed_value: string;
   reason: string;
@@ -96,7 +96,7 @@ export function validateCorrection(values: CorrectionFormValues): CorrectionFiel
   return errors;
 }
 
-export interface CorrectionIntakeSuccess {
+interface CorrectionIntakeSuccess {
   id: string;
   status: string;
   facility_id: string;
@@ -106,7 +106,7 @@ export interface CorrectionIntakeSuccess {
   message: string;
 }
 
-export interface CorrectionSubmission {
+interface CorrectionSubmission {
   facility_id: string;
   attribute_name: CorrectionAttribute;
   proposed_value: string;
@@ -115,7 +115,7 @@ export interface CorrectionSubmission {
   turnstile_token?: string;
 }
 
-export type IntakeResult =
+type IntakeResult =
   | { ok: true; value: CorrectionIntakeSuccess }
   | { ok: false; code: string; message: string };
 
@@ -129,7 +129,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   rate_limit_exceeded: "Too many submissions. Please wait a few minutes and try again.",
 };
 
-export function intakeErrorMessage(code: string): string {
+function intakeErrorMessage(code: string): string {
   return ERROR_MESSAGES[code] ?? "We could not submit your correction. Please try again.";
 }
 
