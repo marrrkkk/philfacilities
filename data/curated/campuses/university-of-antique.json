@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "campus_key": "university-of-antique",
+  "parent": {
+    "display_name": "University of Antique",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/273623145"
+      }
+    ],
+    "psgc_code": "0600616004"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-business-and-accountancy",
+      "display_name": "College of Business and Accountancy",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/1259208923"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-computer-studies",
+      "display_name": "College of Computer Studies",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/308686203"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-criminal-justice-education",
+      "display_name": "College of Criminal Justice Education",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/1364696949"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-engineering-and-architecture",
+      "display_name": "College of Engineering and Architecture",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/468871307"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-marine-studies",
+      "display_name": "College of Marine Studies",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/468871483"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://antiquespride.edu.ph/campuses",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 5
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

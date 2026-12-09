@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "campus_key": "usm-kidapawan",
+  "parent": {
+    "display_name": "University of Southern Mindanao-Kidapawan City Campus",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/1370789433"
+      }
+    ],
+    "psgc_code": "1204704021"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-engineering",
+      "display_name": "College of Engineering",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/13300855601"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-law",
+      "display_name": "College of Law",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/13300854903"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-technology",
+      "display_name": "College of Technology",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/13300855303"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://usm.edu.ph/",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 3
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

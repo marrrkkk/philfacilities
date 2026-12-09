@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "campus_key": "vsu-main",
+  "parent": {
+    "display_name": "Visayas State University",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:relation/1289432"
+      },
+      {
+        "agency_code": "ched",
+        "source_entity_id": "CHED-HEI:8:08059:VISAYAS-STATE-UNIVERSITY-MAIN:85a902f6"
+      }
+    ],
+    "psgc_code": "0803708054"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-arts-and-sciences",
+      "display_name": "College of Arts and Sciences",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/191787024"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-engineering-and-technology",
+      "display_name": "College of Engineering & Technology",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/191786991"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-forestry-and-natural-resources",
+      "display_name": "College of Forestry and Natural Resources",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/191786981"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-veterinary-medicine",
+      "display_name": "College of Veterinary Medicine",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/191786982"
+        }
+      ]
+    },
+    {
+      "unit_key": "institute-of-human-kinetics",
+      "display_name": "Institute of Human Kinetics",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/191787002"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://vsu.edu.ph/academe/main-campus",
+    "as_of": "2026-12-04",
+    "complete": false,
+    "unit_count": 10
+  },
+  "missing_evidence": [
+    "The official list now uses faculties; exact refs for the remaining faculties and the mapping from the older college names are not reviewed.",
+    "Departments are sub-units of faculties and are not linked directly to the campus."
+  ],
+  "notes": "Parent and units are existing OSM features inside the Baybay main campus. Satellite campuses in Isabel, Alangalang, Tolosa, and Villaba remain separate.",
+  "status": "linked",
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-04"
+}

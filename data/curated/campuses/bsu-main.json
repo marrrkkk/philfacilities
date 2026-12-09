@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "campus_key": "bsu-main",
+  "parent": {
+    "display_name": "Benguet State University",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:relation/7917266"
+      }
+    ],
+    "psgc_code": "1401110012"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-arts-and-sciences",
+      "display_name": "College of Arts and Sciences",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:relation/6821061"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-teacher-education",
+      "display_name": "College of Teacher Education",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:relation/6821063"
+        }
+      ]
+    },
+    {
+      "unit_key": "institute-of-public-administration",
+      "display_name": "Institute of Public Administration",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/1167767962"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://bsu.edu.ph/",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 3
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

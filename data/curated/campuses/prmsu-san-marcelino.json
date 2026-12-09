@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "campus_key": "prmsu-san-marcelino",
+  "parent": {
+    "display_name": "President Ramon Magsaysay State University - San Marcelino Campus",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/426308091"
+      }
+    ],
+    "psgc_code": "0307111020"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-agriculture-and-veterinary-medicine",
+      "display_name": "College of Agriculture and Veterinary Medicine",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/426308131"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-education-arts-and-sciences",
+      "display_name": "College of Education, Arts and Sciences",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/426308132"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://prmsu.edu.ph/",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 2
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "campus_key": "dorsu-main",
+  "parent": {
+    "display_name": "Davao Oriental State University",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/169926966"
+      }
+    ],
+    "psgc_code": "1102509007"
+  },
+  "units": [
+    {
+      "unit_key": "faculty-of-agriculture-and-life-sciences",
+      "display_name": "Faculty of Agriculture and Life Sciences",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/1364904374"
+        }
+      ]
+    },
+    {
+      "unit_key": "graduate-school",
+      "display_name": "Graduate School",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/1364904394"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://dorsu.edu.ph/",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 2
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

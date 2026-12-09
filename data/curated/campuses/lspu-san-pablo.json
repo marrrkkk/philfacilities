@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "campus_key": "lspu-san-pablo",
+  "parent": {
+    "display_name": "Laguna State Polytechnic University-San Pablo City Campus",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/100127597"
+      },
+      {
+        "agency_code": "ched",
+        "source_entity_id": "CHED-HEI:4:04113:LAGUNA-STATE-POLYTECHNIC-UNIVERSITY-SAN-PABLO-CITY:fa48f935"
+      },
+      {
+        "agency_code": "deped",
+        "source_entity_id": "600044"
+      }
+    ],
+    "psgc_code": "0403424036"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-computer-studies",
+      "display_name": "College of Computer Studies",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/834266464"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-engineering",
+      "display_name": "College of Engineering",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/834266454"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-international-hospitality-and-tourism-management",
+      "display_name": "College of International Hospitality and Tourism Management",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/1416711188"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://lspu.edu.ph/colleges/spc",
+    "as_of": "2026-12-04",
+    "complete": false,
+    "unit_count": 8
+  },
+  "missing_evidence": [
+    "Exact refs for the remaining San Pablo City colleges (Arts and Sciences, Business Administration and Accountancy, Teacher Education, and others) are not stored in the snapshot."
+  ],
+  "notes": "Parent and units are existing OSM features inside the San Pablo City campus. Duplicate OSM building footprints for the College of Computer Studies were merged by curated identity decision.",
+  "status": "linked",
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-04"
+}

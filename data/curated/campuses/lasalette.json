@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "campus_key": "lasalette",
+  "parent": {
+    "display_name": "La Salette University",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/166903609"
+      }
+    ],
+    "psgc_code": "0203135017"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-law",
+      "display_name": "College of Law",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/229241387"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-nursing",
+      "display_name": "College of Nursing",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/229241093"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://uls.edu.ph/academics-2/under-graduate-programs",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 2
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}
