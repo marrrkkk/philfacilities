@@ -31,7 +31,7 @@ from philfacilities_core.domain.taxonomy import (
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
-from ..db import get_db
+from ..db import get_db, tune_parallel_aggregate
 from ..middleware import conditional_json
 from ..schemas import (
     CoverageOut,
@@ -69,6 +69,7 @@ def _ordered_counts_from_counts(counts, order: tuple[str, ...]) -> dict[str, int
 
 
 def _live_statistics_groups(db, published):
+    tune_parallel_aggregate(db)
     dimension_rows = db.execute(
         select(
             Facility.inclusion_class,
