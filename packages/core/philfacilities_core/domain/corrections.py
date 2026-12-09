@@ -18,7 +18,3 @@ CORRECTABLE_ATTRIBUTES: frozenset[str] = frozenset(
         "record_status",
     }
 )
-
-ATTRIBUTE_HELP = (
-    "One of: " + ", ".join(sorted(CORRECTABLE_ATTRIBUTES)) + ". Other fields cannot be proposed."
-)
