@@ -1,4 +1,4 @@
-# 0007 — Stable `/v1` contract and gated bulk exports
+# 0007: Stable `/v1` contract and gated bulk exports
 
 - **Status:** Accepted
 - **Date:** 2026-11-14
@@ -43,5 +43,5 @@ data, while source rights and dataset size limit what can be published.
 ## Evidence
 
 `docs/api.md`, `packages/api-client/openapi.json`,
-`packages/api-client/src/schema.ts`, `tests/test_api_contract.py`, and
+`packages/api-client/src/schema.ts`, `apps/api/tests/contract/test_api_contract.py`, and
 `tests/test_api_integration.py`.

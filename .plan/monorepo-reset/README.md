@@ -1,9 +1,9 @@
 # PhilFacilities monorepo reset
 
-> **Status** — Executed 2026-12-02. Structural commit `45fb666`; final code commit `ab088b6` (G7 clean-checkout gate fully green).
-> **Date** — 2026-12-02.
-> **Baseline** — commit `f1e16c8` plus a large uncommitted workspace refactor, checkpointed as `e5c3b835`.
-> **Tooling** — `rust-anything 5.1.0`, installed and registered with OpenCode.
+> **Status**: Executed 2026-12-02. Structural commit `45fb666`; final code commit `ab088b6` (G7 clean-checkout gate fully green).
+> **Date**: 2026-12-02.
+> **Baseline**: commit `f1e16c8` plus a large uncommitted workspace refactor, checkpointed as `e5c3b835`.
+> **Tooling**: `rust-anything 5.1.0`, installed and registered with OpenCode.
 
 ## Objective
 

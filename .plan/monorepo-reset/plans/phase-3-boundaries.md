@@ -1,10 +1,10 @@
-# Phase 3 — Boundaries: app internals, tests, scripts, import rules
+# Phase 3: Boundaries: app internals, tests, scripts, import rules
 
-> **Goal** — Make each app navigable by responsibility and enforce the dependency direction in code.
-> **Change type** — Module grouping, test/script relocation, and a new boundary check. No behavior
+> **Goal**: Make each app navigable by responsibility and enforce the dependency direction in code.
+> **Change type**: Module grouping, test/script relocation, and a new boundary check. No behavior
 > changes except import paths.
-> **Depends on** — Phase 2 exit gate.
-> **Exit gate** — `scripts/check_import_boundaries.py` passes; app-specific tests and scripts live
+> **Depends on**: Phase 2 exit gate.
+> **Exit gate**: `scripts/check_import_boundaries.py` passes; app-specific tests and scripts live
 > with their owner; the full suite passes.
 
 ## 1. Preconditions
@@ -28,7 +28,7 @@ Phase 3 is large. Land it as five reviewable slices:
 
 Do not combine slices. If 3A breaks, 3B should not be in the same diff.
 
-## 3. Slice 3A — Group the ingestion package
+## 3. Slice 3A: Group the ingestion package
 
 The package has 47 top-level modules. Group by responsibility. A suggested mapping:
 
@@ -218,7 +218,7 @@ Run one read-only command that exercises imports, for example:
 uv run philfacilities-ingest source list
 ```
 
-## 4. Slice 3B — API schemas and services
+## 4. Slice 3B: API schemas and services
 
 ### 4B.1 Split `schemas.py`
 
@@ -281,7 +281,7 @@ Avoid service -> router imports.
 - No response model is defined in a router.
 - Shared query parameters live in `api/common.py` or a small `api/params.py`.
 
-## 5. Slice 3C — Website feature grouping
+## 5. Slice 3C: Website feature grouping
 
 ### 5C.1 Components
 
@@ -349,17 +349,17 @@ pnpm --filter @philfacilities/website test:e2e
 
 The URL, base path, redirect, and API proxy behavior must be unchanged.
 
-## 6. Slice 3D — Move tests and scripts to their owners
+## 6. Slice 3D: Move tests and scripts to their owners
 
 ### 6D.1 Tests
 
 Current locations:
 
-- root `tests/` — 36 files spanning API contract, integration, ingestion, rights, population,
+- root `tests/`; 36 files spanning API contract, integration, ingestion, rights, population,
   rollback, scheduling, storage, and repository harness;
-- `apps/ingest/tests/` — 52 ingestion files;
-- `apps/mcp/tests/` — 4 MCP files;
-- `apps/web/e2e/` — Playwright specs.
+- `apps/ingest/tests/`: 52 ingestion files;
+- `apps/mcp/tests/`: 4 MCP files;
+- `apps/web/e2e/`: Playwright specs.
 
 Target:
 
@@ -411,7 +411,7 @@ database harness (see [../07-risk-register.md](../07-risk-register.md) D11).
 Update every command in `justfile`, CI, docs, and shell scripts. Do not leave a root script that
 imports an app package.
 
-## 7. Slice 3E — Enforce import boundaries
+## 7. Slice 3E: Enforce import boundaries
 
 Create `scripts/check_import_boundaries.py`. It must parse Python files with `ast`, not grep, so a
 string or comment cannot cause a false positive.
@@ -479,13 +479,13 @@ add a blanket `# noqa` mechanism.
 
 In the same phase, update:
 
-- `docs/architecture.md` — module groups and dependency direction;
-- `docs/ingestion.md` — new ingestion package map;
-- `docs/api.md` — schemas package if it changes import guidance;
-- `docs/web.md` — component/lib layout;
-- `docs/testing.md` — test locations;
-- `README.md` and `AGENTS.md` — commands that moved;
-- `docs/README.md` — repository map.
+- `docs/architecture.md`: module groups and dependency direction;
+- `docs/ingestion.md`: new ingestion package map;
+- `docs/api.md`: schemas package if it changes import guidance;
+- `docs/web.md`: component/lib layout;
+- `docs/testing.md`: test locations;
+- `README.md` and `AGENTS.md`: commands that moved;
+- `docs/README.md`: repository map.
 
 Run the link checker.
 

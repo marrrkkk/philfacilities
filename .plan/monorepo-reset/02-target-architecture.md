@@ -1,8 +1,8 @@
-# 02 — Target architecture
+# 02: Target architecture
 
-> **Purpose** — Define the destination precisely enough that a move can be checked mechanically.
-> **Scope** — Repository layout, package ownership, dependency direction, and runtime boundaries.
-> **Constraint** — Exactly three apps. No root crates. Shared code belongs in packages.
+> **Purpose**: Define the destination precisely enough that a move can be checked mechanically.
+> **Scope**: Repository layout, package ownership, dependency direction, and runtime boundaries.
+> **Constraint**: Exactly three apps. No root crates. Shared code belongs in packages.
 
 ## 1. Design rules
 
@@ -207,9 +207,9 @@ Neither client reads PostgreSQL, imports ingestion, or reimplements the publicat
 A strict "three folders only" reading could put shared models in the API and keep ingestion
 importing them. That fails three tests:
 
-1. **Ownership** — ingestion would still depend on the API distribution to run.
-2. **Boundary** — a change to an API response module could break ingestion.
-3. **Documentation** — the docs would keep claiming the API owns a schema that ingestion writes.
+1. **Ownership**: ingestion would still depend on the API distribution to run.
+2. **Boundary**: a change to an API response module could break ingestion.
+3. **Documentation**: the docs would keep claiming the API owns a schema that ingestion writes.
 
 `packages/core` is the smallest honest shared unit. It contains no HTTP, no CLI, and no app
 orchestration. It can be tested on its own and both apps consume the same definitions.

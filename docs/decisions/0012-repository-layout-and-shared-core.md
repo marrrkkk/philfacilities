@@ -1,8 +1,8 @@
-# 0012 — Three apps, shared core, and app-local Rust
+# 0012: Three apps, shared core, and app-local Rust
 
 - **Status:** Accepted
 - **Date:** 2026-12-02
-- **Supersedes:** Repository-layout details of [ADR 0001](0001-monorepo-service-boundaries.md) — Monorepo with independently deployable services
+- **Supersedes:** Repository-layout details of [ADR 0001](0001-monorepo-service-boundaries.md); Monorepo with independently deployable services
 
 ### Context
 
@@ -112,5 +112,5 @@ Negative and costs:
 - [02-target-architecture.md](../../.plan/monorepo-reset/02-target-architecture.md)
 - [04-migration-plan.md](../../.plan/monorepo-reset/04-migration-plan.md)
 - [05-rust-migration.md](../../.plan/monorepo-reset/05-rust-migration.md)
-- [ADR 0001](0001-monorepo-service-boundaries.md) — Monorepo with independently deployable services
-- [ADR 0009](0009-mcp-server-boundary.md) — MCP is a public-API-only read adapter
+- [ADR 0001](0001-monorepo-service-boundaries.md); Monorepo with independently deployable services
+- [ADR 0009](0009-mcp-server-boundary.md); MCP is a public-API-only read adapter

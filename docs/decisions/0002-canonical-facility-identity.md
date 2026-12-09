@@ -1,4 +1,4 @@
-# 0002 — Canonical facility identity and reviewed source links
+# 0002: Canonical facility identity and reviewed source links
 
 - **Status:** Accepted
 - **Date:** 2026-11-14
@@ -33,5 +33,5 @@ incorrect merge silently corrupts provenance and public answers.
 
 ## Evidence
 
-`docs/data-model.md`, `apps/ingest/philfacilities_ingest/matching.py`,
-`tests/test_identity_matching.py`, and `tests/test_api_integration.py`.
+`docs/data-model.md`, `apps/ingestion/philfacilities_ingest/domain/matching.py`,
+`apps/ingestion/tests/test_identity_matching.py`, and `tests/test_api_integration.py`.

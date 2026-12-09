@@ -1,8 +1,8 @@
 # Data model
 
-> **Authoritative sources** — `packages/core/philfacilities_core/db/models/` and Alembic migrations in `apps/api/migrations/versions/`.
-> **Consumer view** — [Data dictionary](data-dictionary.md) and the OpenAPI document.
-> **See also** — [Ingestion](ingestion.md) · [Data policy](data-policy.md) · [Architecture](architecture.md)
+> **Authoritative sources**: `packages/core/philfacilities_core/db/models/` and Alembic migrations in `apps/api/migrations/versions/`.
+> **Consumer view**: [Data dictionary](data-dictionary.md) and the OpenAPI document.
+> **See also**: [Ingestion](ingestion.md) · [Data policy](data-policy.md) · [Architecture](architecture.md)
 
 The model separates four things that are easy to conflate: the canonical facility, the source record that produced it, the source release that preserved it, and the publication decision that allows it to be public.
 
@@ -13,7 +13,7 @@ The model separates four things that are easy to conflate: the canonical facilit
 - One facility may link to many source records. One source record links to at most one canonical facility.
 - A name match alone never merges facilities. Ambiguous pairs go to `quality.match_candidates`.
 - A user-submitted correction is a tip, not authoritative evidence. It never overwrites a source value or changes a canonical field on its own; public data changes only through a reviewed, official-evidence-backed assertion and change event.
-- `NULL` means unknown or not supplied — not zero, `false`, inactive, or "not applicable".
+- `NULL` means unknown or not supplied: not zero, `false`, inactive, or "not applicable".
 - PSGC codes are strings (`varchar(12)`), preserving leading zeros. Geography is release-linked.
 - Coordinate precision and method travel with the point. A bounding-box centre is not a building location.
 - A licence or accreditation is not operational status and does not imply government ownership.
@@ -39,11 +39,13 @@ The model separates four things that are easy to conflate: the canonical facilit
 
 `id`, `name`, `short_code` (unique), `official_domain`, `publisher_type`, `created_at`.
 
+`publisher_type='internal'` marks a project-owned review source, distinct from a government or community publisher.
+
 ### `source.datasets`
 
-One row per dataset: `agency_id`, `slug` (unique per agency), `name`, `description`, `source_url`, `access_method`, `terms_url`, `license_identifier`, `redistribution_status`, `rights_basis`, `attribution_text`, `personal_data_status`, `publication_status`, `authority_level`, `coverage_scope`, `coverage_note`, `update_pattern`, `schema_version`, `is_public_source`, `is_synthetic`. `authority_level` is `official`, `community`, `synthetic`, or `unknown`; fusion reads it rather than inferring authority from a name.
+One row per dataset: `agency_id`, `slug` (unique per agency), `name`, `description`, `source_url`, `access_method`, `terms_url`, `license_identifier`, `redistribution_status`, `rights_basis`, `attribution_text`, `personal_data_status`, `publication_status`, `authority_level`, `coverage_scope`, `coverage_note`, `update_pattern`, `schema_version`, `is_public_source`, `is_synthetic`. `authority_level` is `curated`, `official`, `community`, `synthetic`, or `unknown`; fusion reads it rather than inferring authority from a name. `curated` is a project-owned review record, not an external publisher; it ranks above `official` for the specific reviewed field and does not turn the underlying source claim into the reviewed value.
 
-`redistribution_status` comes from `packages/core/philfacilities_core/domain/rights.py`; `publication_status` is the editorial gate (`blocked`, `review_required`, `approved`, `published`, …). Both must pass before public exposure — see [Data policy](data-policy.md).
+`redistribution_status` comes from `packages/core/philfacilities_core/domain/rights.py`; `publication_status` is the editorial gate (`blocked`, `review_required`, `approved`, `published`, …). Both must pass before public exposure; see [Data policy](data-policy.md).
 
 ### `source.releases`
 
@@ -61,9 +63,9 @@ The identity link: `facility_id`, `source_record_id` (unique together), `source_
 
 ### Operations tables
 
-- `source.ingestion_runs` — start/finish, status, stats, report path, error summary.
-- `source.source_checks` — append-only reachability checks: status, URL, final URL, HTTP status, ETag, Last-Modified, content type/length, checksum, duration, message, `next_check_at`.
-- `source.release_facility_snapshots` — pre-release canonical state used by `release rollback`.
+- `source.ingestion_runs`: start/finish, status, stats, report path, error summary.
+- `source.source_checks`: append-only reachability checks: status, URL, final URL, HTTP status, ETag, Last-Modified, content type/length, checksum, duration, message, `next_check_at`.
+- `source.release_facility_snapshots`: pre-release canonical state used by `release rollback`.
 
 ## 4. Canonical facility
 
@@ -90,33 +92,33 @@ The identity link: `facility_id`, `source_record_id` (unique together), `source_
 
 ### Related `core` tables
 
-- `facility_functions` — dated, source-backed purposes (e.g. `EVACUATION`) with capacity and evidence.
-- `facility_relationships` — `LOCATED_WITHIN`, `SHARED_SITE`, `HOSTED_AT`, `PARENT_OF`, `SUCCESSOR_OF`, `REPLACED_BY`. `PARENT_OF` stores the containing facility as `subject_facility_id` and the campus unit as `object_facility_id`. Both ends remain canonical facilities with their own slug, location, publication status, and source links, so a college stays in the map and directory while declaring its parent. The unique key on `(subject_facility_id, object_facility_id, relationship_type)` makes replays idempotent. A `PARENT_OF` row is written only when the parent resolves by exact `(agency_code, source_entity_id)` crosswalk; an unresolved parent leaves the source record as evidence and creates no orphan child. Source links and registry identifiers stay attached to the facility that supplied them: a child profile may display the parent's CHED/DepEd references as inherited context, but the child's source links never acquire the parent's identifiers. List summaries carry a compact parent link for directory cards; the parent's `source_refs` stay on the detail response.
-- `facility_locations` — point geometry (PostGIS `geography(Point,4326)`), lat/lon, precision, method, address text, PSGC, validity, review status, `is_current`. A partial unique index allows only one current location per facility.
-- `attribute_assertions` — one source claim per attribute: source record, source field, raw value, normalized value, transformation version, review status.
-- `facility_attribute_fusions` — one derived value per facility/attribute plus selected source, selection method, status (`agreed`, `conflict`, `single_source`), confidence, counts, algorithm version, and every alternative in `alternatives` JSONB. Fusion consumes only claims from each dataset's latest published, rights-cleared release.
+- `facility_functions`: dated, source-backed purposes (e.g. `EVACUATION`) with capacity and evidence.
+- `facility_relationships`: `LOCATED_WITHIN`, `SHARED_SITE`, `HOSTED_AT`, `PARENT_OF`, `SUCCESSOR_OF`, `REPLACED_BY`. `PARENT_OF` stores the containing facility as `subject_facility_id` and the campus unit as `object_facility_id`. Both ends remain canonical facilities with their own slug, location, publication status, and source links, so a college stays in the map and directory while declaring its parent. The unique key on `(subject_facility_id, object_facility_id, relationship_type)` makes replays idempotent. A merge remaps both endpoints to the survivor, keeps one row per `(subject, object, type)`, and records every deleted edge plus a `merged_from` list in the surviving evidence. A self-loop collapses; a child that would end with two distinct `PARENT_OF` parents fails `RELATIONSHIP_MULTI_PARENT`. Undo restores the recorded endpoints and recreates deduplicated or collapsed rows, refusing when a row has changed since the merge. A reviewed manifest in `data/curated/campuses/` is the durable source of the hierarchy: it resolves the parent and every unit by exact `(agency_code, source_entity_id)` refs, writes one curated release and source record per node, and reconciles the edges after every build. A `PARENT_OF` row written by a source adapter is also exact-ref only; an unresolved parent leaves the source record as evidence and creates no orphan child. Source links and registry identifiers stay attached to the facility that supplied them: a child profile may display the parent's CHED/DepEd references as inherited context, but the child's source links never acquire the parent's identifiers. List summaries carry a compact parent link for directory cards; the parent's `source_refs` stay on the detail response.
+- `facility_locations`: point geometry (PostGIS `geography(Point,4326)`), lat/lon, precision, method, address text, PSGC, validity, review status, `is_current`. A partial unique index allows only one current location per facility. `campus_manifest_psgc` adds a parent PSGC without moving an existing point; `campus_parent_psgc` gives a child the parent PSGC. Both demote the previous current row to history and never invent coordinates.
+- `attribute_assertions`: one source claim per attribute: source record, source field, raw value, normalized value, transformation version, review status.
+- `facility_attribute_fusions`: one derived value per facility/attribute plus selected source, selection method, status (`agreed`, `conflict`, `single_source`), confidence, counts, algorithm version, and every alternative in `alternatives` JSONB. Fusion consumes only claims from each dataset's latest published, rights-cleared release.
 
 ## 5. Geography
 
-- `geo.geographic_releases` — `release_label` (unique), `reference_date`, `published_at`, `retrieved_at`, `raw_object_uri`, `sha256`, `source_url`, `is_synthetic`. Synthetic demo geography is never used to geocode real facilities.
-- `geo.administrative_units` — `release_id`, `psgc_code`, `name`, `geographic_level`, `parent_psgc_code`, `correspondence_code`, `urban_rural`, `valid_from`, `valid_to`. Unique on `(release_id, psgc_code)`; codes are never assumed timeless.
-- `geo.geography_crosswalk` — maps a code in one release to another, with change type and evidence.
-- `geo.osm_admin_boundaries` — derived reference geometry from one preserved Geofabrik PBF snapshot: `osm_type`/`osm_id`, `admin_level`, raw `ref`, resolved current-release `psgc_code` (null when unresolved), provenance fields, and a GiST index for point-in-polygon lookups. Not an official PSA boundary layer.
+- `geo.geographic_releases`: `release_label` (unique), `reference_date`, `published_at`, `retrieved_at`, `raw_object_uri`, `sha256`, `source_url`, `is_synthetic`. Synthetic demo geography is never used to geocode real facilities.
+- `geo.administrative_units`: `release_id`, `psgc_code`, `name`, `geographic_level`, `parent_psgc_code`, `correspondence_code`, `urban_rural`, `valid_from`, `valid_to`. Unique on `(release_id, psgc_code)`; codes are never assumed timeless.
+- `geo.geography_crosswalk`: maps a code in one release to another, with change type and evidence.
+- `geo.osm_admin_boundaries`: derived reference geometry from one preserved Geofabrik PBF snapshot: `osm_type`/`osm_id`, `admin_level`, raw `ref`, resolved current-release `psgc_code` (null when unresolved), provenance fields, and a GiST index for point-in-polygon lookups. Not an official PSA boundary layer.
 
 ## 6. Domain tables
 
-- **School (`school`)** — `profiles` (DepEd ID, sector, management, division, district, legislative district, settlement type, offering classification, offering flags, source record, validity).
-- **Health (`health`)** — `profiles` (DOH facility ID, major/detail type, category, ownership subclassification, licensing status, bed capacity, source record, validity; `bed_capacity=0` is a source value, not null); `licenses` (authority, number/type, source status, validity); `accreditations` (authority, provider category, benefit package, category, bed count, sector code, source status, validity, as-of date, page reference).
-- **Utility (`utility`)** — `profiles` (DOE facility code, resource/technology/connection type, grid, owner type, contract type, installed/dependable MW, unit count, commissioning date, source record, validity). Registry presence is not proof of current operation.
-- **Statistics (`stats`)** — `population_observations`, one row per source observation with code, level, name, indicator, value, unit, reference date/period, dimensions, source URL, and retrieval time. A population count is never a facility attribute.
+- **School (`school`)**: `profiles` (DepEd ID, sector, management, division, district, legislative district, settlement type, offering classification, offering flags, source record, validity).
+- **Health (`health`)**: `profiles` (DOH facility ID, major/detail type, category, ownership subclassification, licensing status, bed capacity, source record, validity; `bed_capacity=0` is a source value, not null); `licenses` (authority, number/type, source status, validity); `accreditations` (authority, provider category, benefit package, category, bed count, sector code, source status, validity, as-of date, page reference).
+- **Utility (`utility`)**: `profiles` (DOE facility code, resource/technology/connection type, grid, owner type, contract type, installed/dependable MW, unit count, commissioning date, source record, validity). Registry presence is not proof of current operation.
+- **Statistics (`stats`)**: `population_observations`, one row per source observation with code, level, name, indicator, value, unit, reference date/period, dimensions, source URL, and retrieval time. A population count is never a facility attribute.
 
 ## 7. Quality, identity, and history
 
-- `quality.issues` — `facility_id`, `source_record_id`, `release_id`, `issue_code`, `severity`, `message`, `details`, `status`, timestamps. Common codes: `location_missing`, `duplicate_osm_id`, `missing_facility_name`, `coordinate_outside_philippines_bbox`.
-- `quality.match_candidates` — deterministic identity proposals keyed by SHA-256 of method + algorithm version + source record + proposed facility; includes method, version, confidence, `match_status` (`pending`, `accepted`, `rejected`, `merged`), evidence, reviewer metadata, and merge `resolution`. `cross_type: true` marks review-only type disagreements. Reviewer names and notes are never public.
-- `quality.publication_gates` — one row per dataset: status, scope JSONB, reviewer, reviewed time, notes.
-- `quality.correction_suggestions` — **internal-only** anonymous tips about a wrong field value on an existing facility. Fields: `id`, `facility_id` (FK to `core.facilities`), `attribute_name`, `observed_value` (server-side snapshot of the currently published value, not the reporter's claim), `proposed_value`, `reason`, `evidence_url`, `dedupe_key` (unique), `status`, `reviewer`, `reviewed_at`, `review_note`, `resolution` JSONB, `change_event_id` (FK to `history.facility_change_events`), `created_at`. Status vocabulary: `pending`, `accepted`, `rejected`, `applied`; `attribute_name` is restricted to the allowlist `facility_subtype`, `ownership`, `ownership_type`, `operator_type`, `record_status`. No reporter identity or contact is collected; reviewer name, review note, and evidence are private, as with `match_candidates`. This table is never exposed by a public endpoint. Intake is opt-in (off by default) and writes only here — see [Public API](api.md) §12 and [ADR 0010](decisions/0010-correction-intake-and-safe-application.md).
-- `history.facility_change_events` — `facility_id`, `change_type`, `attribute_name`, `old_value`, `new_value`, `source_record_id`, `changed_at`, `changed_by`. Used for history endpoints, merge audit, and rollback evidence. For an applied correction, `changed_by` is the non-personal label `correction-review:<suggestion_id>` so reviewer names are never published.
+- `quality.issues`: `facility_id`, `source_record_id`, `release_id`, `issue_code`, `severity`, `message`, `details`, `status`, timestamps. Common codes: `location_missing`, `duplicate_osm_id`, `missing_facility_name`, `coordinate_outside_philippines_bbox`.
+- `quality.match_candidates`: deterministic identity proposals keyed by SHA-256 of method + algorithm version + source record + proposed facility; includes method, version, confidence, `match_status` (`pending`, `accepted`, `rejected`, `merged`), evidence, reviewer metadata, and merge `resolution`. `cross_type: true` marks review-only type disagreements. Reviewer names and notes are never public.
+- `quality.publication_gates`: one row per dataset: status, scope JSONB, reviewer, reviewed time, notes.
+- `quality.correction_suggestions`: **internal-only** anonymous tips about a wrong field value on an existing facility. Fields: `id`, `facility_id` (FK to `core.facilities`), `attribute_name`, `observed_value` (server-side snapshot of the currently published value, not the reporter's claim), `proposed_value`, `reason`, `evidence_url`, `dedupe_key` (unique), `status`, `reviewer`, `reviewed_at`, `review_note`, `resolution` JSONB, `change_event_id` (FK to `history.facility_change_events`), `created_at`. Status vocabulary: `pending`, `accepted`, `rejected`, `applied`; `attribute_name` is restricted to the allowlist `facility_subtype`, `ownership`, `ownership_type`, `operator_type`, `record_status`. No reporter identity or contact is collected; reviewer name, review note, and evidence are private, as with `match_candidates`. This table is never exposed by a public endpoint. Intake is opt-in (off by default) and writes only here: see [Public API](api.md) §12 and [ADR 0010](decisions/0010-correction-intake-and-safe-application.md).
+- `history.facility_change_events`: `facility_id`, `change_type`, `attribute_name`, `old_value`, `new_value`, `source_record_id`, `changed_at`, `changed_by`. Used for history endpoints, merge audit, and rollback evidence. For an applied correction, `changed_by` is the non-personal label `correction-review:<suggestion_id>` so reviewer names are never published. A curated correction uses `change_type='curated_correction'` and `changed_by='curated:<correction_id>'`; the evidence URLs are in `new_value`, and the reviewer role is never published.
 
 ## 8. Identity resolution rules
 
@@ -125,12 +127,12 @@ Preferred evidence order:
 1. exact source-specific stable ID within the same agency/source system;
 2. explicit official crosswalk or shared identifier;
 3. exact normalized name + same PSGC unit + compatible subtype, with address evidence;
-4. similar name + locality + address/phone evidence — candidate only;
-5. conflicting IDs or distant coordinates — unmerged candidate until the resolution pass.
+4. similar name + locality + address/phone evidence; candidate only;
+5. conflicting IDs or distant coordinates; unmerged candidate until the resolution pass.
 
 Candidates live in `quality.match_candidates`. The automated path merges only evidence-backed clusters: a strong location bridge (same barangay, address, shared official ID, or points within 250 m) plus every pair in the cluster being eligible. A map-derived OSM education pair may use a 100 m same-agency point bridge when the exact institution name, barangay, dataset, and institution amenity agree; other community layers keep the 50 m rule. An address-only official row can bridge to a mapped community row only when exact names, city, and independent address claims agree. Every less certain candidate stays `pending`.
 
-`pending` is not a human approval queue. `match-candidates-resolve` re-evaluates the queue against current evidence, merges a pair only when it still qualifies and the target is the preferred survivor, and terminally rejects stale, cross-type, conflicting, or weak pairs with a reason. A merge moves source links, locations, profiles, contacts, assertions, and issues to the survivor; the retired facility stays as an internal `merged` tombstone with change events. Undo restores only rows that actually moved.
+`pending` is not a human approval queue. `match-candidates-resolve` re-evaluates the queue against current evidence, merges a pair only when it still qualifies and the target is the preferred survivor, and terminally rejects stale, cross-type, conflicting, or weak pairs with a reason. A merge moves source links, locations, profiles, contacts, assertions, issues, and both endpoints of typed relationships to the survivor; the retired facility stays as an internal `merged` tombstone with change events. Undo restores only rows that actually moved and fails closed when the merge audit no longer matches. A reviewed `data/curated/identity/` decision uses the same audited merge path with `match_method='curated_identity'`; it is the only path that may choose a survivor for a pair the deterministic matcher left unresolved.
 
 See [Ingestion](ingestion.md) for the full matching policy.
 
@@ -138,12 +140,12 @@ See [Ingestion](ingestion.md) for the full matching policy.
 
 Keep these distinct:
 
-- `source_published_at` — when the agency published the release;
-- `reference_period_start` / `reference_period_end` — the period the data describes;
-- `retrieved_at` — when PhilFacilities acquired it;
-- `processed_at` — when ETL completed;
-- `valid_from` / `valid_to` — source-reported or inferred effective interval (mark inferred dates);
-- `updated_at` — when the canonical record last changed, not the source date.
+- `source_published_at`: when the agency published the release;
+- `reference_period_start` / `reference_period_end`: the period the data describes;
+- `retrieved_at`: when PhilFacilities acquired it;
+- `processed_at`: when ETL completed;
+- `valid_from` / `valid_to`: source-reported or inferred effective interval (mark inferred dates);
+- `updated_at`: when the canonical record last changed, not the source date.
 
 ## 10. Location precision
 
@@ -167,6 +169,15 @@ Allowed values: `gps_verified`, `field_verified`, `source_gps`, `map_geocoded`, 
 - Migration `0037_search_terms_fold` recreates `stats.search_terms` with case
   folding inside the accent `translate()` call. Roles, publication gating, and
   token shape are unchanged.
+- Migration `0042_facility_name_prefix` adds
+  `core.ix_core_facilities_display_name_lower`, a btree on
+  `lower(display_name) text_pattern_ops`, so typeahead prefix lookups stop
+  after the suggestion limit instead of walking a trigram posting list.
+- Migration `0043_location_current_psgc` adds
+  `core.ix_core_facility_locations_current_psgc` on
+  `(psgc_code text_pattern_ops, facility_id) WHERE is_current IS TRUE`, so a
+  municipality or barangay filter probes current locations by prefix instead
+  of scanning every historical location row.
 
 ## 12. Read-side projections and indexes (2026-12-03)
 

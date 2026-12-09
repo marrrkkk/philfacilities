@@ -1,4 +1,4 @@
-# 0009 — MCP is a public-API-only read adapter
+# 0009: MCP is a public-API-only read adapter
 
 - **Status:** Accepted
 - **Date:** 2026-11-21
@@ -24,6 +24,8 @@ manually. As of November 2026 the official Python SDK (v2) speaks the current
 
 Add `apps/mcp` as an independently deployable **read-only MCP adapter over the
 public `/v1` API**.
+
+> **Current layout:** the adapter lives in `packages/mcp/philfacilities_mcp/` (ADR 0012).
 
 - The server has no database credentials, imports no `philfacilities_api` module,
   and accepts no arbitrary URLs. Its only data path is the public API over HTTP.
@@ -61,7 +63,7 @@ public `/v1` API**.
 ## Evidence
 
 - [`docs/mcp.md`](../mcp.md)
-- `apps/mcp/philfacilities_mcp/`
-- `apps/mcp/tests/test_contract.py`
+- `packages/mcp/philfacilities_mcp/`
+- `packages/mcp/tests/test_contract.py`
 - [ADR 0001](0001-monorepo-service-boundaries.md)
 - [ADR 0007](0007-api-versioning-and-bulk-exports.md)

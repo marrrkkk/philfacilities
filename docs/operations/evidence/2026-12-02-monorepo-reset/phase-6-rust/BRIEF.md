@@ -23,7 +23,7 @@
 Reasons, each a kill criterion in `05-rust-migration.md` / `phase-6-rust.md`:
 
 1. rust-anything's smallest unit covering `normalize` is
-   `philfacilities_ingest/sources/adapters/` — 40 adapters, 14,815 LOC, readiness `caution`.
+   `philfacilities_ingest/sources/adapters/`; 40 adapters, 14,815 LOC, readiness `caution`.
    Porting that unit violates "one measured unit at a time" and produces an unreviewable diff.
 2. The hot leaves identified by the profile (`clean_text`, `school_levels`, `normalise_code`)
    are called through `normalize`; a correct port must batch the whole loop, which the
@@ -36,7 +36,7 @@ Reasons, each a kill criterion in `05-rust-migration.md` / `phase-6-rust.md`:
 
 ## Fallback / rollback
 
-Not applicable — no port shipped. The Python path and the existing optional native wrapper
+Not applicable; no port shipped. The Python path and the existing optional native wrapper
 remain unchanged. All native gates pass (`cargo test`, `cargo fmt --check`, `cargo clippy -D warnings`).
 
 ## Follow-up

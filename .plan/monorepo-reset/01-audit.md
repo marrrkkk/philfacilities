@@ -1,9 +1,9 @@
-# 01 — Current-state audit
+# 01: Current-state audit
 
-> **Purpose** — Establish why the reset is needed and what must not break.
-> **Method** — Read the repository, docs, tests, and dated evidence; run counts and import searches
+> **Purpose**: Establish why the reset is needed and what must not break.
+> **Method**: Read the repository, docs, tests, and dated evidence; run counts and import searches
 > on 2026-12-02 against commit `f1e16c8` plus the current uncommitted work.
-> **Rule** — This is a diagnosis, not permission to rewrite behavior.
+> **Rule**: This is a diagnosis, not permission to rewrite behavior.
 
 ## 1. Snapshot
 
@@ -58,7 +58,7 @@ The target tree is in [02-target-architecture.md](02-target-architecture.md).
 
 ## 3. Findings
 
-### F1 — The app set does not match the requested three apps
+### F1: The app set does not match the requested three apps
 
 Current: `web`, `api`, `ingest`, `mcp`.
 
@@ -78,7 +78,7 @@ apps/ingest
 apps/mcp
 ```
 
-### F2 — A root Cargo workspace owns an ingestion-only crate
+### F2: A root Cargo workspace owns an ingestion-only crate
 
 `Cargo.toml` at the repository root is:
 
@@ -93,7 +93,7 @@ root `target/` make Rust look like a repository-wide concern when it is an app-l
 detail. The root `Cargo.lock` and `target/` also add top-level clutter and are not ignored by the
 current `.gitignore`.
 
-### F3 — Ingestion imports the API package in 93 places
+### F3: Ingestion imports the API package in 93 places
 
 The coupling is broad and includes both data definitions and API service internals:
 
@@ -118,7 +118,7 @@ The shared pieces are genuine: SQLAlchemy models, taxonomic vocabularies, rights
 predicates, correction field allowlists, UUIDv7, and materialized-view names. They belong in a shared
 `packages/core`, not in either app.
 
-### F4 — API and MCP have a package-level dependency in both directions of concern
+### F4: API and MCP have a package-level dependency in both directions of concern
 
 `apps/api/pyproject.toml` depends on `philfacilities-mcp`, and
 `apps/api/philfacilities_api/main.py` imports `mcp_lifespan` and `mount_mcp` from
@@ -129,7 +129,7 @@ The boundary is sound, but the packaging is not: a separate app is embedded in t
 Moving MCP to `packages/mcp` keeps the runtime behavior (one process, `/mcp` mount) while making the
 dependency direction explicit: `apps/api -> packages/mcp`, never the reverse.
 
-### F5 — Tests and scripts are organized by history, not by owner
+### F5: Tests and scripts are organized by history, not by owner
 
 - `tests/` contains 36 test files spanning API contract, API integration, ingestion pipeline,
   identity, rights, population, rollback, scheduling, storage, and repository harness checks.
@@ -143,7 +143,7 @@ This makes it hard to answer "what tests belong to this app?" and forces every c
 the whole repository. App-specific tests and scripts should live with their app. Only cross-app
 contract/integration tests and repository-level checks should remain at the root.
 
-### F6 — Ingestion is a flat package with very large modules
+### F6: Ingestion is a flat package with very large modules
 
 The ingestion package has 47 modules at its top level. The largest modules are:
 
@@ -162,7 +162,7 @@ problem is discoverability, not line count alone. Modules should be grouped by r
 (`acquisition`, `domain`, `pipeline`, `reporting`, `sources`) so a contributor can find the right
 layer without reading the whole package.
 
-### F7 — Root-level configuration mixes three workspaces
+### F7: Root-level configuration mixes three workspaces
 
 One repository currently has:
 
@@ -174,7 +174,7 @@ Each workspace is valid. The problem is that every workspace reaches into a diff
 directory convention, and the root `justfile` and CI encode all of them. The reset keeps three
 workspace managers but gives each a clear, app-local ownership rule.
 
-### F8 — Deployment and environment paths are mixed into the root
+### F8: Deployment and environment paths are mixed into the root
 
 - `Procfile` runs `uvicorn philfacilities_api.main:app`; it is an API deployment file at the root.
 - `bin/post_compile` is a Heroku hook at the root.
@@ -187,7 +187,7 @@ workspace managers but gives each a clear, app-local ownership rule.
 Some root files must remain at the root because the hosting platform expects them (`Procfile`,
 `bin/post_compile`). The plan documents those exceptions instead of pretending they are app code.
 
-### F9 — Documentation paths will drift immediately after any move
+### F9: Documentation paths will drift immediately after any move
 
 There are over 100 references to `apps/web`, `apps/ingest`, `apps/mcp`, and `crates/` across live
 docs, README, AGENTS, justfile, pyproject, package metadata, and CI. The docs are unusually good and
@@ -196,7 +196,7 @@ than it is today.
 
 The plan treats documentation updates as part of every phase, not a cleanup phase at the end.
 
-### F10 — The working tree and build artifacts need hygiene
+### F10: The working tree and build artifacts need hygiene
 
 - `git status --short` reports 295 entries.
 - `target/` is untracked and not covered by `.gitignore`.
@@ -207,7 +207,7 @@ The plan treats documentation updates as part of every phase, not a cleanup phas
 The reset must not "clean" these with a destructive command while the refactor is uncommitted. Phase 0
 checkpoints first; Phase 7 performs a reviewed cleanup.
 
-### F11 — Schema and vocabulary ownership is documented in the wrong place
+### F11: Schema and vocabulary ownership is documented in the wrong place
 
 `docs/README.md` currently says the API owns the database shape and the controlled vocabularies:
 

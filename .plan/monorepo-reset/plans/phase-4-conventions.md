@@ -1,9 +1,9 @@
-# Phase 4 — Conventions: naming, placement, commands, docs
+# Phase 4: Conventions: naming, placement, commands, docs
 
-> **Goal** — Make the clean layout the default for the next contributor, not a one-time cleanup.
-> **Change type** — Naming, placement, documentation, and command normalization. No behavior changes.
-> **Depends on** — Phase 3 exit gate.
-> **Exit gate** — The convention audit passes, docs links resolve, and every documented command works.
+> **Goal**: Make the clean layout the default for the next contributor, not a one-time cleanup.
+> **Change type**: Naming, placement, documentation, and command normalization. No behavior changes.
+> **Depends on**: Phase 3 exit gate.
+> **Exit gate**: The convention audit passes, docs links resolve, and every documented command works.
 
 ## 1. Preconditions
 
@@ -103,12 +103,12 @@ Acquisition, parsing, validation, matching, fusion, publication, and reports.
 - `philfacilities_ingest.cli:app`
 
 ## Layout
-- `acquisition/` — HTTP, storage, manifests
-- `domain/` — identity, matching, fusion, labels
-- `sources/adapters/` — one adapter per source
-- `pipeline/` — release, staging, canonical writes
-- `reporting/` — reports and inventory
-- `rust/` — app-local native extension
+- `acquisition/`: HTTP, storage, manifests
+- `domain/`: identity, matching, fusion, labels
+- `sources/adapters/`: one adapter per source
+- `pipeline/`: release, staging, canonical writes
+- `reporting/`: reports and inventory
+- `rust/`: app-local native extension
 
 ## Tests
 `uv run pytest apps/ingestion/tests -q`
@@ -121,11 +121,11 @@ Acquisition, parsing, validation, matching, fusion, publication, and reports.
 
 Do the same for:
 
-- `apps/website/README.md` — routes, components, API access, env, e2e;
-- `apps/api/README.md` — routers, services, schemas, migrations, OpenAPI;
-- `packages/core/README.md` — domain vs db, what may import it, what it must not import;
-- `packages/mcp/README.md` — HTTP-only client, no database, mount;
-- `packages/api-client/README.md` — generated files, regeneration command.
+- `apps/website/README.md`: routes, components, API access, env, e2e;
+- `apps/api/README.md`: routers, services, schemas, migrations, OpenAPI;
+- `packages/core/README.md`: domain vs db, what may import it, what it must not import;
+- `packages/mcp/README.md`: HTTP-only client, no database, mount;
+- `packages/api-client/README.md`: generated files, regeneration command.
 
 Link each README from `docs/README.md` and the root `README.md`. Do not duplicate the full docs.
 
@@ -166,6 +166,11 @@ just smoke
 just publish
 just verify-public
 ```
+
+Three recipes in this phase plan were not added: `benchmark-api`, `benchmark-ingest`, and
+`verify-public`. Run `uv run python apps/api/scripts/api_benchmark.py`,
+`uv run python apps/ingestion/scripts/ingest_benchmark.py`, and
+`uv run python scripts/verify_public_projection.py` directly instead.
 
 Rules:
 
@@ -278,17 +283,17 @@ Generated files that stay ignored:
 
 Update in this order:
 
-1. `README.md` — repository map, quick start, commands.
-2. `AGENTS.md` — read-first table, commands, non-negotiable rules that reference paths.
-3. `docs/README.md` — documentation map and canonical sources.
-4. `docs/architecture.md` — services, dependency direction, repository tree.
-5. `docs/getting-started.md` — setup, workspace paths, commands.
-6. `docs/testing.md` — test locations and gates.
-7. `docs/ingestion.md`, `docs/adding-a-source.md` — module map and adapter location.
-8. `docs/api.md`, `docs/data-model.md` — core ownership and migration location.
-9. `docs/web.md`, `docs/design-system.md` — component/lib layout.
-10. `docs/operations/hosting-heroku-vercel.md` — deploy paths.
-11. `docs/decisions/README.md` — add ADR 0012 and 0013.
+1. `README.md`; repository map, quick start, commands.
+2. `AGENTS.md`; read-first table, commands, non-negotiable rules that reference paths.
+3. `docs/README.md`; documentation map and canonical sources.
+4. `docs/architecture.md`; services, dependency direction, repository tree.
+5. `docs/getting-started.md`; setup, workspace paths, commands.
+6. `docs/testing.md`; test locations and gates.
+7. `docs/ingestion.md`, `docs/adding-a-source.md`; module map and adapter location.
+8. `docs/api.md`, `docs/data-model.md`; core ownership and migration location.
+9. `docs/web.md`, `docs/design-system.md`; component/lib layout.
+10. `docs/operations/hosting-heroku-vercel.md`; deploy paths.
+11. `docs/decisions/README.md`; add ADR 0012 and 0013.
 
 Rules:
 

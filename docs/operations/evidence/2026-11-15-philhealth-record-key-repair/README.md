@@ -1,4 +1,4 @@
-# PhilHealth source-record key repair — 15 November 2026
+# PhilHealth source-record key repair: 15 November 2026
 
 ## What was wrong
 

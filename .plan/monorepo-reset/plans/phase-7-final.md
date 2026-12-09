@@ -1,9 +1,9 @@
-# Phase 7 — Final verification and cleanup
+# Phase 7: Final verification and cleanup
 
-> **Goal** — Prove the reset is complete, remove only reviewed leftovers, and leave a closeout record.
-> **Change type** — Cleanup and verification. No behavior changes.
-> **Depends on** — Phase 6 exit gate.
-> **Exit gate** — The clean-checkout gate passes, structural invariants hold, and the evidence index
+> **Goal**: Prove the reset is complete, remove only reviewed leftovers, and leave a closeout record.
+> **Change type**: Cleanup and verification. No behavior changes.
+> **Depends on**: Phase 6 exit gate.
+> **Exit gate**: The clean-checkout gate passes, structural invariants hold, and the evidence index
 > is complete.
 
 ## 1. Preconditions
@@ -162,7 +162,8 @@ cargo clippy --manifest-path apps/ingestion/rust/Cargo.toml --workspace --all-ta
 uv run --group native maturin develop --release \
   --manifest-path apps/ingestion/rust/philfacilities-native/Cargo.toml --features python
 uv run pytest --require-integration -q
-PHILFACILITIES_DISABLE_NATIVE=1 uv run pytest -q
+# Fallback: run with the extension absent so HAS_NATIVE=False.
+uv run pytest -q
 ```
 
 If a service is required for e2e, start it exactly as CI does. Save the log.
@@ -280,7 +281,7 @@ docs/operations/evidence/2026-12-02-monorepo-reset/
 Write `var/reports/monorepo-reset/FINAL.md`:
 
 ```markdown
-# Monorepo reset — final report
+# Monorepo reset: final report
 
 ## Result
 - Apps: website, ingestion, api

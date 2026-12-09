@@ -1,4 +1,4 @@
-# 0011 — Native full-text and trigram search with deterministic intent
+# 0011: Native full-text and trigram search with deterministic intent
 
 - **Status:** Accepted
 - **Date:** 2026-11-24

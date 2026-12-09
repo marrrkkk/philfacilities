@@ -1,4 +1,4 @@
-# PhilHealth Antenatal re-ingestion — 16 November 2026
+# PhilHealth Antenatal re-ingestion: 16 November 2026
 
 ## Why
 
@@ -39,7 +39,7 @@ pending snapshot from an earlier row was invisible. The function now checks
 Command:
 
 ```text
-uv run philfacilities-ingest load-philhealth --file EMCB-ANTE_093026.pdf
+uv run philfacilities-ingest source run philhealth --file EMCB-ANTE_093026.pdf
 ```
 
 Outcome:
@@ -77,7 +77,7 @@ profile and accreditation, but emits no facility subtype, so it cannot overwrite
 the physical facility classification. A dry normalize check returns 3,221
 candidates with 0 non-null subtypes and 3,221 Antenatal provider categories.
 Regression coverage:
-`apps/ingest/tests/test_parsers.py::test_philhealth_antenatal_rows_do_not_overwrite_facility_subtype`.
+`apps/ingestion/tests/test_parsers.py::test_philhealth_antenatal_rows_do_not_overwrite_facility_subtype`.
 
 ## Reprocess limitation
 

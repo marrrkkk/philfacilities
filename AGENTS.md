@@ -1,4 +1,4 @@
-# AGENTS.md — PhilFacilities
+# AGENTS.md: PhilFacilities
 
 Short operating brief for agents and automated contributors. The complete documentation for developers and agents is [`docs/README.md`](docs/README.md). Read it before changing anything, then follow only the route that matches your task.
 
@@ -28,7 +28,7 @@ Decisions are in [`docs/decisions/`](docs/decisions/); dated operational evidenc
 
 ## Non-negotiable rules
 
-Rationale and enforcement live in the linked documents — do not guess.
+Rationale and enforcement live in the linked documents; do not guess.
 
 1. Preserve source values and raw releases; never overwrite source truth. ([Data model](docs/data-model.md), [Ingestion](docs/ingestion.md))
 2. Publish only after a recorded rights decision. Explicit restrictions, agreements, and personal data still control. ([Data policy](docs/data-policy.md))
@@ -58,6 +58,6 @@ Integration tests require a dedicated database whose name ends in `_test` (defau
 ## Working style
 
 - Work in small vertical slices; add tests and update the relevant doc in the same change.
-- Inspect the authoritative source before editing — never guess tokens, vocabularies, or source facts.
+- Inspect the authoritative source before editing; never guess tokens, vocabularies, or source facts.
 - Run the relevant checks before declaring completion. Avoid speculative abstractions.
 - If code and prose disagree, fix both in the same change.

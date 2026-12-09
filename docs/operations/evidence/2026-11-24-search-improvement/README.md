@@ -1,4 +1,4 @@
-# Search improvement verification — 2026-11-24
+# Search improvement verification: 2026-11-24
 
 Implements [ADR 0011](../../../decisions/0011-smart-search.md). Synthetic fixture probes and
 the synthetic demo database are used for correctness; the local working snapshot
@@ -39,7 +39,7 @@ uv run python scripts/api_benchmark.py --samples 5 --warmup 1 --timeout 60 --jso
 see api-benchmark-real.json
 ```
 
-Real-snapshot smoke benchmark (p95, 5 samples, serial loopback — **not** a load test):
+Real-snapshot smoke benchmark (p95, 5 samples, serial loopback; **not** a load test):
 
 | Endpoint | p95 ms |
 |---|---|

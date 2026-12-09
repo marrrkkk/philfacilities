@@ -1,8 +1,8 @@
-# Appendix — Command map
+# Appendix: Command map
 
-> **Purpose** — Every command that changes because of the reset, in one table.
-> **Rule** — A command that did not change is not repeated. Public commands keep their behavior.
-> **Verification** — Run each new command once during Phase 4 and save the output.
+> **Purpose**: Every command that changes because of the reset, in one table.
+> **Rule**: A command that did not change is not repeated. Public commands keep their behavior.
+> **Verification**: Run each new command once during Phase 4 and save the output.
 
 ## 1. Setup and install
 
@@ -94,8 +94,8 @@ rust-anything report  apps/ingestion/rust/<unit>-rs
 | `uv run python scripts/generate_data_reports.py` | `uv run python apps/ingestion/scripts/generate_data_reports.py` |
 | `scripts/refresh_approved_sources.sh` | `apps/ingestion/scripts/refresh_approved_sources.sh` |
 | `uv run python scripts/check_markdown_links.py` | Unchanged path |
-| — | `uv run python scripts/check_import_boundaries.py` |
-| — | `uv run python scripts/check_repo_layout.py` |
+| none | `uv run python scripts/check_import_boundaries.py` |
+| none | `uv run python scripts/check_repo_layout.py` |
 
 ## 7. OpenAPI and generated types
 
@@ -133,7 +133,7 @@ The API import package did not move, so the OpenAPI generation command is unchan
 | `scripts/publish_deploy.sh` | Unchanged path |
 | `scripts/smoke_check.sh` | Unchanged path |
 | `scripts/db_*.sh` | Unchanged path |
-| Vercel project root `/` | Vercel project root `apps/website` |
+| Vercel project root `/` | Unchanged: root stays `/`, build filters `@philfacilities/website` |
 | Heroku `Procfile` process | Unchanged |
 
 ## 10. CI

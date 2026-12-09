@@ -1,9 +1,9 @@
 # Architecture
 
-> **Purpose** — Describe the services, their boundaries, the data flow, and where to change what.
-> **Audience** — Developers and agents making cross-cutting changes.
-> **Authoritative sources** — the code under `apps/` and `packages/`; decisions in [`decisions/`](decisions/).
-> **See also** — [Getting started](getting-started.md) · [Data model](data-model.md) · [Public API](api.md) · [Ingestion](ingestion.md)
+> **Purpose**: Describe the services, their boundaries, the data flow, and where to change what.
+> **Audience**: Developers and agents making cross-cutting changes.
+> **Authoritative sources**: the code under `apps/` and `packages/`; decisions in [`decisions/`](decisions/).
+> **See also**: [Getting started](getting-started.md) · [Data model](data-model.md) · [Public API](api.md) · [Ingestion](ingestion.md)
 
 ## 1. System shape
 
@@ -57,19 +57,19 @@ Key modules: `main.py` (app, middleware, health), `api/` (route families), `serv
 
 ### Shared core (`packages/core`)
 
-- `domain/` — pure Python taxonomy, rights vocabulary, correction allowlist, text normalization, UUIDv7. No ORM or HTTP.
-- `db/` — the single SQLAlchemy metadata and model set (split by schema domain), publication predicates, and shared materialized-view helpers.
+- `domain/`: pure Python taxonomy, rights vocabulary, correction allowlist, text normalization, UUIDv7. No ORM or HTTP.
+- `db/`: the single SQLAlchemy metadata and model set (split by schema domain), publication predicates, and shared materialized-view helpers.
 - Both apps import core. Neither re-exports or forks it; migrations import core models but stay in `apps/api` because the API deployable applies them.
 
 ### Ingest (`apps/ingestion`)
 
-- `sources/registry_data.py` + `sources/catalog.py` — the single source registry and connector catalog.
-- `sources/connectors/` — acquisition: URLs, paging, conditional requests, signatures, PDF indexes, OSM layers.
-- `sources/<source>.py` — adapters that only `parse → validate → normalize`.
-- `pipeline/` — release preservation, staging, canonical writes, geography, stats, run reporting.
-- `source_runner.py` — generic `run_source`, `validate_source`, `run_selection`.
-- `acquisition.py`, `storage.py`, `validators.py`, `matching.py`, `fusion.py`, `release_rollback.py` — shared machinery.
-- `cli.py` and `commands/` — Typer apps and command bodies grouped by domain.
+- `sources/registry_data.py` + `sources/catalog.py`: the single source registry and connector catalog.
+- `sources/connectors/`: acquisition: URLs, paging, conditional requests, signatures, PDF indexes, OSM layers.
+- `sources/<source>.py`: adapters that only `parse → validate → normalize`.
+- `pipeline/`: release preservation, staging, canonical writes, geography, stats, run reporting.
+- `source_runner.py`: generic `run_source`, `validate_source`, `run_selection`.
+- `acquisition.py`, `storage.py`, `validators.py`, `matching.py`, `fusion.py`, `release_rollback.py`: shared machinery.
+- `cli.py` and `commands/`: Typer apps and command bodies grouped by domain.
 
 No source-specific branch belongs in `pipeline/`; new sources register metadata and a connector. See [Ingestion](ingestion.md).
 

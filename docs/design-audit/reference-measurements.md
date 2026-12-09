@@ -1,4 +1,4 @@
-# BetterGov Fellowship — measured reference tokens
+# BetterGov Fellowship: measured reference tokens
 
 **Reference:** https://fellowship.bettergov.ph/  
 **Inspected:** 14 November 2026, real Chromium session via Playwright 1.65.1 (headless, deviceScaleFactor 1).  
@@ -93,7 +93,7 @@ Measured CSS custom properties: `--fs-label: clamp(.6875rem, .85vw, .875rem)`,
 | Button border | 1px solid | 1px solid | 1px solid | 1px solid | `--button-border` |
 | Radius | 0px (all buttons, tags, cards, inputs) | 0 | 0 | 0 | `--radius: 0` |
 | Section vertical padding | 60px top | 60px | 60px | 50.64px | `--section-py` |
-| Menu link height | — | — | — | 52px | mobile menu |
+| Menu link height | n/a | n/a | n/a | 52px | mobile menu |
 
 The reference deliberately uses **square corners** for buttons, tags, and boxes. Do not round them into
 default shadcn pills. Panels may use `1px` rules instead of shadows.
@@ -171,7 +171,7 @@ default shadcn pills. Panels may use `1px` rules instead of shadows.
   full-width mobile menu panel with 52px rows.
 - Fonts are loaded with `next/font/google` for Inter Tight, Archivo, and Inter, with `display: swap`.
 
-## 10. BetterGov open-data portal — directory pattern reference
+## 10. BetterGov open-data portal: directory pattern reference
 
 **Reference:** https://data.bettergov.ph/ (home and `/datasets`)
 

@@ -1,9 +1,9 @@
 # Operations
 
-> **Purpose** — Developer-facing operating guide: configuration, database, jobs, monitoring, release/rollback, and launch gaps.
-> **Audience** — Operators and agents deploying or maintaining an instance.
-> **Runbooks** — [Source monitoring](operations/source-monitoring-runbook.md) · [Backup and restore](operations/backup-restore-runbook.md) · [Incident response](operations/incident-runbook.md) · [Security review](operations/security-review.md)
-> **See also** — [Getting started](getting-started.md) · [Ingestion](ingestion.md) · [MCP](mcp.md)
+> **Purpose**: Developer-facing operating guide: configuration, database, jobs, monitoring, release/rollback, and launch gaps.
+> **Audience**: Operators and agents deploying or maintaining an instance.
+> **Runbooks**: [Source monitoring](operations/source-monitoring-runbook.md) · [Backup and restore](operations/backup-restore-runbook.md) · [Incident response](operations/incident-runbook.md) · [Security review](operations/security-review.md)
+> **See also**: [Getting started](getting-started.md) · [Ingestion](ingestion.md) · [MCP](mcp.md)
 
 ## 1. Environments
 
@@ -62,7 +62,7 @@ The web app calls the API over HTTP; ingest writes the database and raw store; t
 | `PHILFACILITIES_MCP_ALLOWED_HOSTS` / `ALLOWED_ORIGINS` | MCP | Required Host/Origin allowlists for hosted use |
 | `PHILFACILITIES_MCP_FORWARDED_ALLOW_IPS` | MCP | Trusted proxy addresses |
 
-The web app issues a fresh nonce CSP per document in `apps/website/src/proxy.ts`; the root layout awaits `connection()` so Next.js can attach it. The policy derives an optional direct API origin from `NEXT_PUBLIC_API_URL` and tile origin from `NEXT_PUBLIC_MAP_TILE_URL` — re-check both after changing providers.
+The web app issues a fresh nonce CSP per document in `apps/website/src/proxy.ts`; the root layout awaits `connection()` so Next.js can attach it. The policy derives an optional direct API origin from `NEXT_PUBLIC_API_URL` and tile origin from `NEXT_PUBLIC_MAP_TILE_URL`; re-check both after changing providers.
 
 ## 4. Database
 
@@ -82,7 +82,7 @@ The tested local procedure, RPO/RTO targets, and production steps are in the [ba
 
 `infra/compose.yaml` runs the local `db` with 1 GB `shared_buffers`, 512 MB
 `maintenance_work_mem`, 4 GB `max_wal_size`, parallel maintenance workers, and
-`shm_size: 1.5gb` (sized for the 5.8 GiB workstation budget — keep ingest workers
+`shm_size: 1.5gb` (sized for the 5.8 GiB workstation budget; keep ingest workers
 plus PostgreSQL inside ~4.5 GiB to avoid swap thrashing). Ingest sessions turn
 off LLVM JIT and, by default, `synchronous_commit`; set
 `PHILFACILITIES_SYNCHRONOUS_COMMIT=true` where strict crash-commit visibility is
@@ -94,7 +94,7 @@ after manual canonical edits that bypass the publication hook.
 
 Content-addressed layout: `var/raw/<agency>/<dataset>/<release>/<sha256>-<filename>`. With S3 configured, the same abstraction stores objects in the bucket. Preserve the exact agency file/response, URL and retrieval time, HTTP metadata, source publication/reference date, SHA-256, terms/access classification, and parser version/release label.
 
-Private ACL by default; do not public-host a raw file unless terms permit — publish derived fields and metadata instead. Filesystem writes are atomic and reads verify the manifest; S3 reads verify object `sha256` metadata. A mismatch raises `RawStoreIntegrityError`; the store is never repaired in place. Preserve failed evidence and reacquire from the source.
+Private ACL by default; do not public-host a raw file unless terms permit; publish derived fields and metadata instead. Filesystem writes are atomic and reads verify the manifest; S3 reads verify object `sha256` metadata. A mismatch raises `RawStoreIntegrityError`; the store is never repaired in place. Preserve failed evidence and reacquire from the source.
 
 ## 6. Scheduled jobs
 
@@ -116,12 +116,12 @@ The workflow requires a `PHILFACILITIES_DATABASE_URL` secret and skips cleanly w
 
 Production monitoring and paging are **not configured**. Use `scripts/smoke_check.sh` as a post-deploy/uptime check.
 
-- **API** — uptime, error rate, p50/p95 latency, DB pool/query latency, 429 and 5xx rates. `apps/api/scripts/api_benchmark.py` is a local regression signal, not a load test.
-- **ETL** — last successful run per source, discovery/download failures, parser/schema drift, row-count anomalies, acceptance/rejection rates, quarantined releases, PSGC match rate, ambiguous matches, quality backlog, gate status.
-- **Web/map** — page/client errors, API failures, tile availability, map response sizes, accessibility regressions.
-- **MCP** — `/healthz`, `/readyz`, tool error rate, upstream 429/5xx. The server aggregates callers behind one IP: apply edge rate limiting to `/mcp` before public launch.
+- **API**: uptime, error rate, p50/p95 latency, DB pool/query latency, 429 and 5xx rates. `apps/api/scripts/api_benchmark.py` is a local regression signal, not a load test.
+- **ETL**: last successful run per source, discovery/download failures, parser/schema drift, row-count anomalies, acceptance/rejection rates, quarantined releases, PSGC match rate, ambiguous matches, quality backlog, gate status.
+- **Web/map**: page/client errors, API failures, tile availability, map response sizes, accessibility regressions.
+- **MCP**: `/healthz`, `/readyz`, tool error rate, upstream 429/5xx. The server aggregates callers behind one IP: apply edge rate limiting to `/mcp` before public launch.
 
-`philfacilities-ingest monitoring` and `/v1/monitoring` show the latest check per dataset. `source check --due` exits `2` for actionable failures and can POST to the alert webhook; duplicate skips and dry runs are not incidents. A quarantined release is an operational signal — inspect its `QualityIssue` rows (`release_empty`, `acceptance_rate_below_floor`, `parse_error`, `row_count_anomaly`) before fixing the parser, relaxing the floor with a reviewed registry change, or reacquiring.
+`philfacilities-ingest monitoring` and `/v1/monitoring` show the latest check per dataset. `source check --due` exits `2` for actionable failures and can POST to the alert webhook; duplicate skips and dry runs are not incidents. A quarantined release is an operational signal; inspect its `QualityIssue` rows (`release_empty`, `acceptance_rate_below_floor`, `parse_error`, `row_count_anomaly`) before fixing the parser, relaxing the floor with a reviewed registry change, or reacquiring.
 
 ## 8. Release and rollback
 
@@ -133,6 +133,8 @@ Production monitoring and paging are **not configured**. Use `scripts/smoke_chec
 6. If withdrawal is needed, use `release-rollback` to restore captured canonical state; do not rewrite retained source records.
 
 A failed or below-floor new release is quarantined while the previous stays public. A parser-version change reprocesses automatically; use `source replay` when the fix must come from preserved bytes without re-downloading.
+
+For a full deterministic rebuild from preserved releases plus `data/curated/`, use the build orchestrator instead of running passes by hand: `philfacilities-ingest build run --dry-run` reports every stage without writing; `--apply --manifest-output <path>` runs the stages, writes the build manifest, and verifies it against the live database. The build stops at the first failed stage, and the provenance census (P1–P10) must return zero violations or the build is not publishable. Rollback stays per-feature: a correction is superseded by a new curated record, a merge is undone through its audit, and a campus edge is retracted by a superseding manifest — never by deleting a source release or a tombstone.
 
 ## 9. Incident and correction
 

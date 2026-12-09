@@ -1,7 +1,7 @@
-# Appendix — ADR drafts
+# Appendix: ADR drafts
 
-> **Purpose** — Ready-to-copy records for the two decisions the reset introduces.
-> **Rule** — In Phase 4, copy these into `docs/decisions/` with status `Accepted` if the phase is
+> **Purpose**: Ready-to-copy records for the two decisions the reset introduces.
+> **Rule**: In Phase 4, copy these into `docs/decisions/` with status `Accepted` if the phase is
 > approved. Keep the numbers and filenames:
 >
 > - `0012-repository-layout-and-shared-core.md`
@@ -18,11 +18,11 @@
 
 ---
 
-## 0012 — Three apps, shared core, and app-local Rust
+## 0012: Three apps, shared core, and app-local Rust
 
 - **Status:** Proposed (accept in Phase 4)
 - **Date:** 2026-12-02
-- **Supersedes:** Repository-layout details of ADR 0001 — Monorepo with independently deployable services
+- **Supersedes:** Repository-layout details of ADR 0001; Monorepo with independently deployable services
 
 ### Context
 
@@ -132,12 +132,12 @@ Negative and costs:
 - [02-target-architecture.md](../02-target-architecture.md)
 - [04-migration-plan.md](../04-migration-plan.md)
 - [05-rust-migration.md](../05-rust-migration.md)
-- ADR 0001 — Monorepo with independently deployable services
-- ADR 0009 — MCP is a public-API-only read adapter
+- ADR 0001; Monorepo with independently deployable services
+- ADR 0009; MCP is a public-API-only read adapter
 
 ---
 
-## 0013 — Rust only for measured hot paths
+## 0013: Rust only for measured hot paths
 
 - **Status:** Proposed (accept in Phase 4)
 - **Date:** 2026-12-02

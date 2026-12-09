@@ -164,7 +164,7 @@ One person may hold multiple roles in a small team, but the incident commander s
 Initial update template:
 
 ```text
-[SEV-N] PhilFacilities incident — <short description>
+[SEV-N] PhilFacilities incident; <short description>
 Status: investigating | identified | monitoring | resolved
 Impact: <who/what is affected>
 Started: <UTC timestamp>

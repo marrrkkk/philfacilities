@@ -1,9 +1,9 @@
-# Phase 1 — Structure: three apps, MCP package, app-local Rust
+# Phase 1: Structure: three apps, MCP package, app-local Rust
 
-> **Goal** — Reach the requested folder shape with path-only changes.
-> **Change type** — Moves and path references only. No logic, schema, or API changes.
-> **Depends on** — Phase 0 checkpoint and baseline.
-> **Exit gate** — `apps/` contains exactly `website`, `ingestion`, `api`; no root Cargo; the full
+> **Goal**: Reach the requested folder shape with path-only changes.
+> **Change type**: Moves and path references only. No logic, schema, or API changes.
+> **Depends on**: Phase 0 checkpoint and baseline.
+> **Exit gate**: `apps/` contains exactly `website`, `ingestion`, `api`; no root Cargo; the full
 > suite, native tests, web build, and link check pass.
 
 ## 1. Preconditions
@@ -246,9 +246,9 @@ apps/api/alembic.ini
 apps/api/migrations/
 ```
 
-They move to `packages/core` in Phase 2, together with the models. Moving them in Phase 1 would mix a
-path move with a schema-ownership change and force a migration-command rewrite before the core
-package exists.
+The models move to `packages/core` in Phase 2. Migrations stay in `apps/api` with only their import
+lines updated. Moving them in Phase 1 would mix a path move with a schema-ownership change and
+force a migration-command rewrite before the core package exists.
 
 Update only the path strings caused by the app renames. There should be none for the API, but check:
 
@@ -317,7 +317,7 @@ Update `.github/workflows/ci.yml` paths so the pipeline still works:
 +        run: pnpm --filter @philfacilities/website test:e2e
 ```
 
-Keep the Alembic path as `apps/api/alembic.ini` in this phase; Phase 2 changes it.
+Keep the Alembic path as `apps/api/alembic.ini`; Phase 2 updates migration imports, not the path.
 
 Also update the workflow path filters, if any. The current workflow has none, so only commands and
 artifact paths need changes.
@@ -335,14 +335,14 @@ grep -RIn --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.venv \
 
 Expected files include:
 
-- `README.md` — repository map;
-- `AGENTS.md` — command list and read-first table;
-- `docs/README.md` — repository map and canonical sources;
-- `docs/architecture.md` — service table and tree;
-- `docs/getting-started.md` — setup and commands;
-- `docs/testing.md` — test locations;
+- `README.md`: repository map;
+- `AGENTS.md`: command list and read-first table;
+- `docs/README.md`: repository map and canonical sources;
+- `docs/architecture.md`: service table and tree;
+- `docs/getting-started.md`: setup and commands;
+- `docs/testing.md`: test locations;
 - `docs/web.md`, `docs/api.md`, `docs/ingestion.md`, `docs/adding-a-source.md` where paths appear;
-- `docs/operations/hosting-heroku-vercel.md` — deploy paths (Alembic stays for now);
+- `docs/operations/hosting-heroku-vercel.md`: deploy paths (Alembic stays for now);
 - `docs/decisions/README.md` only if it indexes paths; historical ADRs keep their text.
 
 Do not rewrite historical ADRs or dated evidence. If a live doc quotes a historical command, update
@@ -438,7 +438,7 @@ restore the root workspace temporarily; do not leave a half-moved crate.
 
 ## 14. Do not
 
-- Do not move models, migrations, or shared vocabularies. That is Phase 2.
+- Do not move models or shared vocabularies. That is Phase 2. Migrations stay in `apps/api`.
 - Do not reorganize ingestion modules. That is Phase 3.
 - Do not rename Python import packages.
 - Do not change the API base path, routes, or response models.

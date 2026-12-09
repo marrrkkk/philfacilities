@@ -1,4 +1,4 @@
-# Ingestion performance evidence — 2026-11-16
+# Ingestion performance evidence: 2026-11-16
 
 This directory holds the before/after measurements for the ingestion pipeline
 refactor. The current pipeline behavior is documented in
@@ -52,15 +52,15 @@ updates facilities created by the current page.
 
 | Workload | Target | Before | After | Result |
 |---|---|---|---|---|
-| EBEIS first bulk load (19 files, 83,218 rows) | ≥3× faster | 2,103.1 s / 666,164 SQL | 573.0 s / 1,710 SQL | **3.67× faster — pass** |
-| EBEIS NCR first write (5,055 rows) | ≥3× faster | 114.8 s / 40,467 SQL | 32.7 s / 109 SQL | **3.51× faster — pass** |
-| EBEIS stale-duplicate reparse (5,055 rows) | ≥5× reprocess | 261.9 s / 91,076 SQL | 35.8 s / 277 SQL | **7.31× faster — pass** |
+| EBEIS first bulk load (19 files, 83,218 rows) | ≥3× faster | 2,103.1 s / 666,164 SQL | 573.0 s / 1,710 SQL | **3.67× faster; pass** |
+| EBEIS NCR first write (5,055 rows) | ≥3× faster | 114.8 s / 40,467 SQL | 32.7 s / 109 SQL | **3.51× faster; pass** |
+| EBEIS stale-duplicate reparse (5,055 rows) | ≥5× reprocess | 261.9 s / 91,076 SQL | 35.8 s / 277 SQL | **7.31× faster; pass** |
 | EBEIS unchanged-release reprocess | reference only | 2.1 s / 16 SQL | 2.5 s / 27 SQL | 0.86× (sub-3 s no-op path; not the ≥5× reparse target) |
-| OSM 6-layer first write (100,772 parsed) | ≥2× faster | 2,354.6 s / 651,609 SQL | 914.8 s / 2,008 SQL | **2.57× faster — pass** |
-| OSM peak RSS | ≤50% of baseline | 1,408.1 MiB | 1,454.3 MiB | **+3.3% — target missed** |
+| OSM 6-layer first write (100,772 parsed) | ≥2× faster | 2,354.6 s / 651,609 SQL | 914.8 s / 2,008 SQL | **2.57× faster; pass** |
+| OSM peak RSS | ≤50% of baseline | 1,408.1 MiB | 1,454.3 MiB | **+3.3%; target missed** |
 | PhilHealth reprocess | ≥2× faster | 649.8 s / 411 SQL | not re-run | **unverified** |
 | Apply-stage SQL | scales with batches | 666,164 / 651,609 / 91,076 | 1,710 / 2,008 / 277 | **pass; 325–390× fewer statements** |
-| Golden replay | identical counts/hash | — | — | **pass** (`apps/ingest/tests/test_golden_replay.py`) |
+| Golden replay | identical counts/hash | n/a | n/a | **pass** (`apps/ingestion/tests/test_golden_replay.py`) |
 
 ### Missed or unverified targets
 
@@ -85,10 +85,10 @@ updates facilities created by the current page.
 
 ## Golden replay
 
-`apps/ingest/tests/test_golden_replay.py` loads the deterministic synthetic
+`apps/ingestion/tests/test_golden_replay.py` loads the deterministic synthetic
 dataset twice and compares facility, source-record, assertion, link, release,
 and publication counts and a canonical field hash. It runs against the
-PostGIS test database with `uv run pytest apps/ingest/tests/test_golden_replay.py`.
+PostGIS test database with `uv run pytest apps/ingestion/tests/test_golden_replay.py`.
 
 ## Notes and limitations
 

@@ -1,4 +1,4 @@
-# 0013 — Rust only for measured hot paths
+# 0013: Rust only for measured hot paths
 
 - **Status:** Accepted
 - **Date:** 2026-12-02

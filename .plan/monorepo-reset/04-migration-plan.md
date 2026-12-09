@@ -1,8 +1,8 @@
-# 04 — Migration plan
+# 04: Migration plan
 
-> **Purpose** — Sequence the reset so every step is reversible and independently reviewable.
-> **Rule** — A phase is not "mostly done"; its exit gate passes or the next phase does not start.
-> **Baseline** — The current tree is dirty. Phase 0 exists specifically to avoid losing work.
+> **Purpose**: Sequence the reset so every step is reversible and independently reviewable.
+> **Rule**: A phase is not "mostly done"; its exit gate passes or the next phase does not start.
+> **Baseline**: The current tree is dirty. Phase 0 exists specifically to avoid losing work.
 
 ## 1. Strategy
 
@@ -25,7 +25,7 @@ combine two Rust units in one gate.
 
 | Phase | Change type | Main outcome | Depends on |
 |---|---|---|---|
-| 0 | None | Checkpoint, baseline, reproducible measurements | — |
+| 0 | None | Checkpoint, baseline, reproducible measurements | none |
 | 1 | Path-only | `website`, `ingestion`, `api`; MCP package; app-local Rust; fixtures moved | 0 |
 | 2 | Ownership | `packages/core` owns models, vocabularies, publication predicates | 1 |
 | 3 | Structure | App internals reorganized; tests/scripts moved; import boundaries enforced | 2 |
@@ -57,7 +57,7 @@ paths from Phase 1 and must not touch files that Phases 2–4 are moving.
 
 Detailed checklists are in the phase plans.
 
-### Phase 0 — Baseline
+### Phase 0: Baseline
 
 - Checkpoint the current work.
 - Install and verify the toolchain.
@@ -67,7 +67,7 @@ Detailed checklists are in the phase plans.
 
 Exit: checkpoint exists, baseline reports exist, no source move.
 
-### Phase 1 — Structure
+### Phase 1: Structure
 
 - `apps/web` → `apps/website`; package name `@philfacilities/website`.
 - `apps/ingest` → `apps/ingestion`.
@@ -80,7 +80,7 @@ Exit: checkpoint exists, baseline reports exist, no source move.
 
 Exit: exactly three apps, no root Cargo, all tests pass.
 
-### Phase 2 — Shared core
+### Phase 2: Shared core
 
 - Create `packages/core` with `domain/` and `db/`.
 - Move taxonomy, rights, publication predicates, correction allowlist, text normalization, UUIDv7.
@@ -95,7 +95,7 @@ Exit: exactly three apps, no root Cargo, all tests pass.
 Exit: `apps/ingestion` has zero imports from `philfacilities_api`; `apps/api` migrations run against
 core models and the schema head is unchanged.
 
-### Phase 3 — Boundaries
+### Phase 3: Boundaries
 
 - Reorganize ingestion into `acquisition/`, `domain/`, `sources/adapters/`, `pipeline/`,
   `reporting/`, `commands/`, and a single optional `native.py` wrapper.
@@ -107,7 +107,7 @@ core models and the schema head is unchanged.
 
 Exit: import graph matches the ownership matrix; full suite passes.
 
-### Phase 4 — Conventions
+### Phase 4: Conventions
 
 - Apply the naming and placement rules in [03-conventions.md](03-conventions.md).
 - Add short `README.md` files for each app/package: purpose, entry points, tests, env.
@@ -117,7 +117,7 @@ Exit: import graph matches the ownership matrix; full suite passes.
 
 Exit: convention audit and link check pass.
 
-### Phase 5 — CI and deployment
+### Phase 5: CI and deployment
 
 - Update GitHub Actions paths, caches, jobs, and the `ci-ok` aggregate.
 - Add the native Rust job and the import-boundary job.
@@ -128,7 +128,7 @@ Exit: convention audit and link check pass.
 - Verify a deployment dry run and a clean checkout install.
 Exit: CI green; deployment dry runs succeed.
 
-### Phase 6 — Rust
+### Phase 6: Rust
 
 - Profile first. Use `rust-anything profile` on a real workload.
 - Select one unit with a measured benefit.
@@ -141,7 +141,7 @@ Exit: CI green; deployment dry runs succeed.
 
 Exit: every port has a passing gate, benchmark, parity, fallback, and evidence. No whole-app lift.
 
-### Phase 7 — Final
+### Phase 7: Final
 
 - Remove empty old directories and build artifacts after review.
 - Run the complete verification matrix from a clean checkout.

@@ -1,8 +1,8 @@
-# 03 — Repository conventions
+# 03: Repository conventions
 
-> **Purpose** — Make the clean layout repeatable, not a one-time rearrangement.
-> **Audience** — Contributors and agents adding files after the reset.
-> **Rule** — If a new file does not fit one of these categories, stop and decide where it belongs
+> **Purpose**: Make the clean layout repeatable, not a one-time rearrangement.
+> **Audience**: Contributors and agents adding files after the reset.
+> **Rule**: If a new file does not fit one of these categories, stop and decide where it belongs
 > before writing it.
 
 ## 1. Directory naming
@@ -24,66 +24,66 @@ documented exception, not an inconsistency to "fix" later.
 
 ### `apps/website`
 
-- `src/app/**` — routes only. A route file should compose components and fetch data; it should not
+- `src/app/**`: routes only. A route file should compose components and fetch data; it should not
   contain large presentational blocks.
-- `src/components/<feature>/**` — feature components. `ui/` holds generic primitives only.
-- `src/lib/api/**` — all API base-URL, fetch, cache, and error handling. No component constructs an
+- `src/components/<feature>/**`: feature components. `ui/` holds generic primitives only.
+- `src/lib/api/**`: all API base-URL, fetch, cache, and error handling. No component constructs an
   API URL by hand.
-- `src/lib/env.ts` — the only place that reads `process.env`. Validate at module load and export
+- `src/lib/env.ts`: the only place that reads `process.env`. Validate at module load and export
   typed values.
-- `e2e/**` — Playwright specs named `<feature>.spec.ts`.
-- `scripts/**` — website-only build, capture, and responsive-check scripts.
+- `e2e/**`: Playwright specs named `<feature>.spec.ts`.
+- `scripts/**`: website-only build, capture, and responsive-check scripts.
 - Never import `philfacilities_api`, `philfacilities_ingest`, `philfacilities_core`, or a database
   driver.
 
 ### `apps/ingestion`
 
-- `acquisition/**` — HTTP, conditional requests, storage, manifests, probes, scrapers, OCR helpers.
-- `domain/**` — pure identity, matching, fusion, labeling, correction, and normalization logic.
-- `sources/adapters/**` — one source adapter per source. `parse -> validate -> normalize` only.
-- `sources/connectors/**` — acquisition connectors (URLs, paging, PDF indexes, OSM layers).
-- `sources/registry.py`, `registry_data.py`, `catalog.py` — source metadata and registration.
-- `pipeline/**` — release preservation, staging, canonical writes, geography, statistics, replay.
-- `reporting/**` — source reports, inventory, coverage reports, rebuild reports.
-- `commands/**` — Typer command bodies grouped by domain.
-- `native.py` — the optional Python wrapper over the Rust extension. Keep the pure-Python fallback.
-- `fixtures/**` — deterministic synthetic fixtures and their manifest.
-- `rust/**` — the app-local Cargo workspace.
+- `acquisition/**`: HTTP, conditional requests, storage, manifests, probes, scrapers, OCR helpers.
+- `domain/**`: pure identity, matching, fusion, labeling, correction, and normalization logic.
+- `sources/adapters/**`: one source adapter per source. `parse -> validate -> normalize` only.
+- `sources/connectors/**`: acquisition connectors (URLs, paging, PDF indexes, OSM layers).
+- `sources/registry.py`, `registry_data.py`, `catalog.py`: source metadata and registration.
+- `pipeline/**`: release preservation, staging, canonical writes, geography, statistics, replay.
+- `reporting/**`: source reports, inventory, coverage reports, rebuild reports.
+- `commands/**`: Typer command bodies grouped by domain.
+- `native.py`: the optional Python wrapper over the Rust extension. Keep the pure-Python fallback.
+- `fixtures/**`: deterministic synthetic fixtures and their manifest.
+- `rust/**`: the app-local Cargo workspace.
 - No source-specific branch belongs in `pipeline/`. A new source registers metadata and an adapter.
 
 ### `apps/api`
 
-- `api/**` — one router module per endpoint family. Routers validate input, call services, and
+- `api/**`: one router module per endpoint family. Routers validate input, call services, and
   return response models. No SQL in a router.
-- `services/**` — query and response assembly. A service may use `core.db` and `core.domain`.
-- `schemas/**` — Pydantic response/request models grouped by domain. Re-export only from
+- `services/**`: query and response assembly. A service may use `core.db` and `core.domain`.
+- `schemas/**`: Pydantic response/request models grouped by domain. Re-export only from
   `schemas/__init__.py` when a stable import surface is useful.
-- `config.py`, `db.py`, `errors.py`, `middleware.py`, `pagination.py`, `csv_safety.py` — app-wide
+- `config.py`, `db.py`, `errors.py`, `middleware.py`, `pagination.py`, `csv_safety.py`: app-wide
   infrastructure.
-- `migrations/**`, `alembic.ini` — the ordered schema history and runner. Migrations import
+- `migrations/**`, `alembic.ini`: the ordered schema history and runner. Migrations import
   `philfacilities_core`; they never import ingestion.
-- `mcp_mount.py` — the optional thin host for `packages/mcp`; no MCP tool logic here.
+- `mcp_mount.py`: the optional thin host for `packages/mcp`; no MCP tool logic here.
 - Never import ingestion, parser, acquisition, or report code.
 
 ### `packages/core`
 
-- `domain/**` — pure Python. No SQLAlchemy, FastAPI, Typer, HTTP, or app imports.
-- `db/**` — SQLAlchemy models, base metadata, publication predicates, materialized-view names,
+- `domain/**`: pure Python. No SQLAlchemy, FastAPI, Typer, HTTP, or app imports.
+- `db/**`: SQLAlchemy models, base metadata, publication predicates, materialized-view names,
   shared search-view SQL.
 - No migrations, response schemas, routers, CLI commands, or source adapters. Alembic history stays
   in `apps/api` because that deployable applies it and some migrations depend on API read models.
 
 ### `packages/mcp`
 
-- `client.py` — HTTP client to `/v1`.
-- `server.py`, `http.py` — stdio and Streamable HTTP transports.
-- `tools/**` — curated tools. No endpoint dumps.
+- `client.py`: HTTP client to `/v1`.
+- `server.py`, `http.py`: stdio and Streamable HTTP transports.
+- `tools/**`: curated tools. No endpoint dumps.
 - No database driver, no SQLAlchemy, no API import, no second publication gate.
 
 ### `packages/api-client`
 
-- `openapi.json` — committed contract, generated from the API.
-- `src/schema.ts` — generated TypeScript. Do not hand-edit.
+- `openapi.json`: committed contract, generated from the API.
+- `src/schema.ts`: generated TypeScript. Do not hand-edit.
 - No runtime business logic.
 
 ## 3. Python conventions
@@ -108,7 +108,7 @@ documented exception, not an inconsistency to "fix" later.
 - All data fetching goes through `src/lib/api/`. A component may receive data as props but should
   not build a URL.
 - No `any` in new code unless an external boundary forces it; isolate and comment if so.
-- Formatting belongs in `src/lib/format/`, not inline in multiple components.
+- Formatting belongs in `src/lib/format.ts`, not inline in multiple components.
 - Environment variables are read only in `src/lib/env.ts` (plus Next.js config files).
 - Accessibility is part of the definition of done: keyboard path, focus state, labels, and axe
   checks for new interactive UI.

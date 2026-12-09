@@ -1,10 +1,10 @@
 # API developer-experience improvement plan
 
-> **Status** — Implemented (2026-11-21); retained as a historical design record. Phase gates passed in [the evidence file](operations/evidence/2026-11-21-api-dx-phase-gates.json).
-> **Audience** — API maintainers, web/MCP client developers, reviewers.
-> **Machine contract** — [`packages/api-client/openapi.json`](../packages/api-client/openapi.json) stays authoritative. This plan never proposes a second source of truth.
-> **Evidence** — Measured against the running local API and working PostgreSQL database on 2026-11-21. Re-measure before each phase gate; do not copy volatile counts into prose.
-> **See also** — [Public API](api.md) · [Data dictionary](data-dictionary.md) · [ADR 0007](decisions/0007-api-versioning-and-bulk-exports.md) · [Testing](testing.md)
+> **Status**: Implemented (2026-11-21); retained as a historical design record. Phase gates passed in [the evidence file](operations/evidence/2026-11-21-api-dx-phase-gates.json).
+> **Audience**: API maintainers, web/MCP client developers, reviewers.
+> **Machine contract**: [`packages/api-client/openapi.json`](../packages/api-client/openapi.json) stays authoritative. This plan never proposes a second source of truth.
+> **Evidence**: Measured against the running local API and working PostgreSQL database on 2026-11-21. Re-measure before each phase gate; do not copy volatile counts into prose.
+> **See also**: [Public API](api.md) · [Data dictionary](data-dictionary.md) · [ADR 0007](decisions/0007-api-versioning-and-bulk-exports.md) · [Testing](testing.md)
 
 ## 0. Goal, non-goals, and success measures
 
@@ -64,21 +64,21 @@ All numbers below were measured locally; timing figures are single-run observati
 
 Additional detail: in school profiles, `sector`, `school_management`, `division` and `district` are each ~45% filled; in health profiles, `licensing_status` is 27.8% filled. `source_count` is exactly `len(source_refs)` and `functions[]` on a summary duplicates `function_details[]` on detail.
 
-**Conclusion.** The fields are not useless *as data* — provenance and null-preservation are the product. They are useless *in the default response* for most consumers. Fix presentation, not the data model. The exceptions were `school.resources[]`, `services[]`, `roles[]` and `contacts[]`: each was populated for at most 1.4% of facilities, so migrations 0032 and 0033 removed the derived collections while leaving the source cells in the preserved releases and source records.
+**Conclusion.** The fields are not useless *as data*; provenance and null-preservation are the product. They are useless *in the default response* for most consumers. Fix presentation, not the data model. The exceptions were `school.resources[]`, `services[]`, `roles[]` and `contacts[]`: each was populated for at most 1.4% of facilities, so migrations 0032 and 0033 removed the derived collections while leaving the source cells in the preserved releases and source records.
 
 ### 1.3 Why it looks like "only schools and health"
 
 - The API describes itself that way: `apps/api/philfacilities_api/main.py` `DESCRIPTION` says "an independent, source-linked registry of Philippine schools and health facilities".
 - Only schools and health have dedicated list/detail endpoints, typed profiles, sub-resource endpoints, and bulk downloads. `utility` has a detail profile only; 13 other categories have no first-class surface.
-- `/v1` index and the headline fields of `/v1/statistics` name schools and health, although `by_category` contains all 16 categories.
-- The data really is concentrated: schools 106,527 (46.5%), health 70,582 (30.8%) — 77.2% of published records. Next are government offices 24,893, public spaces 10,120, transport 3,451.
+- `/v1` index and the headline fields of `/v1/statistics` name schools and health, although `by_category` contains all 18 categories.
+- The data really is concentrated: schools 106,527 (46.5%), health 70,582 (30.8%); 77.2% of published records. Next are government offices 24,893, public spaces 10,120, transport 3,451.
 - The cause is sourcing, not modeling: the strongest rights-cleared datasets are DepEd masterlists/EBEIS and DOH NHFR (e.g. 60,924-school masterlist, 44,799-facility NHFR). Government offices, libraries and public spaces largely arrive via OSM/HOT discovery layers, which cannot support authoritative domain profiles.
 
-The fix is to tell the truth about 16 categories and make the generic API work well for them — not to invent typed profiles for categories without authoritative sources.
+The fix is to tell the truth about 18 categories and make the generic API work well for them; not to invent typed profiles for categories without authoritative sources.
 
 ### 1.4 Error-envelope inconsistency
 
-`docs/api.md` §8 and `docs/data-dictionary.md` §15 document `{"error": {"code", "message", "details", "request_id"}}`. The implementation in `middleware.py::install_error_handlers` returns a **flat** object `{"code", "message", "details", "request_id"}`, and `tests/test_api_contract.py::test_validation_errors_use_the_same_envelope` locks that flat shape in. `schemas.py::ErrorBody` models the nested, unused shape and is not referenced anywhere. Currently the code and tests agree and only the docs are wrong; decide deliberately (§4.3).
+At the baseline, `docs/api.md` §8 and `docs/data-dictionary.md` §15 documented `{"error": {"code", "message", "details", "request_id"}}` while the implementation returned a **flat** object. That mismatch is resolved: `ErrorBody` in `apps/api/philfacilities_api/schemas/common.py` models the flat shape, `apps/api/tests/contract/test_api_contract.py::test_validation_errors_use_the_same_envelope` locks it in, and the docs describe the flat envelope.
 
 ### 1.5 Working-tree constraint
 
@@ -87,7 +87,7 @@ At the time of writing, the checkout has uncommitted user changes, including `ap
 ## 2. Design rules for every phase
 
 1. **Additive only.** New query parameters, new optional response fields, new endpoints. No removals, no renames, no changed defaults under `/v1`.
-2. **OpenAPI is the contract.** Every shape change requires `just openapi-export`, `just typegen`, and `uv run pytest tests/test_api_contract.py -q`. CI fails on drift.
+2. **OpenAPI is the contract.** Every shape change requires `just openapi-export`, `just typegen`, and `uv run pytest apps/api/tests/contract/test_api_contract.py -q`. CI fails on drift.
 3. **One gate.** Any new aggregate or endpoint must apply the same publication gate (`public_facility_index_filter()` for indexed reads, `public_source_record_condition()` for detail reads). Never compute statistics over internal or quarantined rows.
 4. **One vocabulary.** Use `/v1/taxonomy` and `taxonomy.py`; never hardcode a second category list in docs, clients, or snapshots.
 5. **Missing stays missing.** Do not turn absent values into `false`, `0`, `[]`-as-truth, or "closed". Do not infer operational status, ownership, or coordinates.
@@ -95,7 +95,7 @@ At the time of writing, the checkout has uncommitted user changes, including `ap
 7. **Tests + docs in the same change** as code ([Contributing](contributing.md)). Generated evidence goes to `var/reports/` or `docs/operations/evidence/` with a date, not into prose.
 8. **Small vertical slices.** Each phase is independently shippable and reversible.
 
-## 3. Phase 0 — Baseline and instrumentation
+## 3. Phase 0: Baseline and instrumentation
 
 **Purpose:** make the claims in §1 reproducible and give later phases a regression gate.
 
@@ -118,18 +118,18 @@ At the time of writing, the checkout has uncommitted user changes, including `ap
 - Counts for at least `relationships` and `postal_code` match §1.2 within a documented tolerance.
 - Evidence file is dated and contains the gate definition used.
 
-## 4. Phase 1 — First shippable slice
+## 4. Phase 1: First shippable slice
 
 Three independent items; ship in this order.
 
-### 4.1 `GET /v1/fields` — field-coverage endpoint
+### 4.1 `GET /v1/fields`: field-coverage endpoint
 
 **Problem solved:** a developer can currently only discover by trial and error that `relationships[]` is always empty.
 
 **Design**
 
 - New endpoint `GET /v1/fields`, tag `facilities` (or `system` if reviewers prefer), `response_model=FieldCoverageResponse`.
-- New schemas in `apps/api/philfacilities_api/schemas.py`:
+- New schemas in `apps/api/philfacilities_api/schemas/`:
 
   ```text
   FieldCoverageEntry:
@@ -149,7 +149,7 @@ Three independent items; ship in this order.
   ```
 
 - Scope denominators must be explicit: `school.sector` is eligible only for public schools, `health.licensing_status` only for public health facilities, `location.postal_code` only for facilities with a current location. Do not divide by all facilities and mislead consumers.
-- Counts are derived from the canonical tables behind the existing fields — never a hand-maintained list of "important" fields. Generate the field list from a single declarative mapping in one module (e.g. `services/field_coverage.py`) that maps schema path → table/column/join and scope. That mapping is the implementation detail, not a second public vocabulary.
+- Counts are derived from the canonical tables behind the existing fields; never a hand-maintained list of "important" fields. Generate the field list from a single declarative mapping in one module (e.g. `services/field_coverage.py`) that maps schema path → table/column/join and scope. That mapping is the implementation detail, not a second public vocabulary.
 - Use `conditional_json(request, payload, max_age=3600)` so repeated calls are cached and ETag-able. If a single aggregation query exceeds ~500 ms on the full dataset, replace it with a materialized view refreshed after publication; that is a migration and must be its own sub-slice with a rollback plan.
 - Add `"fields": "/v1/fields"` to the `/v1` index in `main.py`.
 - Document in [Data dictionary](data-dictionary.md) §1 ("Reading rules") and add the endpoint to [api.md](api.md) §4.
@@ -174,7 +174,7 @@ Three independent items; ship in this order.
   GET /v1/facilities/{facility_id}?view=full|compact    (default: full)
   ```
 
-- Add `FacilityCompact` to `schemas.py` — the minimal identity/location set already produced by `build_summaries()`:
+- Add `FacilityCompact` to `schemas.py`; the minimal identity/location set already produced by `build_summaries()`:
 
   ```text
   id, slug, display_name, facility_type, facility_subtype, inclusion_class,
@@ -192,7 +192,7 @@ Three independent items; ship in this order.
 
 - Contract: parameter appears in OpenAPI with both literals; both views share `id`/`display_name`; default response equals the pre-change snapshot (add a golden snapshot of key set and values).
 - Integration: compact payload < 2.5 KB on a representative facility; no `sources`, `school`, `health`, `contacts`, `relationships` keys; full view still contains them; 404 behavior unchanged; publication gate still applied for both views; slug aliases still resolve.
-- Web/MCP clients keep using the full view — no client changes required in this slice.
+- Web/MCP clients keep using the full view; no client changes required in this slice.
 
 **Acceptance:** compact ≤ 12 keys and ≤ 2.5 KB; `view=full` golden snapshot unchanged; no new DB queries per request; docs and generated client updated.
 
@@ -204,16 +204,16 @@ Three independent items; ship in this order.
 
 **Tasks**
 
-1. Change `schemas.py::ErrorBody` to the flat shape and reference it in OpenAPI error responses (or delete it if reviewers prefer undocumented error bodies — but then say so in docs).
+1. Change `schemas.py::ErrorBody` to the flat shape and reference it in OpenAPI error responses (or delete it if reviewers prefer undocumented error bodies; but then say so in docs).
 2. Fix [api.md](api.md) §8 and [data-dictionary.md](data-dictionary.md) §15 to show the flat envelope and list actual codes (`validation_error`, `invalid_bbox`, `facility_not_found`, `rate_limit_exceeded`, `internal_error`, …).
-3. Strengthen `tests/test_api_contract.py`:
+3. Strengthen `apps/api/tests/contract/test_api_contract.py`:
    - one parametrized test over 404, 400, 422, 429, 500 paths asserting exactly `code`, `message`, `details`, `request_id` and the `X-Request-ID` header;
    - assert the documented example in `docs/api.md` matches a real 422 response (parse the fenced JSON block) so prose cannot drift again.
 4. Coordinate with the in-flight `middleware.py` edits rather than replacing the file.
 
 **Acceptance:** docs, OpenAPI, tests, and runtime agree; no status code or body key changes for existing clients.
 
-## 5. Phase 2 — Consistency and reach
+## 5. Phase 2: Consistency and reach
 
 Each item is independent; do not bundle them into a single large PR.
 
@@ -230,13 +230,13 @@ Each item is independent; do not bundle them into a single large PR.
 - Extend `downloads_routes.py` so the generic `facilities.csv` / `facilities.parquet` accept the same filters as `GET /v1/facilities` (`type`, `subtype`, `psgc`, `region_code`, `province_code`, `municipality_code`, `source`, `has_coordinates`, `location_precision`, `reference_period_*`, `q` where indexed).
 - Reuse `facility_conditions()` / `public_facility_index_filter()` rather than writing a second predicate. Keep keyset pagination, streaming, CSV injection neutralization, and the same publication gate.
 - Do not add filters that force full-table sorts at national scale without a benchmark; reject or document any that regress export time.
-- Update [api.md](api.md) §4 "Bulk downloads" and `docs/decisions/0007` consequences if the export surface materially changes.
+- Update [api.md](api.md) §4 "Bulk downloads" and `docs/decisions/0007-api-versioning-and-bulk-exports.md` consequences if the export surface materially changes.
 
 **Tests:** CSV/Parquet parity with list endpoint counts for a filtered category; restricted rows absent; ordering stable; download gate unchanged.
 
 ### 5.3 Response aliases and naming consistency
 
-Additive aliases only — never rename or remove:
+Additive aliases only; never rename or remove:
 
 | Inconsistent pair | Action |
 |---|---|
@@ -256,13 +256,13 @@ Additive aliases only — never rename or remove:
 ### 5.5 Category discovery without a second vocabulary
 
 - Keep `/v1/taxonomy` as the only vocabulary source. Do **not** add `/v1/categories`.
-- Surface the existing `/v1/statistics.by_category` counts in the `/v1` index response as a link and in Scalar/OpenAPI descriptions, so the first response a developer sees states that 16 categories exist.
-- Update `main.py::DESCRIPTION` to "Philippine facilities across 16 categories (schools, health facilities, government offices, libraries, public spaces, …)" and link `/v1/taxonomy`.
+- Surface the existing `/v1/statistics#by_category` counts in the `/v1` index response as a link and in Scalar/OpenAPI descriptions, so the first response a developer sees states that 18 categories exist.
+- Update `main.py::DESCRIPTION` to "Philippine facilities across 18 categories (schools, health facilities, government offices, libraries, public spaces, …)" and link `/v1/taxonomy`.
 - Update `docs/api.md` §11 "Known gaps" and the data-dictionary §16 coverage caveats to state the source asymmetry explicitly: authoritative profiles exist mainly for schools and health because those are the authoritative rights-cleared sources; other categories are largely discovery-layer records.
 
 **Tests:** `test_health_and_index_are_public` extended to assert the new links and the corrected description text; Markdown link check.
 
-## 6. Phase 3 — Documentation, performance, and polish
+## 6. Phase 3: Documentation, performance, and polish
 
 ### 6.1 OpenAPI and Scalar reference quality
 
@@ -288,7 +288,7 @@ Additive aliases only — never rename or remove:
 
 ```bash
 # focused
-uv run pytest tests/test_api_contract.py -q
+uv run pytest apps/api/tests/contract/test_api_contract.py -q
 uv run pytest -m "not integration" -q
 
 # full gates
@@ -299,7 +299,7 @@ uv run python scripts/check_markdown_links.py
 # contract regeneration after ANY schema or route change
 just openapi-export
 just typegen
-uv run pytest tests/test_api_contract.py -q
+uv run pytest apps/api/tests/contract/test_api_contract.py -q
 
 # client/web
 pnpm lint && pnpm typecheck && pnpm build
@@ -327,21 +327,21 @@ Integration tests must use the dedicated `_test` database (default port 54330); 
 
 ## 9. Decisions (resolved during implementation)
 
-1. **Error envelope** — recommend keeping flat and fixing docs (§4.3); confirm with client owners.
-2. **Endpoint name** — `/v1/fields` vs `/v1/statistics/fields`; recommend `/v1/fields` for discoverability, with a link from `/v1`.
-3. **Default view** — keep `full` in `/v1` for compatibility; consider `compact` as default only in `/v2`.
-4. **Coverage computation** — on-demand aggregation with caches vs materialized view; decide after Phase 0 measurement.
-5. **Compact list** — extend `view=compact` to `/v1/facilities` list in Phase 3 only if Phase 1 shows payload reduction is needed and benchmarked.
-6. **Download filters** — confirm which indexed filters are safe to expose; exclude `q` initially if it regresses export duration.
+1. **Error envelope**: recommend keeping flat and fixing docs (§4.3); confirm with client owners.
+2. **Endpoint name**: `/v1/fields` vs `/v1/statistics/fields`; recommend `/v1/fields` for discoverability, with a link from `/v1`.
+3. **Default view**: keep `full` in `/v1` for compatibility; consider `compact` as default only in `/v2`.
+4. **Coverage computation**: on-demand aggregation with caches vs materialized view; decide after Phase 0 measurement.
+5. **Compact list**: extend `view=compact` to `/v1/facilities` list in Phase 3 only if Phase 1 shows payload reduction is needed and benchmarked.
+6. **Download filters**: confirm which indexed filters are safe to expose; exclude `q` initially if it regresses export duration.
 
 ## 10. Suggested delivery order
 
 1. **Phase 0** baseline script + evidence file.
-2. **Phase 1.1** `GET /v1/fields` — highest information gain for least contract risk.
-3. **Phase 1.3** error-envelope alignment — small, fixes a concrete docs/runtime contradiction.
-4. **Phase 1.2** `view=compact` — biggest payload win, self-contained.
-5. **Phase 2.5** description/index/docs correction — cheap positioning fix.
-6. **Phase 2.2** filtered downloads — unblocks non-school/health categories.
+2. **Phase 1.1** `GET /v1/fields`; highest information gain for least contract risk.
+3. **Phase 1.3** error-envelope alignment; small, fixes a concrete docs/runtime contradiction.
+4. **Phase 1.2** `view=compact`; biggest payload win, self-contained.
+5. **Phase 2.5** description/index/docs correction; cheap positioning fix.
+6. **Phase 2.2** filtered downloads; unblocks non-school/health categories.
 7. **Phase 2.1 / 2.3 / 2.4** detail unification, aliases, null semantics.
 8. **Phase 3** performance, examples, polish.
 
