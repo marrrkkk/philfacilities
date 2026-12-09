@@ -4,7 +4,7 @@ Both views are derived from the publication-gated canonical tables and are
 refreshed after publication. The API reads them when present and populated and
 falls back to the live aggregations otherwise. No projection is writable.
 
-Revision ID: 0040_api_perf_statistics_coverage
+Revision ID: 0040_api_perf_aggregates
 Revises: 0039_api_perf_map_cells
 Create Date: 2026-12-03
 """

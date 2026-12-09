@@ -389,6 +389,7 @@ def _build_parquet(
 
 
 def download_filters(
+    db: Annotated[Session, Depends(get_db)],
     type: FacilityType | None = None,
     facility_type: FacilityType | None = Query(
         None, description="Alias for `type`; both are additive and equivalent."
@@ -420,6 +421,7 @@ def download_filters(
     """
 
     return facility_conditions(
+        session=db,
         facility_type=facility_type or type,
         facility_subtype=subtype,
         inclusion_class=inclusion_class,

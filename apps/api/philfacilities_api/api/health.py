@@ -82,6 +82,7 @@ def list_health_facilities(
     total: bool = Query(True, description="Set false to skip the count(*) query."),
 ):
     conditions = facility_conditions(
+        session=db,
         facility_type="health_facility",
         ownership=ownership,
         q=q,

@@ -152,6 +152,7 @@ def list_facilities(
     relevance = sort == "relevance" and bool(q and q.strip())
     ignored_fields = {field.strip() for field in (ignore_intent or "").split(",") if field.strip()}
     plan = None
+    intent_only = False
     did_you_mean_value = None
     applied_intent: list = []
     suggested_intent: list = []
@@ -163,8 +164,14 @@ def list_facilities(
                 place_matches=lookup_places(db, base),
                 keep_intent_fields=ignored_fields,
             )
-            search_scope.enter_context(facility_trigram_threshold(db))
-            plan = facility_search_scores(q, parsed=parsed, session=db)
+            # A query that is only a category or place ("school", "hospital in
+            # Manila") is already fully expressed by its intent filters. Running
+            # the text-score union would scan every facility just to return a
+            # constant score, so let the indexed filter path answer it instead.
+            intent_only = parsed.intent_only
+            if not intent_only:
+                search_scope.enter_context(facility_trigram_threshold(db))
+                plan = facility_search_scores(q, parsed=parsed, session=db)
             visible_intent = parsed.active_intent
             applied_intent = [
                 item.as_dict() for item in visible_intent if item.confidence == "applied"
@@ -189,6 +196,7 @@ def list_facilities(
         effective_barangay = barangay_code or detected.get("barangay_code")
 
         conditions = facility_conditions(
+            session=db,
             facility_type=effective_type,
             facility_subtype=subtype,
             inclusion_class=inclusion_class,
@@ -247,7 +255,15 @@ def list_facilities(
             query = select(Facility, cast(literal(None), Float).label("score"))
             query = query.where(*conditions)
         if cursor:
-            if score_column is not None:
+            if relevance and intent_only:
+                _last_score, last_updated, last_id = decode_relevance_cursor(cursor)
+                query = query.where(
+                    or_(
+                        Facility.updated_at < last_updated,
+                        and_(Facility.updated_at == last_updated, Facility.id < last_id),
+                    )
+                )
+            elif score_column is not None:
                 last_score, last_updated, last_id = decode_relevance_cursor(cursor)
                 query = query.where(
                     or_(
@@ -285,7 +301,7 @@ def list_facilities(
     has_more = len(rows) > selected_limit
     rows = rows[:selected_limit]
     facilities = [row[0] for row in rows]
-    scores = [row[1] for row in rows]
+    scores = [0.5] * len(rows) if intent_only else [row[1] for row in rows]
     summaries = build_summaries(db, facilities)
 
     weak = relevance and (
@@ -297,9 +313,9 @@ def list_facilities(
         )
     )
     if weak:
-        did_you_mean_value = did_you_mean(db, plan.parsed)
+        did_you_mean_value = did_you_mean(db, parsed)
 
-    if score_column is not None and has_more and summaries:
+    if relevance and has_more and summaries:
         last = summaries[-1]
         next_cursor = encode_relevance_cursor(
             float(scores[-1]) if scores and scores[-1] is not None else 0.0,
@@ -375,6 +391,7 @@ def facilities_within(
     min_lon, min_lat, max_lon, max_lat = _parse_bbox(bbox, max_area=settings.max_bbox_area_deg2)
     selected_limit = min(limit, settings.max_map_features)
     conditions = facility_conditions(
+        session=db,
         facility_type=facility_type or type,
         facility_subtype=subtype,
         inclusion_class=inclusion_class,
@@ -480,6 +497,7 @@ def facilities_map(
 
     min_lon, min_lat, max_lon, max_lat = _parse_bbox(bbox)
     conditions = facility_conditions(
+        session=db,
         facility_type=facility_type or type,
         facility_subtype=subtype,
         inclusion_class=inclusion_class,
@@ -710,6 +728,7 @@ def facilities_nearby(
         )
     selected_limit = min(limit, settings.max_map_features)
     conditions = facility_conditions(
+        session=db,
         facility_type=facility_type or type,
         facility_subtype=subtype,
         inclusion_class=inclusion_class,

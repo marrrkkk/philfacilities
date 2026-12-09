@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from contextlib import contextmanager
+from difflib import SequenceMatcher
 
 from philfacilities_core.db.materialized_views import refresh_materialized_view
 from philfacilities_core.db.models import AdministrativeUnit, Facility
@@ -20,10 +21,37 @@ from sqlalchemy.orm import Session
 from ..config import get_settings
 from .filters import public_facility_index_filter
 from .loaders import latest_geographic_release_id
-from .search_query import ParsedQuery, PlaceMatch, normalize_query
+from .search_query import (
+    ParsedQuery,
+    PlaceMatch,
+    normalize_place_name,
+    normalize_query,
+)
 
 MIN_SUGGESTION_SIMILARITY = 0.55
 MAX_PLACE_CANDIDATES = 8
+PLACE_CANDIDATES_PER_GRAM = 20
+_LEVEL_BOOST = {
+    "region": 0.2,
+    "province": 0.15,
+    "municipality": 0.1,
+}
+
+
+def _place_match_score(name: str, gram: str, level: str | None) -> float:
+    cleaned = re.sub(r"\([^)]*\)", "", name).strip().lower()
+    # Score both the full name and the administrative-wrapper-stripped name.
+    # "Quezon City" must beat the many municipalities simply called "Quezon"
+    # when the user typed both words, while "City of Manila" must still match
+    # the bare query "manila".
+    score = max(
+        SequenceMatcher(None, cleaned, gram).ratio(),
+        SequenceMatcher(None, normalize_place_name(cleaned), gram).ratio(),
+    )
+    # When a barangay and a city share a name, the city is almost always the
+    # useful search scope. The boost is small enough that a strong barangay
+    # match still wins when no higher-level unit has the same name.
+    return score + _LEVEL_BOOST.get(level or "", 0.0)
 
 
 def search_terms_available(session: Session) -> bool:
@@ -85,10 +113,10 @@ def suggest_facilities_by_name(session: Session, parsed: ParsedQuery, limit: int
     tokens = [token for token in parsed.tokens if len(token) >= 3]
     if not tokens:
         return []
-    conditions = list(public_facility_index_filter())
-    for token in tokens:
-        escaped = token.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        conditions.append(Facility.display_name.ilike(f"%{escaped}%", escape="\\"))
+
+    def escape(value: str) -> str:
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
     normalized = normalize_query(" ".join(parsed.tokens))
     score = func.similarity(Facility.display_name, normalized)
     columns = (
@@ -98,6 +126,25 @@ def suggest_facilities_by_name(session: Session, parsed: ParsedQuery, limit: int
         Facility.facility_type,
         score,
     )
+    # A true prefix ("manila") is a short btree range scan on the folded name
+    # index. Try it before the trigram substring scan.
+    prefix_rows = list(
+        session.execute(
+            select(*columns)
+            .where(
+                *public_facility_index_filter(),
+                func.lower(Facility.display_name).like(f"{escape(normalized)}%", escape="\\"),
+            )
+            .order_by(Facility.display_name.asc())
+            .limit(limit)
+        ).all()
+    )
+    if prefix_rows:
+        return prefix_rows
+
+    conditions = list(public_facility_index_filter())
+    for token in tokens:
+        conditions.append(Facility.display_name.ilike(f"%{escape(token)}%", escape="\\"))
     rows = list(
         session.execute(
             select(*columns)
@@ -156,13 +203,18 @@ def lookup_places(session: Session, parsed: ParsedQuery) -> tuple[PlaceMatch, ..
                 AdministrativeUnit.name.op("%")(gram),
             )
             .order_by(text("score DESC"))
-            .limit(5)
+            .limit(PLACE_CANDIDATES_PER_GRAM)
         ).all()
-        for code, name, level, score in rows:
+        for code, name, level, _raw_score in rows:
             if not code or not name or not level:
                 continue
             field = f"{level}_code"
-            candidate = PlaceMatch(field=field, code=code, name=name, score=float(score))
+            candidate = PlaceMatch(
+                field=field,
+                code=code,
+                name=name,
+                score=_place_match_score(name, gram, level),
+            )
             previous = found.get(code)
             if previous is None or previous.score < candidate.score:
                 found[code] = candidate
