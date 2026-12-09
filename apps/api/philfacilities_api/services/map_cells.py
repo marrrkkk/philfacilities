@@ -10,7 +10,6 @@ from __future__ import annotations
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-VIEW_NAME = "stats.api_map_cells"
 RESOLUTIONS = (0.01, 0.05, 0.25, 1.0)
 
 
