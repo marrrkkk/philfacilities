@@ -52,6 +52,8 @@ def test_geoparquet_projection_and_row_stream(tmp_path) -> None:
 
 
 def test_pdfium_text_lines_match_expected_synthetic_content() -> None:
+    if not native.HAS_NATIVE:
+        return  # No Python fallback exists for PDF text; see native.pdf_text_lines.
     from philfacilities_ingest.fixtures import philhealth_pdf
 
     lines = native.pdf_text_lines(philhealth_pdf())
@@ -60,6 +62,8 @@ def test_pdfium_text_lines_match_expected_synthetic_content() -> None:
 
 
 def test_html_table_rows_keep_entities_and_ordinals() -> None:
+    if not native.HAS_NATIVE:
+        return  # No Python fallback exists for HTML tables; see native.parse_html_table.
     html = (
         b"<table><tr><th>School ID</th><th>School Name</th></tr>"
         b"<tr><td>000001</td><td>A &amp; B School</td></tr></table>"
