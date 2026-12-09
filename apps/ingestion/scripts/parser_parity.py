@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import resource
 import sys
 import time
 from collections.abc import Iterator
@@ -25,6 +24,12 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_RAW = ROOT / "var" / "raw"
 DEFAULT_OUTPUT = ROOT / "var" / "reports" / "parser-parity.json"
+
+
+def _peak_rss_mb() -> float | None:
+    from philfacilities_ingest.platform import peak_rss_mb
+
+    return peak_rss_mb()
 
 
 def canonical_hash(value: Any) -> str:
@@ -137,7 +142,7 @@ def native_html(path: Path, columns: list[str]) -> Iterator[dict[str, Any]]:
 def python_html(path: Path, columns: list[str]) -> Iterator[dict[str, Any]]:
     from philfacilities_ingest.sources.adapters.deped_ebeis import parse_masterlist_html
 
-    _header, rows = parse_masterlist_html(path.read_text(errors="replace"))
+    _header, rows = parse_masterlist_html(path.read_text(encoding="utf-8", errors="replace"))
     yield from rows
 
 
@@ -325,7 +330,7 @@ def main(argv: list[str] | None = None) -> int:
         "files": len(results),
         "rows": sum(result["rows"] for result in results),
         "mismatched_files": sum(1 for result in results if result["status"] != "ok"),
-        "peak_rss_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1),
+        "peak_rss_mb": _peak_rss_mb(),
         "results": results,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)

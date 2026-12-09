@@ -8,7 +8,6 @@ orchestrates the release lifecycle and the application loop.
 from __future__ import annotations
 
 import gc
-import resource
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -109,6 +108,7 @@ from philfacilities_ingest.pipeline.staging import (
 from philfacilities_ingest.pipeline.stats import (
     IngestStats,
 )
+from philfacilities_ingest.platform import peak_rss_mb
 
 
 def run_ingestion(
@@ -849,8 +849,7 @@ def _run_ingestion_locked(
                 applied_total += APPLY_FLUSH_BATCH_SIZE
                 if applied_total % 10_000 == 0:
                     print(
-                        f"applied {applied_total} rows; "
-                        f"maxrss={resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024} MiB",
+                        f"applied {applied_total} rows; maxrss={peak_rss_mb()} MiB",
                         flush=True,
                     )
             # Attribute assertions are written by _apply_candidate for every
