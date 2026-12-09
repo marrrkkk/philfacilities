@@ -9,7 +9,7 @@ import { env } from "@/lib/env";
  */
 const BASE_PATH = env.basePath;
 
-export const MAPLIBRE_WORKER_ROOT = `${BASE_PATH}/vendor/maplibre-gl`;
+const MAPLIBRE_WORKER_ROOT = `${BASE_PATH}/vendor/maplibre-gl`;
 
 export function configureMapLibreWorker(maplibregl: typeof MapLibre): void {
   maplibregl.setWorkerUrl(

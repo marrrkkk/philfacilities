@@ -7,7 +7,7 @@
  * and the Playwright/scripts tooling are the other allowed env readers.
  */
 
-export function trimmed(value: string | undefined): string | undefined {
+function trimmed(value: string | undefined): string | undefined {
   const valueTrimmed = value?.trim();
   return valueTrimmed ? valueTrimmed : undefined;
 }

@@ -64,7 +64,7 @@ export const PRECISION_LABELS: Record<string, string> = {
   unknown: "Unknown precision",
 };
 
-export const COVERAGE_SCOPE_LABELS: Record<string, string> = {
+const COVERAGE_SCOPE_LABELS: Record<string, string> = {
   NATIONAL_OFFICIAL_INVENTORY: "National official inventory",
   NATIONAL_PARTIAL: "National, partial",
   REGIONAL: "Regional",
@@ -105,7 +105,7 @@ export function isPreciseLocation(precision: string | null | undefined): boolean
   );
 }
 
-export type SourceRefLike = {
+type SourceRefLike = {
   agency_code: string;
   dataset_slug: string;
   source_record_id: string;
