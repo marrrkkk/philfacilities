@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "campus_key": "cm-maasin",
+  "parent": {
+    "display_name": "The College of Maasin",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/266073283"
+      }
+    ],
+    "psgc_code": "0806407050"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-maasin-college",
+      "display_name": "College of Maasin - College",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/363668089"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-maasin-high-school",
+      "display_name": "College of Maasin - High School",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/363668091"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://cm.edu.ph/",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 2
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

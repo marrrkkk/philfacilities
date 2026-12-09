@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "campus_key": "bicol-u-west",
+  "parent": {
+    "display_name": "Bicol University West Campus",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/71436545"
+      }
+    ],
+    "psgc_code": "0500503034"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-arts-and-letters",
+      "display_name": "College of Arts and Letters",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/13264531511"
+        }
+      ]
+    },
+    {
+      "unit_key": "institute-of-physical-education-sports-and-recreation",
+      "display_name": "Institute of Physical Education, Sports, and Recreation",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/13264531515"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://bicol-u.edu.ph/",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 2
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

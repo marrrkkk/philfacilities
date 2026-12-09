@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "campus_key": "batsu-main",
+  "parent": {
+    "display_name": "Batangas State University",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/129493352"
+      }
+    ],
+    "psgc_code": "0401005014"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-nursing-and-allied-health-sciences",
+      "display_name": "College of Nursing and Allied Health Sciences",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/334825710"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-teacher-education",
+      "display_name": "College of Teacher Education",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/334825709"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://batstate-u.edu.ph/",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 2
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

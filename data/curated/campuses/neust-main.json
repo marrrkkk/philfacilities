@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "campus_key": "neust-main",
+  "parent": {
+    "display_name": "Nueva Ecija University of Science and Technology - Main Campus",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/120108977"
+      }
+    ],
+    "psgc_code": "0304903095"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-criminology",
+      "display_name": "College of Criminology",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/11883364227"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-education",
+      "display_name": "College of Education",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/2148688139"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-engineering",
+      "display_name": "College of Engineering",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/11883364286"
+        }
+      ]
+    },
+    {
+      "unit_key": "institute-of-linguistics-and-literature",
+      "display_name": "Institute of Linguistics and Literature",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/1280135254"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://neust.edu.ph/",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 4
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

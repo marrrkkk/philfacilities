@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "campus_key": "scc-main",
+  "parent": {
+    "display_name": "Southern Christian College",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/655564864"
+      }
+    ],
+    "psgc_code": "1204709024"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-agriculture",
+      "display_name": "College of Agriculture",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/4414127289"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-theology",
+      "display_name": "College of Theology",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/4414126989"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://southernchristiancollege.edu.ph/",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 2
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "campus_key": "csu-andrews",
+  "parent": {
+    "display_name": "Cagayan State University - Andrew's Campus",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/864639525"
+      }
+    ],
+    "psgc_code": "0201529034"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-allied-health-sciences",
+      "display_name": "College of Allied Health Sciences",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/8059118524"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-business-entrepreneurship-and-accountancy",
+      "display_name": "College of Business, Entrepreneurship and Accountancy",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/8073875994"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-hospitality-and-industry-management",
+      "display_name": "College of Hospitality and Industry Management",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/8059118522"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-law",
+      "display_name": "College of Law",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/8073875981"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://csu.edu.ph/",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 4
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked.",
+    "Combined OSM features that name two colleges at once, and duplicate OSM nodes/ways for the same college, are not linked; they need an identity decision."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

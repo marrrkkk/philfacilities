@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "campus_key": "uplb",
+  "parent": {
+    "display_name": "University of the Philippines Los Baños",
+    "refs": [
+      {
+        "agency_code": "ched",
+        "source_entity_id": "CHED-HEI:4:04129:UNIVERSITY-OF-THE-PHILIPPINES-LOS-BA-OS:52841bb0"
+      },
+      {
+        "agency_code": "wikipedia",
+        "source_entity_id": "wikipedia:en:719152"
+      },
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/517120243"
+      }
+    ],
+    "psgc_code": "0403411012"
+  },
+  "units": [
+    {
+      "unit_key": "cafs",
+      "display_name": "University of the Philippines Los Baños College of Agriculture and Food Science",
+      "refs": [
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:17747052"
+        }
+      ]
+    },
+    {
+      "unit_key": "cas",
+      "display_name": "University of the Philippines Los Baños College of Arts and Sciences",
+      "refs": [
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:17747734"
+        }
+      ]
+    },
+    {
+      "unit_key": "cdc",
+      "display_name": "University of the Philippines Los Baños College of Development Communication",
+      "refs": [
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:12576466"
+        }
+      ]
+    },
+    {
+      "unit_key": "cem",
+      "display_name": "University of the Philippines Los Baños College of Economics and Management",
+      "refs": [
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:17762192"
+        }
+      ]
+    },
+    {
+      "unit_key": "ceat",
+      "display_name": "University of the Philippines Los Baños College of Engineering and Agro-Industrial Technology",
+      "refs": [
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:18443880"
+        }
+      ]
+    },
+    {
+      "unit_key": "cfnr",
+      "display_name": "University of the Philippines Los Baños College of Forestry and Natural Resources",
+      "refs": [
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:12320470"
+        }
+      ]
+    },
+    {
+      "unit_key": "che",
+      "display_name": "University of the Philippines Los Baños College of Human Ecology",
+      "refs": [
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:18444207"
+        }
+      ]
+    },
+    {
+      "unit_key": "cvm",
+      "display_name": "University of the Philippines Los Baños College of Veterinary Medicine",
+      "refs": [
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:17764015"
+        }
+      ]
+    },
+    {
+      "unit_key": "sesam",
+      "display_name": "University of the Philippines Los Baños School of Environmental Science and Management",
+      "refs": [
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:18457266"
+        }
+      ]
+    },
+    {
+      "unit_key": "cpaf",
+      "display_name": "UPLB College of Public Affairs and Development",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:relation/10758935"
+        }
+      ]
+    },
+    {
+      "unit_key": "graduate-school",
+      "display_name": "UPLB Graduate School",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/37331969"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://uplb.edu.ph/college/",
+    "as_of": "2026-12-03",
+    "complete": true,
+    "unit_count": 11,
+    "secondary": "https://en.wikipedia.org/wiki/University_of_the_Philippines_Los_Ba%C3%B1os"
+  },
+  "status": "linked",
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "The nine Wikipedia-linked units already carry PARENT_OF edges. CPAf and the Graduate School are pre-existing OSM facilities with points and PSGCs; they are linked by exact ref, not created."
+}

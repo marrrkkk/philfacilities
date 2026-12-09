@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "campus_key": "cmu-main",
+  "parent": {
+    "display_name": "Central Mindanao University",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:relation/19260703"
+      },
+      {
+        "agency_code": "ched",
+        "source_entity_id": "CHED-HEI:10:10022:CENTRAL-MINDANAO-UNIVERSITY:e78d4113"
+      },
+      {
+        "agency_code": "deped",
+        "source_entity_id": "600272"
+      }
+    ],
+    "psgc_code": "1001315008"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-engineering",
+      "display_name": "College of Engineering",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/273388403"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-forestry-and-environmental-science",
+      "display_name": "College of Forestry and Environmental Science",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/273387955"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-human-ecology",
+      "display_name": "College of Human Ecology",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/1320581220"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://cmu.edu.ph/home/academic-units",
+    "as_of": "2026-12-04",
+    "complete": false,
+    "unit_count": 9
+  },
+  "missing_evidence": [
+    "Exact refs for the remaining official colleges (Agriculture, Arts and Sciences, Commerce and Accountancy, Education, Home Economics, Nursing, Veterinary Medicine) are not stored in the snapshot."
+  ],
+  "notes": "Parent and units are existing OSM features inside the Musuan campus. The official list is incomplete, so no unit is created and no name-only link is made.",
+  "status": "linked",
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-04"
+}

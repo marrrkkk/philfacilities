@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "campus_key": "ub-batangas",
+  "parent": {
+    "display_name": "University of Batangas",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/156623883"
+      },
+      {
+        "agency_code": "ched",
+        "source_entity_id": "CHED-HEI:4:04131:UNIVERSITY-OF-BATANGAS:6230f526"
+      },
+      {
+        "agency_code": "deped",
+        "source_entity_id": "403177"
+      },
+      {
+        "agency_code": "deped",
+        "source_entity_id": "427036"
+      }
+    ],
+    "psgc_code": "0401005034"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-information-and-communications-technology",
+      "display_name": "College of Information and Communications Technology",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/377852445"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-tourism-and-hospitality-management",
+      "display_name": "College of Tourism and Hospitality Management",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/377852474"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://ub.edu.ph/",
+    "as_of": "2026-12-04",
+    "complete": false,
+    "unit_count": 9
+  },
+  "missing_evidence": [
+    "The university publishes college pages separately; exact refs for the remaining colleges are not stored in the snapshot."
+  ],
+  "notes": "Parent and units are existing OSM features inside the Batangas City campus. The Lipa campus and the senior high school remain separate.",
+  "status": "linked",
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-04"
+}

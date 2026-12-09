@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "campus_key": "ust",
+  "parent": {
+    "display_name": "University of Santo Tomas",
+    "refs": [
+      {
+        "agency_code": "ched",
+        "source_entity_id": "CHED-HEI:13:13203:UNIVERSITY-OF-SANTO-TOMAS:37522278"
+      },
+      {
+        "agency_code": "wikipedia",
+        "source_entity_id": "wikipedia:en:731199"
+      },
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:relation/21046172"
+      }
+    ],
+    "psgc_code": "1380606076"
+  },
+  "units": [
+    {
+      "unit_key": "amv-accountancy",
+      "display_name": "University of Santo Tomas AMV College of Accountancy",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/6031834028"
+        }
+      ]
+    },
+    {
+      "unit_key": "architecture",
+      "display_name": "University of Santo Tomas College of Architecture",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/2545181890"
+        },
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:20839419"
+        }
+      ]
+    },
+    {
+      "unit_key": "arts-and-letters",
+      "display_name": "University of Santo Tomas Faculty of Arts and Letters",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/1732605845"
+        },
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:11772489"
+        }
+      ]
+    },
+    {
+      "unit_key": "civil-law",
+      "display_name": "University of Santo Tomas Faculty of Civil Law",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/4539666192"
+        },
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:11287886"
+        }
+      ]
+    },
+    {
+      "unit_key": "commerce",
+      "display_name": "University of Santo Tomas College of Commerce and Business Administration",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/11555902072"
+        },
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:24084634"
+        }
+      ]
+    },
+    {
+      "unit_key": "ecclesiastical-studies",
+      "display_name": "University of Santo Tomas Faculties of Ecclesiastical Studies",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/5205122121"
+        },
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:25915096"
+        }
+      ]
+    },
+    {
+      "unit_key": "education",
+      "display_name": "University of Santo Tomas College of Education",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/11555902074"
+        },
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:14393058"
+        }
+      ]
+    },
+    {
+      "unit_key": "engineering",
+      "display_name": "University of Santo Tomas Faculty of Engineering",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/1732605874"
+        },
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:9497810"
+        }
+      ]
+    },
+    {
+      "unit_key": "fine-arts-and-design",
+      "display_name": "University of Santo Tomas College of Fine Arts and Design",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/1732605876"
+        },
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:18728060"
+        }
+      ]
+    },
+    {
+      "unit_key": "information-and-computing",
+      "display_name": "University of Santo Tomas College of Information and Computing Sciences",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/11555890763"
+        }
+      ]
+    },
+    {
+      "unit_key": "medicine",
+      "display_name": "University of Santo Tomas Faculty of Medicine and Surgery",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/1732605921"
+        },
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:11993681"
+        }
+      ]
+    },
+    {
+      "unit_key": "music",
+      "display_name": "University of Santo Tomas Conservatory of Music",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/11555902108"
+        },
+        {
+          "agency_code": "wikipedia",
+          "source_entity_id": "wikipedia:en:21359657"
+        }
+      ]
+    },
+    {
+      "unit_key": "physical-education",
+      "display_name": "University of Santo Tomas Institute of Physical Education and Athletics",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/11555902080"
+        }
+      ]
+    },
+    {
+      "unit_key": "tourism",
+      "display_name": "University of Santo Tomas College of Tourism and Hospitality Management",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/6406937513"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://ust.edu.ph/contacts/faculties-colleges-institutes-schools-and-departments-contact",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 21,
+    "secondary": "https://www.ust.edu.ph/academics/"
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "exact refs for 7 official units: Graduate School; Graduate School of Law; College of Nursing; Faculty of Pharmacy; College of Rehabilitation Sciences; Institute of Religion; College of Science"
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "The official page lists 21 higher-education units. Fourteen exist in the registry by exact ref; the remaining seven (Graduate School, Graduate School of Law, College of Nursing, Faculty of Pharmacy, College of Rehabilitation Sciences, Institute of Religion, College of Science) are not yet resolved and are not created. The OSM campus relation is merged into the CHED/Wikipedia parent by id-2026-12-03-ust-parent. Barangay 470 PSGC 1380606076 comes from the city's PSGC table."
+}

@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "campus_key": "clsu-main",
+  "parent": {
+    "display_name": "Central Luzon State University",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/794431227"
+      }
+    ],
+    "psgc_code": "0304917040"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-agriculture",
+      "display_name": "College of Agriculture",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/451788642"
+        }
+      ]
+    },
+    {
+      "unit_key": "department-of-crop-protection",
+      "display_name": "Department of Crop Protection",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/643649728"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://clsu.edu.ph/",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 2
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "campus_key": "tsu-main",
+  "parent": {
+    "display_name": "Tarlac State University Main Campus",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/106874628"
+      }
+    ],
+    "psgc_code": "0306916041"
+  },
+  "units": [
+    {
+      "unit_key": "tarlac-state-university-college-of-arts-and-social-sciences",
+      "display_name": "Tarlac State University - College of Arts and Social Sciences",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/4578449690"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-business-and-accountancy",
+      "display_name": "College of Business and Accountancy",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/4578449793"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-human-kinetics",
+      "display_name": "College of Human Kinetics",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/4578449990"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-law",
+      "display_name": "College of Law",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/4578422417"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-public-administration",
+      "display_name": "College of Public Administration",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/160428136"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-science",
+      "display_name": "College of Science",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/160428817"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://www.tsu.edu.ph/academics/colleges/",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 6
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

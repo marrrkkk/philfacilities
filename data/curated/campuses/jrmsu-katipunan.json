@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "campus_key": "jrmsu-katipunan",
+  "parent": {
+    "display_name": "Jose Rizal Memorial State University-Katipunan",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:relation/18451367"
+      }
+    ],
+    "psgc_code": "0907203016"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-agriculture",
+      "display_name": "College of Agriculture",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/557203705"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-computing-studies",
+      "display_name": "College of Computing Studies",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/557203677"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-education",
+      "display_name": "College of Education",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/557203708"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://jrmsu.edu.ph/college-directory",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 3
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

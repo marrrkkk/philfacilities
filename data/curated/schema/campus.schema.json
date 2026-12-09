@@ -1,0 +1,367 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://philfacilities.local/schema/campus.schema.json",
+  "title": "Reviewed campus manifest",
+  "description": "One reviewed parent/child campus hierarchy. Exact refs only; never a name match.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "campus_key",
+    "parent",
+    "units",
+    "official_list",
+    "status",
+    "reviewer",
+    "reviewed_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "campus_key": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+    },
+    "parent": {
+      "$ref": "#/$defs/parent"
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/unit"
+      }
+    },
+    "official_list": {
+      "$ref": "#/$defs/officialList"
+    },
+    "status": {
+      "enum": [
+        "linked",
+        "single_unit",
+        "unresolved"
+      ]
+    },
+    "single_unit_reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "missing_evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "suspected_units": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "retracted_units": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/retraction"
+      }
+    },
+    "reviewer": {
+      "type": "string",
+      "pattern": "^role:[a-z0-9][a-z0-9-]*$"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "extraction": {
+      "$ref": "#/$defs/extraction"
+    }
+  },
+  "$defs": {
+    "ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agency_code",
+        "source_entity_id"
+      ],
+      "properties": {
+        "agency_code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_entity_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "display_name": {
+          "type": "string"
+        }
+      }
+    },
+    "parent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "display_name",
+        "refs"
+      ],
+      "properties": {
+        "display_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ref"
+          }
+        },
+        "psgc_code": {
+          "type": "string",
+          "pattern": "^[0-9]{10}$"
+        }
+      }
+    },
+    "unit": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/unitWithRefs"
+        },
+        {
+          "$ref": "#/$defs/unitWithCreate"
+        }
+      ]
+    },
+    "unitWithRefs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit_key",
+        "display_name",
+        "refs"
+      ],
+      "properties": {
+        "unit_key": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ref"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        }
+      }
+    },
+    "unitWithCreate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit_key",
+        "display_name",
+        "create",
+        "evidence"
+      ],
+      "properties": {
+        "unit_key": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "create": {
+          "$ref": "#/$defs/create"
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        }
+      }
+    },
+    "create": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "facility_kind"
+      ],
+      "properties": {
+        "facility_kind": {
+          "enum": [
+            "facility",
+            "site",
+            "building",
+            "facility_unit",
+            "infrastructure_asset",
+            "project"
+          ]
+        },
+        "facility_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "facility_subtype": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ownership": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ownership_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operator_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "record_status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "access_conditions": {
+          "type": "string"
+        },
+        "inherit": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "facility_type",
+              "facility_subtype",
+              "ownership",
+              "ownership_type",
+              "operator_type",
+              "access_conditions"
+            ]
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "retraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit_key",
+        "reason"
+      ],
+      "properties": {
+        "unit_key": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "officialList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "as_of",
+        "complete",
+        "unit_count"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "unit_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "secondary": {
+          "type": "string",
+          "pattern": "^https://"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "retrieved_at",
+        "quote"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "retrieved_at": {
+          "type": "string",
+          "format": "date"
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "extraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method"
+      ],
+      "properties": {
+        "method": {
+          "enum": [
+            "manual",
+            "llm"
+          ]
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "prompt_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "reviewed_by": {
+          "type": "string",
+          "pattern": "^role:[a-z0-9][a-z0-9-]*$"
+        },
+        "reviewed_at": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    }
+  }
+}

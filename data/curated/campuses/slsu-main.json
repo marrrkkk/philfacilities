@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "campus_key": "slsu-main",
+  "parent": {
+    "display_name": "Southern Luzon State University",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/110352288"
+      }
+    ],
+    "psgc_code": "0405623020"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-engineering",
+      "display_name": "College of Engineering",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/96152745"
+        }
+      ]
+    },
+    {
+      "unit_key": "southern-luzon-state-university-college-of-agriculture",
+      "display_name": "Southern Luzon State University College of Agriculture",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/156157637"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://slsu.edu.ph/undergraduate/",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 2
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

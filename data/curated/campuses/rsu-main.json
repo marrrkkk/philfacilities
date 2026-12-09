@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "campus_key": "rsu-main",
+  "parent": {
+    "display_name": "Romblon State University",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:relation/16034416"
+      }
+    ],
+    "psgc_code": "1705909010"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-agriculture-fisheries-and-forestry",
+      "display_name": "College of Agriculture, Fisheries, and Forestry",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/1516901612"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-engineering-and-technology",
+      "display_name": "College of Engineering and Technology",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/1165567087"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://rsu.edu.ph/",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 2
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

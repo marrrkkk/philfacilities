@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "campus_key": "isu-ilagan",
+  "parent": {
+    "display_name": "Isabela State University Ilagan Campus",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/153010967"
+      }
+    ],
+    "psgc_code": "0203114067"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-arts-and-sciences",
+      "display_name": "College of Arts and Sciences",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/4613734090"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-engineering-architecture-and-technology",
+      "display_name": "College of Engineering, Architecture and Technology",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:node/4613683291"
+        }
+      ]
+    },
+    {
+      "unit_key": "isabela-state-university-college-of-nursing",
+      "display_name": "Isabela State University, College of Nursing",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/153014660"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://isu.edu.ph/",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 3
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

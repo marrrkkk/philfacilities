@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "campus_key": "isu-main",
+  "parent": {
+    "display_name": "Isabela State University - Main Campus",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:way/426512735"
+      }
+    ],
+    "psgc_code": "0203112012"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-engineering",
+      "display_name": "College of Engineering",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/426516159"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-teacher-education",
+      "display_name": "College of Teacher Education",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/426516174"
+        }
+      ]
+    },
+    {
+      "unit_key": "graduate-school",
+      "display_name": "Graduate School",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/426516169"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://isu.edu.ph/",
+    "as_of": "2026-12-03",
+    "complete": false,
+    "unit_count": 3
+  },
+  "status": "linked",
+  "missing_evidence": [
+    "The official college/school list has not been reconciled unit-by-unit; only units with an existing exact source ref are linked."
+  ],
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-03",
+  "notes": "Parent and unit refs are existing OSM features inside the campus. The official list is incomplete, so no unit is created and no name-only link is made."
+}

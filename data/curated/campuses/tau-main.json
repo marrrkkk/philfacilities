@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "campus_key": "tau-main",
+  "parent": {
+    "display_name": "Tarlac Agricultural University",
+    "refs": [
+      {
+        "agency_code": "osm",
+        "source_entity_id": "osm:relation/16755336"
+      },
+      {
+        "agency_code": "ched",
+        "source_entity_id": "CHED-HEI:3:3097:TARLAC-AGRICULTURAL-UNIVERSITY:5f494097"
+      }
+    ],
+    "psgc_code": "0306903053"
+  },
+  "units": [
+    {
+      "unit_key": "college-of-agriculture-and-forestry",
+      "display_name": "College of Agriculture and Forestry",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/946842752"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-arts-and-sciences",
+      "display_name": "College of Arts and Sciences",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/946842775"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-business-and-management",
+      "display_name": "College of Business and Management",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/500008691"
+        }
+      ]
+    },
+    {
+      "unit_key": "college-of-engineering-and-technology",
+      "display_name": "College of Engineering and Technology",
+      "refs": [
+        {
+          "agency_code": "osm",
+          "source_entity_id": "osm:way/816952394"
+        }
+      ]
+    }
+  ],
+  "official_list": {
+    "url": "https://tau.edu.ph/",
+    "as_of": "2026-12-04",
+    "complete": false,
+    "unit_count": 6
+  },
+  "missing_evidence": [
+    "Exact refs for College of Education and College of Veterinary Medicine are not stored in the snapshot."
+  ],
+  "notes": "Parent and units are existing OSM features inside the Camiling campus. Duplicate OSM building footprints for three colleges were merged by curated identity decision.",
+  "status": "linked",
+  "reviewer": "role:campus-reviewer",
+  "reviewed_at": "2026-12-04"
+}
