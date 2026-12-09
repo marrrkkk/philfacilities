@@ -83,6 +83,10 @@ class CampusSeed:
     ownership_type: str
     inclusion_class: str
     children: tuple[CampusChild, ...]
+    # The reviewed campus manifest becomes the only source of PARENT_OF edges.
+    # A retired seed keeps its factual enrichment and crosswalks but stops
+    # writing the hierarchy.
+    writes_parent_edges: bool = True
 
 
 # The seed list is deliberately small and reviewed. Adding a campus is a data
@@ -125,6 +129,7 @@ CAMPUS_SEEDS: tuple[CampusSeed, ...] = (
                 "Management"
             ),
         ),
+        writes_parent_edges=False,
     ),
     CampusSeed(
         key="ust",
@@ -178,6 +183,8 @@ CAMPUS_SEEDS: tuple[CampusSeed, ...] = (
                 Crosswalk("osm", "osm:node/5205122121"),
             ),
         ),
+        # The reviewed UST manifest is the only source of PARENT_OF edges.
+        writes_parent_edges=False,
     ),
 )
 
@@ -622,6 +629,19 @@ class WikipediaCampusAdapter:
                 )
             )
         parent_crosswalk = seed.parent_crosswalk
+        parent = None
+        if seed.writes_parent_edges:
+            parent = ParentRef(
+                agency_code=parent_crosswalk.agency_code,
+                source_entity_id=parent_crosswalk.source_entity_id,
+                display_name=seed.parent_title,
+                evidence={
+                    "wikipedia_parent_pageid": record.get("parent_pageid"),
+                    "wikipedia_parent_title": record.get("parent_title"),
+                    "wikipedia_child_pageid": record.get("pageid"),
+                    "wikipedia_child_title": record.get("page_title"),
+                },
+            )
         return FacilityCandidate(
             source_record_key=row.source_record_key,
             source_entity_id=row.source_record_key,
@@ -639,17 +659,7 @@ class WikipediaCampusAdapter:
             location=self._location(record),
             functions=[self._function(record)],
             link_refs=link_refs,
-            parent=ParentRef(
-                agency_code=parent_crosswalk.agency_code,
-                source_entity_id=parent_crosswalk.source_entity_id,
-                display_name=seed.parent_title,
-                evidence={
-                    "wikipedia_parent_pageid": record.get("parent_pageid"),
-                    "wikipedia_parent_title": record.get("parent_title"),
-                    "wikipedia_child_pageid": record.get("pageid"),
-                    "wikipedia_child_title": record.get("page_title"),
-                },
-            ),
+            parent=parent,
             # A crosswalked child already exists under another source. Without a
             # crosswalk the child is new, but a replay must still not rename it.
             enrichment_only=True,

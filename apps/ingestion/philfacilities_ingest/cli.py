@@ -10,6 +10,42 @@ from __future__ import annotations
 
 import typer
 
+from philfacilities_ingest.commands.audit import (
+    accuracy as audit_accuracy,
+)
+from philfacilities_ingest.commands.audit import (
+    agreement as audit_agreement,
+)
+from philfacilities_ingest.commands.audit import (
+    llm_calibration as audit_llm_calibration,
+)
+from philfacilities_ingest.commands.audit import (
+    provenance as audit_provenance,
+)
+from philfacilities_ingest.commands.audit import (
+    sample as audit_sample,
+)
+from philfacilities_ingest.commands.build import (
+    manifest as build_manifest_command,
+)
+from philfacilities_ingest.commands.build import (
+    run as build_run_command,
+)
+from philfacilities_ingest.commands.build import (
+    verify as build_verify_command,
+)
+from philfacilities_ingest.commands.campus import (
+    campus_coverage as campus_coverage,
+)
+from philfacilities_ingest.commands.campus import (
+    campus_ingest as campus_ingest,
+)
+from philfacilities_ingest.commands.campus import (
+    campus_reconcile as campus_reconcile,
+)
+from philfacilities_ingest.commands.campus import (
+    campus_validate as campus_validate,
+)
 from philfacilities_ingest.commands.corrections import (
     corrections_accept as corrections_accept,
 )
@@ -21,6 +57,12 @@ from philfacilities_ingest.commands.corrections import (
 )
 from philfacilities_ingest.commands.corrections import (
     corrections_reject as corrections_reject,
+)
+from philfacilities_ingest.commands.curated import (
+    curated_apply as curated_apply,
+)
+from philfacilities_ingest.commands.curated import (
+    curated_validate as curated_validate,
 )
 from philfacilities_ingest.commands.demo import (
     generate_fixtures as generate_fixtures,
@@ -204,9 +246,29 @@ corrections_app = typer.Typer(
     add_completion=False,
     help="Review and apply submitted correction suggestions.",
 )
+build_app = typer.Typer(
+    add_completion=False,
+    help="Build and verify deterministic data manifests.",
+)
+curated_app = typer.Typer(
+    add_completion=False,
+    help="Validate and apply versioned curated corrections.",
+)
+campus_app = typer.Typer(
+    add_completion=False,
+    help="Validate, ingest, reconcile, and report reviewed campus manifests.",
+)
+audit_app = typer.Typer(
+    add_completion=False,
+    help="Provenance census, accuracy sampling, agreement, and LLM calibration.",
+)
 app.add_typer(source_app, name="source")
 app.add_typer(demo_app, name="demo")
 app.add_typer(corrections_app, name="corrections")
+app.add_typer(build_app, name="build")
+app.add_typer(curated_app, name="curated")
+app.add_typer(campus_app, name="campus")
+app.add_typer(audit_app, name="audit")
 
 _REGISTRATIONS = (
     ("app", "generate-fixtures", generate_fixtures),
@@ -263,6 +325,20 @@ _REGISTRATIONS = (
     ("app", "crawl", crawl_public_sources),
     ("app", "discover-sources", discover_sources),
     ("app", "purge-synthetic", purge_synthetic),
+    ("build_app", "manifest", build_manifest_command),
+    ("build_app", "verify", build_verify_command),
+    ("build_app", "run", build_run_command),
+    ("audit_app", "provenance", audit_provenance),
+    ("audit_app", "sample", audit_sample),
+    ("audit_app", "accuracy", audit_accuracy),
+    ("audit_app", "agreement", audit_agreement),
+    ("audit_app", "llm-calibration", audit_llm_calibration),
+    ("curated_app", "validate", curated_validate),
+    ("curated_app", "apply", curated_apply),
+    ("campus_app", "validate", campus_validate),
+    ("campus_app", "ingest", campus_ingest),
+    ("campus_app", "reconcile", campus_reconcile),
+    ("campus_app", "coverage", campus_coverage),
 )
 
 
@@ -272,6 +348,10 @@ def _register_commands() -> None:
         "source_app": source_app,
         "demo_app": demo_app,
         "corrections_app": corrections_app,
+        "build_app": build_app,
+        "curated_app": curated_app,
+        "campus_app": campus_app,
+        "audit_app": audit_app,
     }
     for target, name, func in _REGISTRATIONS:
         apps[target].command(name)(func)

@@ -495,6 +495,9 @@ def run_selection(
         # the raw source claims. The finishing pass is deterministic and
         # idempotent, so re-running an unchanged release converges.
         from philfacilities_ingest.pipeline.finalize import (
+            DEFAULT_CAMPUS_ROOT,
+            DEFAULT_COVERAGE_PATH,
+            DEFAULT_CURATED_ROOT,
             finalize_data,
         )
 
@@ -503,7 +506,13 @@ def run_selection(
                 "key": "finalize-data",
                 "dataset": "canonical",
                 "status": "applied",
-                "stats": finalize_data(session, apply=True),
+                "stats": finalize_data(
+                    session,
+                    apply=True,
+                    curated_path=DEFAULT_CURATED_ROOT,
+                    campus_path=DEFAULT_CAMPUS_ROOT,
+                    coverage_path=DEFAULT_COVERAGE_PATH,
+                ),
             }
         )
     if defer_mv_refresh and not dry_run and selected and not skip_final_refresh:

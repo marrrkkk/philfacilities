@@ -6,6 +6,8 @@ import uuid
 from types import SimpleNamespace
 
 import philfacilities_ingest.domain.psgc_fill as fill
+from philfacilities_core.db.models import SourceRecord
+from sqlalchemy import select
 
 
 def _unit(
@@ -54,6 +56,17 @@ def test_sql_projection_covers_every_resolver_key():
     # Tag keys are read from the nested `tags` object, which is preserved whole.
     assert set(fill._PROJECTED_KEYS) >= expected
     assert "tags" in fill._PROJECTED_KEYS
+
+
+def test_sql_projection_is_a_labelable_select_expression():
+    statement = select(
+        SourceRecord.id,
+        fill._projected_payload_sql().label("payload"),
+    )
+    sql = str(statement.compile(compile_kwargs={"literal_binds": True}))
+    assert "jsonb_build_object" in sql
+    assert "raw_payload['psgc_code']" in sql
+    assert "raw_payload['tags']" in sql
 
 
 def test_exact_current_code_preserves_leading_zeros():

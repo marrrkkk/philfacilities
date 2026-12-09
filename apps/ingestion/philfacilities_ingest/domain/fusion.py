@@ -95,6 +95,7 @@ CLEAR_WINNER_CONFIDENCE = Decimal("0.600")
 # name. Coverage scope refines an official source: a national inventory outranks
 # a single-LGU directory even when both are government publishers.
 AUTHORITY_WEIGHTS = {
+    "curated": 4.0,
     "official": 3.0,
     "community": 1.0,
     "synthetic": 0.5,

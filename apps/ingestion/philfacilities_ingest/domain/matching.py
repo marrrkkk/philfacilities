@@ -25,6 +25,7 @@ from philfacilities_core.db.models import (
     Facility,
     FacilityChangeEvent,
     FacilityLocation,
+    FacilityRelationship,
     FacilitySourceLink,
     HealthAccreditation,
     HealthLicense,
@@ -36,7 +37,7 @@ from philfacilities_core.db.models import (
     SourceRecord,
     UtilityProfile,
 )
-from sqlalchemy import func, select, text
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session
 
 import philfacilities_ingest.native as native
@@ -720,6 +721,352 @@ def reject_match_candidate(
 
 MOVE_TEMP_TABLE = "tmp_merge_children"
 
+PARENT_OF = "PARENT_OF"
+
+
+def _relationship_snapshot(edge: FacilityRelationship) -> dict[str, Any]:
+    return {
+        "id": str(edge.id),
+        "subject_facility_id": str(edge.subject_facility_id),
+        "object_facility_id": str(edge.object_facility_id),
+        "relationship_type": edge.relationship_type,
+        "source_record_id": str(edge.source_record_id) if edge.source_record_id else None,
+        "valid_from": edge.valid_from.isoformat() if edge.valid_from else None,
+        "valid_to": edge.valid_to.isoformat() if edge.valid_to else None,
+        "evidence": edge.evidence,
+        "created_at": edge.created_at.isoformat() if edge.created_at else None,
+    }
+
+
+def _append_relationship_merge(
+    edge: FacilityRelationship,
+    deleted: dict[str, Any],
+    *,
+    source_id: uuid.UUID,
+    target_id: uuid.UUID,
+    candidate_id: uuid.UUID,
+) -> None:
+    evidence = dict(edge.evidence or {})
+    merged_from = list(evidence.get("merged_from") or [])
+    merged_from.append(
+        {
+            "deleted_edge": deleted,
+            "merged_facility_id": str(source_id),
+            "surviving_facility_id": str(target_id),
+            "candidate_id": str(candidate_id),
+        }
+    )
+    evidence["merged_from"] = merged_from
+    edge.evidence = evidence
+
+
+def _earliest_date(*values: date | None) -> date | None:
+    present = [value for value in values if value is not None]
+    return min(present) if present else None
+
+
+def _plan_relationship_merge(
+    session: Session, source: Facility, target: Facility
+) -> dict[str, Any]:
+    """Plan relationship remapping without writing.
+
+    The plan fails before any canonical row moves when the merge would leave a
+    child with two distinct ``PARENT_OF`` parents.
+    """
+
+    source_edges = list(
+        session.scalars(
+            select(FacilityRelationship)
+            .where(
+                or_(
+                    FacilityRelationship.subject_facility_id == source.id,
+                    FacilityRelationship.object_facility_id == source.id,
+                )
+            )
+            .order_by(FacilityRelationship.id)
+        ).all()
+    )
+    if not source_edges:
+        return {"before": [], "operations": [], "affected_children": []}
+
+    target_edges = list(
+        session.scalars(
+            select(FacilityRelationship)
+            .where(
+                or_(
+                    FacilityRelationship.subject_facility_id == target.id,
+                    FacilityRelationship.object_facility_id == target.id,
+                )
+            )
+            .order_by(FacilityRelationship.id)
+        ).all()
+    )
+    by_key = {
+        (edge.subject_facility_id, edge.object_facility_id, edge.relationship_type): edge
+        for edge in target_edges
+    }
+
+    operations: list[dict[str, Any]] = []
+    final_parent_edges: list[tuple[uuid.UUID, uuid.UUID]] = [
+        (edge.subject_facility_id, edge.object_facility_id)
+        for edge in target_edges
+        if edge.relationship_type == PARENT_OF
+    ]
+    for edge in source_edges:
+        before = _relationship_snapshot(edge)
+        new_subject = (
+            target.id if edge.subject_facility_id == source.id else edge.subject_facility_id
+        )
+        new_object = target.id if edge.object_facility_id == source.id else edge.object_facility_id
+        if new_subject == new_object:
+            operations.append({"kind": "collapsed", "edge": edge, "deleted_before": before})
+            continue
+        key = (new_subject, new_object, edge.relationship_type)
+        survivor = by_key.get(key)
+        if survivor is not None:
+            operations.append(
+                {
+                    "kind": "deduplicated",
+                    "edge": edge,
+                    "survivor": survivor,
+                    "deleted_before": before,
+                    "survivor_before": _relationship_snapshot(survivor),
+                }
+            )
+            continue
+        operations.append(
+            {
+                "kind": "moved",
+                "edge": edge,
+                "before": before,
+                "new_subject": new_subject,
+                "new_object": new_object,
+            }
+        )
+        by_key[key] = edge
+        if edge.relationship_type == PARENT_OF:
+            final_parent_edges.append((new_subject, new_object))
+
+    affected_children: set[uuid.UUID] = set()
+    for edge in source_edges:
+        if edge.relationship_type != PARENT_OF:
+            continue
+        affected_children.add(edge.object_facility_id)
+        if edge.object_facility_id == source.id:
+            affected_children.add(target.id)
+
+    parents_by_child: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
+    for subject_id, object_id in final_parent_edges:
+        parents_by_child[object_id].add(subject_id)
+    for child_id in sorted(affected_children):
+        parents = parents_by_child.get(child_id, set())
+        if len(parents) > 1:
+            raise MatchingError(
+                "RELATIONSHIP_MULTI_PARENT: the merge would leave child "
+                f"{child_id} with {len(parents)} parents: "
+                + ", ".join(str(parent) for parent in sorted(parents, key=str))
+            )
+
+    return {
+        "before": [_relationship_snapshot(edge) for edge in source_edges],
+        "operations": operations,
+        "affected_children": [str(child) for child in sorted(affected_children, key=str)],
+    }
+
+
+def _apply_relationship_plan(
+    session: Session,
+    plan: dict[str, Any],
+    *,
+    source: Facility,
+    target: Facility,
+    candidate_id: uuid.UUID,
+) -> dict[str, Any]:
+    audit: dict[str, Any] = {
+        "before": plan["before"],
+        "affected_children": plan["affected_children"],
+        "moved": [],
+        "deduplicated": [],
+        "collapsed": [],
+        "final": {},
+    }
+    for operation in plan["operations"]:
+        kind = operation["kind"]
+        edge = operation["edge"]
+        if kind == "collapsed":
+            session.delete(edge)
+            audit["collapsed"].append({"deleted": operation["deleted_before"]})
+            continue
+        if kind == "deduplicated":
+            survivor = operation["survivor"]
+            _append_relationship_merge(
+                survivor,
+                operation["deleted_before"],
+                source_id=source.id,
+                target_id=target.id,
+                candidate_id=candidate_id,
+            )
+            survivor.valid_from = _earliest_date(survivor.valid_from, edge.valid_from)
+            session.delete(edge)
+            audit["deduplicated"].append(
+                {
+                    "deleted": operation["deleted_before"],
+                    "survivor_id": str(survivor.id),
+                    "survivor_before": operation["survivor_before"],
+                }
+            )
+            continue
+        edge.subject_facility_id = operation["new_subject"]
+        edge.object_facility_id = operation["new_object"]
+        _append_relationship_merge(
+            edge,
+            operation["before"],
+            source_id=source.id,
+            target_id=target.id,
+            candidate_id=candidate_id,
+        )
+        audit["moved"].append(
+            {
+                "edge_id": str(edge.id),
+                "before": operation["before"],
+            }
+        )
+    session.flush()
+
+    # Snapshot every surviving touched edge only after all operations. A row can
+    # be moved and then act as a dedupe survivor; an intermediate snapshot would
+    # make the undo verification reject a valid merge.
+    touched_ids = {entry["edge_id"] for entry in audit["moved"]}
+    touched_ids.update(entry["survivor_id"] for entry in audit["deduplicated"])
+    for edge_id in sorted(touched_ids):
+        edge = session.get(FacilityRelationship, uuid.UUID(edge_id))
+        if edge is None:
+            raise MatchingError(
+                f"A relationship ({edge_id}) disappeared during the merge; refusing to continue."
+            )
+        audit["final"][edge_id] = _relationship_snapshot(edge)
+    return audit
+
+
+def _restore_relationship_value(edge: FacilityRelationship, snapshot: dict[str, Any]) -> None:
+    edge.subject_facility_id = uuid.UUID(snapshot["subject_facility_id"])
+    edge.object_facility_id = uuid.UUID(snapshot["object_facility_id"])
+    edge.relationship_type = snapshot["relationship_type"]
+    edge.source_record_id = (
+        uuid.UUID(snapshot["source_record_id"]) if snapshot["source_record_id"] else None
+    )
+    edge.valid_from = date.fromisoformat(snapshot["valid_from"]) if snapshot["valid_from"] else None
+    edge.valid_to = date.fromisoformat(snapshot["valid_to"]) if snapshot["valid_to"] else None
+    edge.evidence = snapshot["evidence"]
+
+
+def _relationship_row_exists(session: Session, edge_id: uuid.UUID) -> bool:
+    return (
+        session.scalar(select(FacilityRelationship.id).where(FacilityRelationship.id == edge_id))
+        is not None
+    )
+
+
+def _verify_relationship_merge(session: Session, audit: dict[str, Any]) -> None:
+    for edge_id, final in audit.get("final", {}).items():
+        edge = session.get(FacilityRelationship, uuid.UUID(edge_id))
+        if edge is None or _relationship_snapshot(edge) != final:
+            raise MatchingError(
+                "A merged relationship changed after the merge; refusing to restore."
+            )
+    for deduplicated in audit.get("deduplicated", []):
+        deleted_id = uuid.UUID(deduplicated["deleted"]["id"])
+        if _relationship_row_exists(session, deleted_id):
+            raise MatchingError(
+                "A relationship deleted by the merge reappeared; refusing to restore."
+            )
+    for collapsed in audit.get("collapsed", []):
+        deleted_id = uuid.UUID(collapsed["deleted"]["id"])
+        if _relationship_row_exists(session, deleted_id):
+            raise MatchingError(
+                "A collapsed relationship reappeared after the merge; refusing to restore."
+            )
+
+
+def _relationship_restore_plan(audit: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Return the exact pre-merge snapshot for every surviving touched edge."""
+
+    restore: dict[str, dict[str, Any]] = {}
+    for moved in audit.get("moved", []):
+        restore[moved["edge_id"]] = moved["before"]
+    for deduplicated in audit.get("deduplicated", []):
+        edge_id = deduplicated["survivor_id"]
+        existing = restore.get(edge_id)
+        if existing is not None and existing != deduplicated["survivor_before"]:
+            raise MatchingError(
+                "The merge audit has conflicting restore snapshots for one relationship; "
+                "refusing to restore."
+            )
+        restore[edge_id] = deduplicated["survivor_before"]
+    return restore
+
+
+def _restore_relationship_merge(session: Session, audit: dict[str, Any]) -> int:
+    _verify_relationship_merge(session, audit)
+    restore = _relationship_restore_plan(audit)
+    restored = 0
+    for edge_id in sorted(restore):
+        edge = session.get(FacilityRelationship, uuid.UUID(edge_id))
+        if edge is None:  # verified above, but stay defensive
+            raise MatchingError("A merged relationship no longer exists; refusing to restore.")
+        _restore_relationship_value(edge, restore[edge_id])
+        restored += 1
+    for deduplicated in audit.get("deduplicated", []):
+        deleted = deduplicated["deleted"]
+        session.add(
+            FacilityRelationship(
+                id=uuid.UUID(deleted["id"]),
+                subject_facility_id=uuid.UUID(deleted["subject_facility_id"]),
+                object_facility_id=uuid.UUID(deleted["object_facility_id"]),
+                relationship_type=deleted["relationship_type"],
+                source_record_id=(
+                    uuid.UUID(deleted["source_record_id"]) if deleted["source_record_id"] else None
+                ),
+                valid_from=(
+                    date.fromisoformat(deleted["valid_from"]) if deleted["valid_from"] else None
+                ),
+                valid_to=(date.fromisoformat(deleted["valid_to"]) if deleted["valid_to"] else None),
+                evidence=deleted["evidence"],
+                created_at=(
+                    datetime.fromisoformat(deleted["created_at"])
+                    if deleted["created_at"]
+                    else datetime.now(UTC)
+                ),
+            )
+        )
+        restored += 1
+    for collapsed in audit.get("collapsed", []):
+        deleted = collapsed["deleted"]
+        session.add(
+            FacilityRelationship(
+                id=uuid.UUID(deleted["id"]),
+                subject_facility_id=uuid.UUID(deleted["subject_facility_id"]),
+                object_facility_id=uuid.UUID(deleted["object_facility_id"]),
+                relationship_type=deleted["relationship_type"],
+                source_record_id=(
+                    uuid.UUID(deleted["source_record_id"]) if deleted["source_record_id"] else None
+                ),
+                valid_from=(
+                    date.fromisoformat(deleted["valid_from"]) if deleted["valid_from"] else None
+                ),
+                valid_to=(date.fromisoformat(deleted["valid_to"]) if deleted["valid_to"] else None),
+                evidence=deleted["evidence"],
+                created_at=(
+                    datetime.fromisoformat(deleted["created_at"])
+                    if deleted["created_at"]
+                    else datetime.now(UTC)
+                ),
+            )
+        )
+        restored += 1
+    session.flush()
+    return restored
+
 
 def _move_children_set(
     session: Session,
@@ -796,6 +1143,10 @@ def merge_match_candidate(
         raise MatchingError("Source and candidate facilities are the same record.")
     if source.facility_type != target.facility_type and not allow_facility_type_mismatch:
         raise MatchingError("Facilities with incompatible types cannot be merged.")
+
+    # Plan relationships before moving any rows. A multi-parent outcome fails
+    # closed without touching the source or target.
+    relationship_plan = _plan_relationship_merge(session, source, target)
 
     now = datetime.now(UTC)
     today = date.today()
@@ -912,6 +1263,19 @@ def merge_match_candidate(
         if kept:
             retained_on_source[table] = len(kept)
 
+    relationship_audit = _apply_relationship_plan(
+        session,
+        relationship_plan,
+        source=source,
+        target=target,
+        candidate_id=candidate.id,
+    )
+    counts["facility_relationships"] = (
+        len(relationship_audit["moved"])
+        + len(relationship_audit["deduplicated"])
+        + len(relationship_audit["collapsed"])
+    )
+
     source.publication_status = "internal"
     source.record_status = "merged"
     source.updated_at = now
@@ -965,6 +1329,7 @@ def merge_match_candidate(
         "moved_ids": moved_ids,
         "retained_on_source": retained_on_source,
         "location_state_before": location_state_before,
+        "relationship_merge": relationship_audit,
         "merged_by": reviewer.strip(),
         "active": True,
     }
@@ -1313,6 +1678,8 @@ def undo_match_merge(
         )
 
     _verify_moved_rows(session, target.id, moved_ids)
+    relationship_audit = resolution.get("relationship_merge") or {}
+    _verify_relationship_merge(session, relationship_audit)
 
     # A prefixed-ID merge may have backfilled missing values onto the canonical
     # profile from the duplicate. Reverse only the fields the merge itself
@@ -1388,6 +1755,11 @@ def undo_match_merge(
                 )
             row.facility_id = source.id
         restored[table] = len(ids)
+
+    if relationship_audit:
+        restored["facility_relationships"] = _restore_relationship_merge(
+            session, relationship_audit
+        )
 
     # Restore current-location flags in two passes. A moved source location and
     # the survivor's previous current location can both end up current on

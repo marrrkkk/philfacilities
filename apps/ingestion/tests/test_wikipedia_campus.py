@@ -29,14 +29,14 @@ def _spec(content: bytes) -> ReleaseSpec:
     )
 
 
-def _artifact(*, child_crosswalk: dict[str, str] | None = None) -> bytes:
+def _artifact(*, child_crosswalk: dict[str, str] | None = None, campus_key: str = "ust") -> bytes:
     payload = {
         "api_url": "https://en.wikipedia.org/w/api.php",
         "retrieved_at": "2026-11-26T00:00:00+00:00",
         "license": "CC BY-SA 4.0",
         "campuses": [
             {
-                "key": "uplb",
+                "key": campus_key,
                 "parent": {
                     "title": "Synthetic University",
                     "page_title": "Synthetic University",
@@ -70,7 +70,7 @@ def _artifact(*, child_crosswalk: dict[str, str] | None = None) -> bytes:
     return json.dumps(payload).encode("utf-8")
 
 
-def test_wikipedia_campus_normalizes_parent_and_child_without_merging() -> None:
+def test_wikipedia_campus_normalizes_parent_and_child_without_edges() -> None:
     adapter = WikipediaCampusAdapter(_spec(_artifact()))
     parsed = adapter.parse(_spec(_artifact()))
 
@@ -92,11 +92,30 @@ def test_wikipedia_campus_normalizes_parent_and_child_without_merging() -> None:
     assert child.facility_kind == "facility_unit"
     assert child.enrichment_only is True
     assert child.link_only is False
-    assert child.parent is not None
-    assert child.parent.agency_code == "ched"
-    assert child.parent.source_entity_id == parent.link_refs[0].source_entity_id
-    assert child.parent.evidence["wikipedia_parent_pageid"] == 100
-    assert child.parent.evidence["wikipedia_child_pageid"] == 101
+    assert child.parent is None, "the reviewed campus manifest owns every PARENT_OF edge"
+
+
+def test_uplb_code_seed_stops_writing_parent_edges() -> None:
+    adapter = WikipediaCampusAdapter(_spec(_artifact(campus_key="uplb")))
+    parsed = adapter.parse(_spec(_artifact(campus_key="uplb")))
+    assert adapter.validate(parsed).issues == []
+
+    parent, child = adapter.normalize(parsed)
+    assert parent.link_only is True
+    assert parent.enrichment_only is True
+    assert child.link_only is False
+    assert child.parent is None, "the reviewed campus manifest owns UPLB's PARENT_OF edges"
+
+
+def test_ust_code_seed_stops_writing_parent_edges() -> None:
+    adapter = WikipediaCampusAdapter(_spec(_artifact(campus_key="ust")))
+    parsed = adapter.parse(_spec(_artifact(campus_key="ust")))
+    assert adapter.validate(parsed).issues == []
+
+    parent, child = adapter.normalize(parsed)
+    assert parent.link_only is True
+    assert parent.enrichment_only is True
+    assert child.parent is None, "the reviewed UST manifest owns its PARENT_OF edges"
 
 
 def test_wikipedia_campus_crosswalked_child_never_creates_a_duplicate() -> None:

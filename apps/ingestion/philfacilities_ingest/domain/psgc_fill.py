@@ -42,7 +42,7 @@ from philfacilities_core.db.models import (
     Release,
     SourceRecord,
 )
-from sqlalchemy import select, text
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from philfacilities_ingest.domain.matching import (
@@ -507,7 +507,7 @@ _PROJECTED_KEYS = (
 )
 
 
-def _projected_payload_sql(alias: str) -> Any:
+def _projected_payload_sql() -> Any:
     """JSONB projection containing only the keys the resolver can use.
 
     A national pass previously loaded every linked ``raw_payload`` document into
@@ -516,8 +516,11 @@ def _projected_payload_sql(alias: str) -> Any:
     ``tags`` object. The resolver logic below is unchanged.
     """
 
-    fields = ", ".join(f"'{key}', {alias}.raw_payload -> '{key}'" for key in _PROJECTED_KEYS)
-    return text(f"jsonb_build_object({fields})")
+    arguments: list[Any] = []
+    for key in _PROJECTED_KEYS:
+        arguments.append(key)
+        arguments.append(SourceRecord.raw_payload[key])
+    return func.jsonb_build_object(*arguments)
 
 
 def _linked_payloads(
@@ -532,7 +535,7 @@ def _linked_payloads(
         select(
             FacilitySourceLink.facility_id,
             SourceRecord.id,
-            _projected_payload_sql("records").label("payload"),
+            _projected_payload_sql().label("payload"),
             Dataset.slug,
         )
         .join(SourceRecord, SourceRecord.id == FacilitySourceLink.source_record_id)
@@ -563,7 +566,7 @@ def _linked_payloads(
         missing_rows = session.execute(
             select(
                 SourceRecord.id,
-                _projected_payload_sql("records").label("payload"),
+                _projected_payload_sql().label("payload"),
                 Dataset.slug,
             )
             .join(Release, Release.id == SourceRecord.release_id)
