@@ -5,6 +5,13 @@ from dataclasses import MISSING, asdict, dataclass, field
 from datetime import date, datetime
 from typing import Any, Protocol, overload
 
+from philfacilities_core.domain.taxonomy import (
+    FACILITY,
+    LOCATION_PRECISION_UNKNOWN,
+    REVIEW_STATUS_SOURCE_SUPPLIED,
+    UNKNOWN,
+)
+
 # A release that rejects more than 10% of its rows is treated as schema drift
 # rather than a slightly dirty snapshot. The row floor keeps tiny releases
 # (a handful of offices) from being failed on one legitimately malformed row.
@@ -72,12 +79,6 @@ class ParsedRelease:
     # keeps working without knowing the extension is installed.
     native_batch: CandidateBatch | None = None
 
-    @property
-    def _native_batch(self) -> CandidateBatch | None:
-        """Backwards-compatible alias for the plan's capsule attribute."""
-
-        return self.native_batch
-
 
 @dataclass
 class ValidationIssue:
@@ -107,12 +108,20 @@ class ValidationResult:
 class LocationData:
     latitude: float | None = None
     longitude: float | None = None
-    precision: str = "unknown"
+    precision: str = LOCATION_PRECISION_UNKNOWN
     method: str | None = None
     address_text: str | None = None
     postal_code: str | None = None
     psgc_code: str | None = None
-    review_status: str = "source_supplied"
+    review_status: str = REVIEW_STATUS_SOURCE_SUPPLIED
+
+    def __post_init__(self) -> None:
+        # Invariant: precision and method travel with every point (AGENTS.md).
+        # Mirrors the curated-input rule in domain/curated.py.
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("LocationData must supply both latitude and longitude.")
+        if self.latitude is not None and not self.method:
+            raise ValueError("LocationData.method is required with coordinates.")
 
 
 @dataclass
@@ -236,10 +245,10 @@ class FacilityCandidate:
     record_status: str
     location: LocationData
     source_entity_id: str | None = None
-    facility_kind: str = "facility"
+    facility_kind: str = FACILITY
     inclusion_class: str | None = None
-    ownership_type: str = "UNKNOWN"
-    operator_type: str = "UNKNOWN"
+    ownership_type: str = UNKNOWN
+    operator_type: str = UNKNOWN
     access_conditions: str | None = None
     functions: list[FunctionData] = field(default_factory=list)
     school: SchoolData | None = None
