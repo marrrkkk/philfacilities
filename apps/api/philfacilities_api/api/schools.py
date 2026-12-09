@@ -55,6 +55,7 @@ def list_schools(
     total: bool = Query(True, description="Set false to skip the count(*) query."),
 ):
     conditions = facility_conditions(
+        session=db,
         facility_type="school",
         ownership=ownership,
         q=q,

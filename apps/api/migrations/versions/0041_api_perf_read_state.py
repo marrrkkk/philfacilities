@@ -5,7 +5,7 @@ The three aggregate endpoints derive ``as_of`` from this row instead of
 The refresh hook updates the row only after every projection refresh succeeds.
 
 Revision ID: 0041_api_perf_read_state
-Revises: 0040_api_perf_statistics_coverage
+Revises: 0040_api_perf_aggregates
 Create Date: 2026-12-03
 """
 

@@ -19,6 +19,25 @@ from philfacilities_core.domain import taxonomy
 
 SEARCH_CONFIG = "philfacilities"
 
+_PLACE_PREFIXES = ("city of ", "municipality of ", "barangay ", "brgy ")
+_PLACE_SUFFIXES = (" city", " municipality")
+
+
+def normalize_place_name(name: str) -> str:
+    """Strip administrative wrappers so "City of Manila" matches "manila"."""
+
+    normalized = name.strip().lower()
+    for prefix in _PLACE_PREFIXES:
+        if normalized.startswith(prefix):
+            normalized = normalized[len(prefix) :]
+            break
+    for suffix in _PLACE_SUFFIXES:
+        if normalized.endswith(suffix):
+            normalized = normalized[: -len(suffix)]
+            break
+    return normalized.strip()
+
+
 Confidence = Literal["applied", "suggested"]
 
 # Tokenizer keeps Unicode letters/digits only. Quotes delimit phrases; every
@@ -286,11 +305,23 @@ def detect_intent(
                 consumed.update(indexes)
                 break
 
-    places: list[tuple[PlaceMatch, float]] = []
+    consumed_tokens = tuple(expanded[index] for index in sorted(consumed))
+    places: list[tuple[PlaceMatch, float, float]] = []
     for place in place_matches:
-        name = re.sub(r"\([^)]*\)", "", place.name)
+        cleaned = re.sub(r"\([^)]*\)", "", place.name).strip()
+        full_tokens = _expanded_tokens(tokenize(cleaned.lower())[0])
+        name = re.sub(r"\([^)]*\)", "", normalize_place_name(cleaned))
         name_tokens = _expanded_tokens(tokenize(name)[0])
+        # Keep the administrative suffix when the user typed it: "quezon city"
+        # must select Quezon City, not the province of Quezon. The stripped
+        # name still wins for a bare "manila" against "City of Manila".
+        if full_tokens and _contains(expanded, full_tokens):
+            name_tokens = full_tokens
         if not name_tokens:
+            continue
+        # "Hospital" already selected the health-facility category; do not
+        # also treat a barangay called "Ospital" as the user's location.
+        if consumed_tokens and _fuzzy_covered(consumed_tokens, name_tokens):
             continue
         contiguous = _contains(expanded, name_tokens)
         # The place name must be expressible from the query tokens; extra query
@@ -298,23 +329,46 @@ def detect_intent(
         # stripping and must not block a place match.
         covered = _fuzzy_covered(name_tokens, expanded)
         if contiguous or covered:
-            places.append((place, place.score + (0.2 if contiguous else 0.0)))
-    places.sort(key=lambda item: -item[1])
+            # Two similarly named units ("City A1-1" and "City A2-1") can tie
+            # on whole-name similarity. Compare their tokens with the full
+            # query so the discriminating word decides which one is unique.
+            quality = sum(
+                max(SequenceMatcher(None, token, other).ratio() for other in name_tokens)
+                for token in expanded
+            ) / len(expanded)
+            places.append((place, place.score + (0.2 if contiguous else 0.0), quality))
+    places.sort(key=lambda item: (-item[1], -item[2]))
     if places:
-        best, best_score = places[0]
-        unambiguous = len(places) == 1 or best_score - places[1][1] >= 0.08
-        level = place_level_label(best.field)
-        label = f"{level}: {best.name}" if not unambiguous else best.name
+        top_score = places[0][1]
+        # Candidates within the score tie window are compared on query-token
+        # coverage. "Quezon City" covers both words of "quezon city", while
+        # the province "Quezon" covers one; the province's level boost must
+        # not turn that into a false match.
+        window = [item for item in places if top_score - item[1] < 0.08]
+        best = max(window, key=lambda item: (item[2], item[1]))
+        best_score, best_quality = best[1], best[2]
+        rivals = [item for item in places if item is not best]
+        runner_up = rivals[0] if rivals else None
+        # Barangays are too narrow to filter on automatically: many share a
+        # name with a common surname or landmark, and a false positive can
+        # empty the result page. Keep them as removable suggestions.
+        unambiguous = best[0].field != "barangay_code" and (
+            runner_up is None
+            or best_score - runner_up[1] >= 0.08
+            or (abs(best_score - runner_up[1]) < 0.08 and best_quality - runner_up[2] >= 0.04)
+        )
+        level = place_level_label(best[0].field)
+        label = f"{level}: {best[0].name}" if not unambiguous else best[0].name
         found.append(
             IntentFilter(
-                field=best.field,
-                value=best.code,
+                field=best[0].field,
+                value=best[0].code,
                 label=label.strip(),
                 confidence="applied" if unambiguous else "suggested",
             )
         )
         if not unambiguous:
-            for other, _score in places[1:3]:
+            for other, _score, _quality in rivals[:2]:
                 found.append(
                     IntentFilter(
                         field=other.field,

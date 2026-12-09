@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
+from philfacilities_core.domain.taxonomy import FACILITY_CATEGORIES
 
 pytestmark = pytest.mark.contract
 
@@ -211,7 +212,7 @@ def test_health_and_index_are_public(openapi_client):
 def test_index_description_states_category_breadth(openapi_client):
     document = openapi_client.get("/openapi.json").json()
     description = document["info"]["description"]
-    assert "16 categories" in description
+    assert f"{len(FACILITY_CATEGORIES)} categories" in description
     assert "/v1/taxonomy" in description
 
 

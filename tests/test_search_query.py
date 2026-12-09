@@ -75,6 +75,24 @@ def test_intent_place_fuzzy_match_and_strips_its_tokens() -> None:
     assert parsed.match_tokens == ()
 
 
+def test_near_identical_places_are_disambiguated_by_query_tokens() -> None:
+    places = (
+        PlaceMatch("municipality_code", "9901001000", "Synthetic City A1-1 (demo)", 0.844),
+        PlaceMatch("municipality_code", "9902001000", "Synthetic City A2-1 (demo)", 0.844),
+    )
+    parsed = parse_query("hospital in Syntheic Cty A1-1", place_matches=places)
+    applied = {item.field: item.value for item in parsed.applied_intent}
+    assert applied == {"type": HEALTH_FACILITY, "municipality_code": "9901001000"}
+
+
+def test_barangay_place_is_never_applied_automatically() -> None:
+    places = (PlaceMatch("barangay_code", "0306902005", "Dela Cruz", 1.0),)
+    parsed = parse_query("dela cruz", place_matches=places)
+    assert not parsed.applied_intent
+    assert parsed.suggested_intent
+    assert parsed.suggested_intent[0].field == "barangay_code"
+
+
 def test_ambiguous_places_become_suggestions_only() -> None:
     places = (
         PlaceMatch("municipality_code", "9901001000", "Synthetic City A1-1", 0.5),

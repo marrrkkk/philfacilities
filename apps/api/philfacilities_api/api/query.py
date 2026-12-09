@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime
 
 from philfacilities_core.db.models import (
+    AdministrativeUnit,
     Agency,
     Dataset,
     Facility,
@@ -14,13 +15,43 @@ from philfacilities_core.db.models import (
 )
 from philfacilities_core.db.publication import public_dataset_release_condition
 from sqlalchemy import exists, select
+from sqlalchemy.orm import Session
 
 from ..errors import ApiError
-from ..services import public_facility_index_filter
+from ..services import latest_geographic_release_id, public_facility_index_filter
+
+
+def _municipality_location_prefix(session: Session | None, code: str) -> str:
+    """Return the location-code prefix that covers a municipality.
+
+    Most municipalities own barangays whose codes share the city's 7-digit
+    prefix. Cities directly under a region (Manila and the other NCR cities)
+    have no province layer: their 10-digit code is ``<5-digit city>00000`` and
+    their barangays — including Manila's districts — share only that 5-digit
+    group. A province's 5-digit prefix also starts its municipalities, so the
+    shorter group is only used when it is itself a complete city code.
+    """
+
+    prefix7 = code[:7]
+    prefix5 = code[:5]
+    if session is None:
+        return prefix7
+    is_region_city = session.scalar(
+        select(1)
+        .select_from(AdministrativeUnit)
+        .where(
+            AdministrativeUnit.release_id == latest_geographic_release_id(),
+            AdministrativeUnit.geographic_level == "municipality",
+            AdministrativeUnit.psgc_code == f"{prefix5}00000",
+        )
+        .limit(1)
+    )
+    return prefix5 if is_region_city else prefix7
 
 
 def facility_conditions(
     *,
+    session: Session | None = None,
     facility_type: str | None = None,
     facility_subtype: str | None = None,
     inclusion_class: str | None = None,
@@ -94,14 +125,13 @@ def facility_conditions(
     # PSGC codes are hierarchical but zero-padded, so a region code is not a literal
     # prefix of its provinces/municipalities/barangays. Match against the meaningful
     # prefix for the requested level instead.
-    geography_filters = {
-        "psgc": (psgc, None),
-        "region_code": (region_code, 2),
-        "province_code": (province_code, 5),
-        "municipality_code": (municipality_code, 7),
-        "barangay_code": (barangay_code, None),
-    }
-    for code, prefix_length in geography_filters.values():
+    geography_filters = [
+        (psgc, None),
+        (region_code, 2),
+        (province_code, 5),
+        (barangay_code, None),
+    ]
+    for code, prefix_length in geography_filters:
         if code:
             prefix = code[:prefix_length] if prefix_length else code
             conditions.append(
@@ -119,6 +149,20 @@ def facility_conditions(
                     .correlate(Facility)
                 )
             )
+    if municipality_code:
+        prefix = _municipality_location_prefix(session, municipality_code)
+        conditions.append(
+            exists(
+                select(1)
+                .select_from(FacilityLocation)
+                .where(
+                    FacilityLocation.facility_id == Facility.id,
+                    FacilityLocation.is_current.is_(True),
+                    FacilityLocation.psgc_code.startswith(prefix),
+                )
+                .correlate(Facility)
+            )
+        )
 
     if source:
         source_exists = exists(

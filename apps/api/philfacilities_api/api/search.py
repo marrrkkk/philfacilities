@@ -6,6 +6,7 @@ and the did-you-mean vocabulary is itself built from public records only.
 
 from __future__ import annotations
 
+import re
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -25,6 +26,7 @@ from ..services import (
     public_facility_index_filter,
     suggest_facilities_by_name,
 )
+from ..services.search_query import normalize_place_name, tokenize
 
 router = APIRouter(prefix="/search", tags=["facilities"])
 
@@ -44,16 +46,23 @@ def suggest(
         return SearchSuggestResponse(query=q)
 
     def as_suggestions(rows) -> list[SearchSuggestion]:
-        return [
-            SearchSuggestion(
-                type="facility",
-                id=slug or str(facility_id),
-                label=name,
-                secondary=facility_type,
-                score=float(score) if score is not None else None,
+        seen: set[str] = set()
+        result: list[SearchSuggestion] = []
+        for facility_id, slug, name, facility_type, score in rows:
+            key = name.casefold()
+            if key in seen:
+                continue
+            seen.add(key)
+            result.append(
+                SearchSuggestion(
+                    type="facility",
+                    id=slug or str(facility_id),
+                    label=name,
+                    secondary=facility_type,
+                    score=float(score) if score is not None else None,
+                )
             )
-            for facility_id, slug, name, facility_type, score in rows
-        ]
+        return result
 
     suggestions: list[SearchSuggestion] = []
     # Name-first: the indexed substring lookup (then trigram typo fallback) is
@@ -85,7 +94,24 @@ def suggest(
                 suggestions.extend(as_suggestions(rows))
 
     if len(suggestions) < limit:
-        for place in lookup_places(db, parsed)[: limit - len(suggestions)]:
+        seen_places: set[str] = set()
+        query_tokens = set(parsed.tokens)
+        for place in lookup_places(db, parsed):
+            # Suggestions must be precise: the fuzzy candidates that help a
+            # full search page ("Manilan" for "manila") are noise in a
+            # dropdown. Require every word of the place name to be one the
+            # user actually typed.
+            place_name = re.sub(r"\([^)]*\)", "", normalize_place_name(place.name))
+            name_tokens = tokenize(place_name)[0]
+            if not name_tokens or any(token not in query_tokens for token in name_tokens):
+                continue
+            # Several municipalities can share a name ("San Jose"), and a
+            # barangay often repeats its city ("Manila"). One row per place
+            # name keeps the dropdown useful without extra API work.
+            place_key = normalize_place_name(place.name)
+            if place_key in seen_places:
+                continue
+            seen_places.add(place_key)
             suggestions.append(
                 SearchSuggestion(
                     type="place",
@@ -95,6 +121,8 @@ def suggest(
                     score=place.score,
                 )
             )
+            if len(suggestions) >= limit:
+                break
 
     return SearchSuggestResponse(
         query=q,

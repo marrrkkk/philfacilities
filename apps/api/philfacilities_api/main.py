@@ -5,6 +5,7 @@ from copy import deepcopy
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from philfacilities_core.domain.taxonomy import FACILITY_CATEGORIES
 from pydantic import TypeAdapter
 from scalar_fastapi import AgentScalarConfig, Layout, Theme, add_scalar_reference
 from sqlalchemy import text
@@ -26,9 +27,11 @@ from .schemas import ErrorBody
 
 settings = get_settings()
 
-DESCRIPTION = """
+CATEGORY_BREADTH = f"{len(FACILITY_CATEGORIES)} categories"
+
+DESCRIPTION = f"""
 PhilFacilities is an independent, source-linked registry of Philippine facilities
-across 16 categories (schools, health facilities, government offices, libraries,
+across {CATEGORY_BREADTH} (schools, health facilities, government offices, libraries,
 public spaces, and others). This API exposes canonical facility records, original
 source identifiers, dated domain observations, provenance, and measured quality
 signals. Authoritative typed profiles exist mainly for schools and health facilities,
