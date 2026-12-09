@@ -101,28 +101,6 @@ OWNERSHIP_TYPES: Final = (
     UNKNOWN,
 )
 
-GOVERNMENT_OWNERSHIP_TYPES: Final = frozenset(
-    {
-        NATIONAL_GOVERNMENT,
-        LOCAL_GOVERNMENT,
-        GOCC,
-        PUBLIC_EDUCATIONAL_INSTITUTION,
-        OTHER_PUBLIC_BODY,
-        GOVERNMENT_UNSPECIFIED,
-    }
-)
-PRIVATE_OWNERSHIP_TYPES: Final = frozenset(
-    {
-        PRIVATE_CORPORATE,
-        PRIVATE_INDIVIDUAL_OR_PARTNERSHIP,
-        NGO_NON_PROFIT,
-        COOPERATIVE,
-        RELIGIOUS_FAITH_BASED,
-        PUBLIC_PRIVATE_JOINT,
-        PRIVATE_UNSPECIFIED,
-    }
-)
-
 OPERATOR_TYPES: Final = OWNERSHIP_TYPES
 
 OWNERSHIP_TYPE_LABELS: Final[dict[str, str]] = {
@@ -146,21 +124,49 @@ OWNERSHIP_TYPE_LABELS: Final[dict[str, str]] = {
 # Record lifecycle
 # ---------------------------------------------------------------------------
 
+RECORD_STATUS_ACTIVE_IN_REGISTRY: Final = "active_in_registry"
+RECORD_STATUS_INACTIVE_IN_REGISTRY: Final = "inactive_in_registry"
+RECORD_STATUS_UNKNOWN: Final = "unknown"
+RECORD_STATUS_UNDER_REVIEW: Final = "under_review"
+RECORD_STATUS_MERGED: Final = "merged"
+
 RECORD_STATUSES: Final = (
-    "active_in_registry",
-    "inactive_in_registry",
-    "unknown",
-    "under_review",
-    "merged",
+    RECORD_STATUS_ACTIVE_IN_REGISTRY,
+    RECORD_STATUS_INACTIVE_IN_REGISTRY,
+    RECORD_STATUS_UNKNOWN,
+    RECORD_STATUS_UNDER_REVIEW,
+    RECORD_STATUS_MERGED,
 )
 
 RECORD_STATUS_LABELS: Final[dict[str, str]] = {
-    "active_in_registry": "Active in registry",
-    "inactive_in_registry": "Inactive in registry",
-    "unknown": "Unknown",
-    "under_review": "Under review",
-    "merged": "Merged",
+    RECORD_STATUS_ACTIVE_IN_REGISTRY: "Active in registry",
+    RECORD_STATUS_INACTIVE_IN_REGISTRY: "Inactive in registry",
+    RECORD_STATUS_UNKNOWN: "Unknown",
+    RECORD_STATUS_UNDER_REVIEW: "Under review",
+    RECORD_STATUS_MERGED: "Merged",
 }
+
+# Function designation (how the source designates the facility function).
+DESIGNATION_STATUS_SOURCE_LISTED: Final = "source_listed"
+DESIGNATION_STATUS_UNKNOWN: Final = "unknown"
+
+DESIGNATION_STATUSES: Final = (
+    DESIGNATION_STATUS_SOURCE_LISTED,
+    DESIGNATION_STATUS_UNKNOWN,
+)
+
+# Location review status (who stands behind the point).
+REVIEW_STATUS_SOURCE_SUPPLIED: Final = "source_supplied"
+REVIEW_STATUS_CONFIRMED: Final = "confirmed"
+REVIEW_STATUS_DERIVED: Final = "derived"
+REVIEW_STATUS_SOURCE_CACHED_GEOCODE: Final = "source_cached_geocode"
+
+REVIEW_STATUSES: Final = (
+    REVIEW_STATUS_SOURCE_SUPPLIED,
+    REVIEW_STATUS_CONFIRMED,
+    REVIEW_STATUS_DERIVED,
+    REVIEW_STATUS_SOURCE_CACHED_GEOCODE,
+)
 
 # ---------------------------------------------------------------------------
 # Source authority (provenance metadata, not a facility claim)
@@ -170,13 +176,44 @@ SOURCE_AUTHORITY_OFFICIAL: Final = "official"
 SOURCE_AUTHORITY_COMMUNITY: Final = "community"
 SOURCE_AUTHORITY_SYNTHETIC: Final = "synthetic"
 SOURCE_AUTHORITY_UNKNOWN: Final = "unknown"
+SOURCE_AUTHORITY_CURATED: Final = "curated"
 
 SOURCE_AUTHORITY_LEVELS: Final = (
     SOURCE_AUTHORITY_OFFICIAL,
     SOURCE_AUTHORITY_COMMUNITY,
     SOURCE_AUTHORITY_SYNTHETIC,
     SOURCE_AUTHORITY_UNKNOWN,
+    SOURCE_AUTHORITY_CURATED,
 )
+
+# ---------------------------------------------------------------------------
+# Location precision (how a point was obtained; travels with every point)
+# ---------------------------------------------------------------------------
+
+LOCATION_PRECISION_GPS_VERIFIED: Final = "gps_verified"
+LOCATION_PRECISION_FIELD_VERIFIED: Final = "field_verified"
+LOCATION_PRECISION_SOURCE_GPS: Final = "source_gps"
+LOCATION_PRECISION_MAP_GEOCODED: Final = "map_geocoded"
+LOCATION_PRECISION_BARANGAY_CENTROID: Final = "barangay_centroid"
+LOCATION_PRECISION_UNKNOWN: Final = "unknown"
+
+LOCATION_PRECISIONS: Final = (
+    LOCATION_PRECISION_GPS_VERIFIED,
+    LOCATION_PRECISION_FIELD_VERIFIED,
+    LOCATION_PRECISION_SOURCE_GPS,
+    LOCATION_PRECISION_MAP_GEOCODED,
+    LOCATION_PRECISION_BARANGAY_CENTROID,
+    LOCATION_PRECISION_UNKNOWN,
+)
+
+LOCATION_PRECISION_LABELS: Final[dict[str, str]] = {
+    LOCATION_PRECISION_GPS_VERIFIED: "GPS verified",
+    LOCATION_PRECISION_FIELD_VERIFIED: "Field verified",
+    LOCATION_PRECISION_SOURCE_GPS: "Source GPS",
+    LOCATION_PRECISION_MAP_GEOCODED: "Map geocoded",
+    LOCATION_PRECISION_BARANGAY_CENTROID: "Barangay centroid",
+    LOCATION_PRECISION_UNKNOWN: "Unknown precision",
+}
 
 # ---------------------------------------------------------------------------
 # Coverage scope (source-level, not facility-level truth)
@@ -191,18 +228,6 @@ COVERAGE_SINGLE_LGU: Final = "SINGLE_LGU"
 COVERAGE_DIRECTORY_SUBSET: Final = "DIRECTORY_SUBSET"
 COVERAGE_DISCOVERY_LAYER: Final = "DISCOVERY_LAYER"
 COVERAGE_UNKNOWN: Final = "UNKNOWN_COVERAGE"
-
-COVERAGE_SCOPES: Final = (
-    COVERAGE_NATIONAL_OFFICIAL_INVENTORY,
-    COVERAGE_NATIONAL_PARTIAL,
-    COVERAGE_REGIONAL,
-    COVERAGE_PARTICIPATING_LGUS,
-    COVERAGE_SELECTED_LGUS,
-    COVERAGE_SINGLE_LGU,
-    COVERAGE_DIRECTORY_SUBSET,
-    COVERAGE_DISCOVERY_LAYER,
-    COVERAGE_UNKNOWN,
-)
 
 # ---------------------------------------------------------------------------
 # Roles and relationships
@@ -219,20 +244,6 @@ LICENSOR: Final = "LICENSOR"
 ACCREDITOR: Final = "ACCREDITOR"
 RECOGNITION_AUTHORITY: Final = "RECOGNITION_AUTHORITY"
 AFFILIATOR: Final = "AFFILIATOR"
-
-ROLE_TYPES: Final = (
-    OWNER,
-    OPERATOR,
-    MANAGER,
-    HOST,
-    LANDLORD,
-    FUNDER,
-    REGULATOR,
-    LICENSOR,
-    ACCREDITOR,
-    RECOGNITION_AUTHORITY,
-    AFFILIATOR,
-)
 
 LOCATED_WITHIN: Final = "LOCATED_WITHIN"
 SHARED_SITE: Final = "SHARED_SITE"
@@ -520,6 +531,7 @@ FUNCTION_CODES: Final = (
     "SEA_TRANSPORT",
     "FISH_PORT",
     "LAND_TRANSPORT",
+    "RAIL_TRANSPORT",
     "WATER_SERVICE",
     "WASTEWATER_SERVICE",
     "SOLID_WASTE_SERVICE",
@@ -529,17 +541,11 @@ FUNCTION_CODES: Final = (
     "FISHERIES_SERVICE",
     "JUSTICE_SERVICE",
     "LEGAL_AID",
+    "CORRECTIONAL_CUSTODY",
     "HOUSING_SERVICE",
+    "PUBLIC_LAND_HOLDING",
     "OTHER_PUBLIC_SERVICE",
 )
-
-# ---------------------------------------------------------------------------
-# Candidate defaults
-# ---------------------------------------------------------------------------
-
-# Categories whose records are public-access venues by default only when the
-# source documents public access. Kept explicit so the rule is reviewable.
-VENUE_CATEGORIES: Final = frozenset({PUBLIC_SPACE, CULTURAL_FACILITY, LIBRARY, MUSEUM})
 
 
 def derive_inclusion_class(ownership: str | None) -> str:
@@ -564,11 +570,3 @@ def ownership_type_from_legacy(ownership: str | None) -> str:
     if value == "private":
         return PRIVATE_UNSPECIFIED
     return UNKNOWN
-
-
-def is_public_class(value: str | None) -> bool:
-    return value in PUBLIC_INCLUSION_CLASSES
-
-
-def category_label(category: str | None) -> str:
-    return CATEGORY_LABELS.get(category or "", category or "Unknown category")
