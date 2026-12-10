@@ -23,7 +23,7 @@ export const methodologySections: MethodologySection[] = [
   { id: "audit", label: "Check a record", short: "Follow one back" },
 ];
 
-export type PipelineStage = {
+type PipelineStage = {
   number: string;
   title: string;
   summary: string;
@@ -106,7 +106,7 @@ export const pipelineStages: PipelineStage[] = [
   },
 ];
 
-export type CardCopy = { title: string; body: string };
+type CardCopy = { title: string; body: string };
 
 export const layerFlow = [
   "Official release",

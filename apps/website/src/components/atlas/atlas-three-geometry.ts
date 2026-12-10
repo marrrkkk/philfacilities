@@ -8,7 +8,7 @@ import { THREE_COLORS } from "@/lib/atlas-colors";
  * centred on the Philippines. `cos(12°)` keeps the archipelago from stretching
  * east to west at this latitude; it is deliberately not a Mercator projection.
  */
-export const PROJECTION_SCALE = Math.cos((12 * Math.PI) / 180);
+const PROJECTION_SCALE = Math.cos((12 * Math.PI) / 180);
 
 export function projectLngLat(longitude: number, latitude: number): THREE.Vector3 {
   return new THREE.Vector3((longitude - 122) * PROJECTION_SCALE, latitude - 12, 0);
@@ -64,7 +64,7 @@ export type AtlasGeometryEntry = {
   colorFor: (id: string, index: number) => string;
 };
 
-export type PolygonCoordinates = number[][][][];
+type PolygonCoordinates = number[][][][];
 
 export function polygonsOf(feature: AtlasFeature): PolygonCoordinates {
   const geometry = feature.geometry;

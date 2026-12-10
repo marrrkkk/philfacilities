@@ -66,11 +66,11 @@ export function normY(latitude: number): number {
   );
 }
 
-export function longitudeAt(x: number): number {
+function longitudeAt(x: number): number {
   return x * 360 - 180;
 }
 
-export function latitudeAt(y: number): number {
+function latitudeAt(y: number): number {
   const n = Math.PI - 2 * Math.PI * y;
   return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
 }
@@ -147,7 +147,7 @@ export function markerLabel(marker: AtlasMarker): string {
   return marker.name;
 }
 
-export function geometryPolygons(
+function geometryPolygons(
   feature: AtlasFeature,
 ): number[][][][] {
   if (feature.geometry.type === "Polygon") {

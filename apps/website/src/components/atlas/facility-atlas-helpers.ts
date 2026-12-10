@@ -79,7 +79,7 @@ export const LEVEL_NUMBER: Record<AtlasLevel, number> = {
   barangay: 5,
 };
 
-export const EMPTY_SELECTION: Selection = {
+const EMPTY_SELECTION: Selection = {
   region: null,
   province: null,
   municipality: null,
@@ -98,7 +98,7 @@ const URL_STATE_KEYS = [
   "barangay_code",
 ];
 
-export function cleanName(name: string): string {
+function cleanName(name: string): string {
   return name.replace(/\s*\(Not a Province\)/i, "");
 }
 

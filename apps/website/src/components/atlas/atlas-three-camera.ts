@@ -1,6 +1,6 @@
 import { projectLngLat } from "./atlas-three-geometry";
 
-export type CameraGoal = {
+type CameraGoal = {
   target: [number, number, number];
   position: [number, number, number];
 };
