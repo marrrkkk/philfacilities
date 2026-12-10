@@ -53,7 +53,9 @@ Pure-Python tests cited below were re-run in the property-test passes; the round
 
 | 34. Function `designation_status` and location `review_status` literals are taxonomy values; the DTi adapter no longer writes record-status values into designation | `domain/taxonomy.py`, `sources/adapters/dti_negosyo.py` (2026-12-10) | PROVEN | `DESIGNATION_STATUSES`/`REVIEW_STATUSES` constants own both vocabularies; `LocationData` review default uses the constant. Found+fixed drift: `dti_negosyo` wrote `designation_status="active_in_registry"` (a record status; 1,427 DB rows) — now `source_listed` when the source flag is active, raw flag retained in evidence; `nmis_naris` `source_cached_geocode` admitted as a review status. Pinned by `test_taxonomy_mirror.py::test_ingest_designation_status_literals_are_in_taxonomy`, `::test_ingest_review_status_literals_are_in_taxonomy` (recursive constant scans, catching conditional expressions) |
 
-Counts: **33 PROVEN, 0 COUNTEREXAMPLE, 1 OPEN** (34 rows).
+| 35. Ingestion-emitted `facility_type`/`facility_subtype`/`inclusion_class`/`ownership`/`authority_level`/`coverage_scope` literals are taxonomy values | `domain/taxonomy.py` (2026-12-10) | PROVEN | AST mirror scans in `test_taxonomy_mirror.py` (`test_ingest_facility_type_literals_are_in_taxonomy`, `::test_ingest_facility_subtype_literals_are_in_taxonomy`, `::test_ingest_inclusion_and_ownership_literals_are_in_taxonomy`, `::test_ingest_authority_and_coverage_literals_are_in_taxonomy`, `::test_coverage_scope_literals_are_in_taxonomy`); call/subscript subtrees pruned so payload `.get()` keys are not false positives; `HOUSING_PROJECT` admitted defined-ahead (NHA adapter emits it, zero DB rows yet) |
+
+Counts: **34 PROVEN, 0 COUNTEREXAMPLE, 1 OPEN** (35 rows).
 
 Mined but skipped, with rationale: `6244652` moves Vercel config into `apps/web` (deploy config only, no data invariant); `8af7674` splits web E2E fixtures between real data and the CI synthetic demo (web test fixtures only); `be80393` makes the E2E suite wait on the map viewport endpoint the explorer actually calls (test synchronization only, no product invariant).
 
