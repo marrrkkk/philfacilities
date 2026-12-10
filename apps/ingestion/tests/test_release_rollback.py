@@ -39,7 +39,7 @@ def _release_fixture(session, *, slug_prefix: str = "rollback"):
         name="Rollback test dataset",
         publication_status="published",
         redistribution_status="publicly_available_verified",
-        coverage_scope="single_lgu",
+        coverage_scope="SINGLE_LGU",
     )
     session.add(dataset)
     session.flush()

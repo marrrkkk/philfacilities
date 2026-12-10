@@ -133,7 +133,7 @@ def _source_facility(
         publication_status="public",
         redistribution_status="publicly_available_verified",
         authority_level=authority_level,
-        coverage_scope="selected_lgu",
+        coverage_scope="SELECTED_LGUS",
     )
     session.add(dataset)
     session.flush()

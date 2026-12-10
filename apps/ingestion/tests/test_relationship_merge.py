@@ -34,7 +34,7 @@ def _fixture(session) -> dict[str, object]:
         name="Merge test dataset",
         publication_status="public",
         redistribution_status="publicly_available_verified",
-        coverage_scope="selected_lgu",
+        coverage_scope="SELECTED_LGUS",
     )
     session.add(dataset)
     session.flush()
