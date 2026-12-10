@@ -8,6 +8,10 @@ from datetime import date, datetime
 from html.parser import HTMLParser
 
 import pdfplumber
+from philfacilities_core.domain.taxonomy import (
+    HEALTH_FACILITY,
+    OWNERSHIP_UNKNOWN,
+)
 from philfacilities_ingest.contracts import (
     AccreditationData,
     FacilityCandidate,
@@ -361,9 +365,9 @@ class PhilHealthPdfAdapter:
                     ),
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="health_facility",
+                    facility_type=HEALTH_FACILITY,
                     facility_subtype=subtype,
-                    ownership="unknown",
+                    ownership=OWNERSHIP_UNKNOWN,
                     record_status="active_in_registry",
                     location=LocationData(address_text=address),
                     health=HealthData(

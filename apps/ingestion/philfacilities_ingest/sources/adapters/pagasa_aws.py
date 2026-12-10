@@ -23,6 +23,9 @@ from typing import Any
 
 from philfacilities_core.domain.taxonomy import (
     DESIGNATION_STATUS_UNKNOWN,
+    ENVIRONMENTAL_MONITORING,
+    GOVERNMENT_FACILITY,
+    OWNERSHIP_GOVERNMENT,
 )
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
@@ -263,11 +266,11 @@ class PagasaAwsAdapter:
                     source_entity_id=row.source_record_key,
                     row_reference=row.row_reference,
                     display_name=site_name[:300],
-                    facility_type="environmental_monitoring",
+                    facility_type=ENVIRONMENTAL_MONITORING,
                     facility_subtype="WEATHER_STATION",
                     facility_kind="facility",
-                    inclusion_class="GOVERNMENT_FACILITY",
-                    ownership="government",
+                    inclusion_class=GOVERNMENT_FACILITY,
+                    ownership=OWNERSHIP_GOVERNMENT,
                     ownership_type="NATIONAL_GOVERNMENT",
                     operator_type="NATIONAL_GOVERNMENT",
                     access_conditions=(

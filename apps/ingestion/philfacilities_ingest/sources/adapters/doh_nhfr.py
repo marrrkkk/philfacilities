@@ -31,6 +31,8 @@ from typing import Any
 import openpyxl
 import philfacilities_ingest.native as native
 from philfacilities_core.domain.taxonomy import (
+    HEALTH_FACILITY,
+    OWNERSHIP_GOVERNMENT,
     REVIEW_STATUS_SOURCE_SUPPLIED,
 )
 from philfacilities_ingest.acquisition.acquisition import (
@@ -515,10 +517,10 @@ class DohNhfrAdapter:
                     source_entity_id=code,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="health_facility",
+                    facility_type=HEALTH_FACILITY,
                     facility_subtype=subtype,
                     facility_kind="facility",
-                    ownership="government" if is_government else "private",
+                    ownership=OWNERSHIP_GOVERNMENT if is_government else "private",
                     ownership_type=payload["ownership_type"],
                     operator_type=payload["ownership_type"],
                     inclusion_class=(

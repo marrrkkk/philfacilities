@@ -19,6 +19,11 @@ from html import unescape
 from typing import Any
 from urllib.parse import urljoin, urlparse
 
+from philfacilities_core.domain.taxonomy import (
+    GOVERNMENT_FACILITY,
+    MUSEUM,
+    OWNERSHIP_GOVERNMENT,
+)
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     HttpAcquirer,
@@ -233,11 +238,11 @@ class NationalMuseumDirectoryAdapter:
                     source_entity_id=row.source_record_key,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="museum",
+                    facility_type=MUSEUM,
                     facility_subtype="OTHER_MUSEUM",
                     facility_kind="site",
-                    inclusion_class="GOVERNMENT_FACILITY",
-                    ownership="government",
+                    inclusion_class=GOVERNMENT_FACILITY,
+                    ownership=OWNERSHIP_GOVERNMENT,
                     ownership_type="NATIONAL_GOVERNMENT",
                     operator_type="NATIONAL_GOVERNMENT",
                     access_conditions=None,

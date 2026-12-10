@@ -28,6 +28,9 @@ import re
 from typing import Any
 
 import pypdfium2 as pdfium
+from philfacilities_core.domain.taxonomy import (
+    SCHOOL,
+)
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     HttpAcquirer,
@@ -364,7 +367,7 @@ class DepEdMasterlistAdapter:
                     source_entity_id=school_id,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="school",
+                    facility_type=SCHOOL,
                     # The masterlist does not state a finer subtype; do not
                     # overwrite a subtype already established by EBEIS.
                     facility_subtype=None,

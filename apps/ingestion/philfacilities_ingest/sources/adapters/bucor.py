@@ -21,6 +21,9 @@ from urllib.parse import urljoin
 
 from philfacilities_core.domain.taxonomy import (
     DESIGNATION_STATUS_SOURCE_LISTED,
+    GOVERNMENT_FACILITY,
+    JUSTICE_FACILITY,
+    OWNERSHIP_GOVERNMENT,
 )
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
@@ -167,11 +170,11 @@ class BucorFacilityAdapter:
                     source_entity_id=row.source_record_key,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="justice_facility",
+                    facility_type=JUSTICE_FACILITY,
                     facility_subtype="JAIL",
                     facility_kind="facility",
-                    inclusion_class="GOVERNMENT_FACILITY",
-                    ownership="government",
+                    inclusion_class=GOVERNMENT_FACILITY,
+                    ownership=OWNERSHIP_GOVERNMENT,
                     ownership_type="NATIONAL_GOVERNMENT",
                     operator_type="NATIONAL_GOVERNMENT",
                     record_status="unknown",

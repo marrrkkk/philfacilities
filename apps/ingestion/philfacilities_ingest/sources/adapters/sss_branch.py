@@ -22,6 +22,9 @@ from urllib.parse import quote
 
 from philfacilities_core.domain.taxonomy import (
     DESIGNATION_STATUS_UNKNOWN,
+    GOVERNMENT_FACILITY,
+    GOVERNMENT_OFFICE,
+    OWNERSHIP_GOVERNMENT,
 )
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
@@ -314,11 +317,11 @@ class SssBranchAdapter:
                     source_entity_id=row.source_record_key,
                     row_reference=row.row_reference,
                     display_name=display_name[:300],
-                    facility_type="government_office",
+                    facility_type=GOVERNMENT_OFFICE,
                     facility_subtype="PUBLIC_SERVICE_CENTER",
                     facility_kind="facility",
-                    inclusion_class="GOVERNMENT_FACILITY",
-                    ownership="government",
+                    inclusion_class=GOVERNMENT_FACILITY,
+                    ownership=OWNERSHIP_GOVERNMENT,
                     ownership_type="GOCC",
                     operator_type="GOCC",
                     access_conditions=(

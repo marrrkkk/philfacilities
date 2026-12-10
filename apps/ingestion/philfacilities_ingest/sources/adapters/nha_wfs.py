@@ -21,6 +21,11 @@ from typing import Any
 
 from philfacilities_core.domain.taxonomy import (
     DESIGNATION_STATUS_SOURCE_LISTED,
+    DISCOVERY_CANDIDATE,
+    GOVERNMENT_FACILITY,
+    HEALTH_FACILITY,
+    HOUSING_SERVICE,
+    OWNERSHIP_GOVERNMENT,
     REVIEW_STATUS_SOURCE_SUPPLIED,
 )
 from philfacilities_ingest.contracts import (
@@ -271,7 +276,7 @@ class NhaDohFacilityAdapter:
                     source_entity_id=_text(payload.get("fac_code")) or None,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="health_facility",
+                    facility_type=HEALTH_FACILITY,
                     facility_subtype=_subtype(facility_type),
                     facility_kind="facility",
                     inclusion_class=(
@@ -525,13 +530,13 @@ class NhaHousingProjectAdapter:
                     source_entity_id=_text(payload.get("proj_code")) or None,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="housing_service",
+                    facility_type=HOUSING_SERVICE,
                     facility_subtype=(
                         _subtype(project_class) if project_class else "HOUSING_PROJECT"
                     ),
                     facility_kind="project",
-                    inclusion_class="DISCOVERY_CANDIDATE",
-                    ownership="government",
+                    inclusion_class=DISCOVERY_CANDIDATE,
+                    ownership=OWNERSHIP_GOVERNMENT,
                     ownership_type="GOVERNMENT_UNSPECIFIED",
                     operator_type="GOVERNMENT_UNSPECIFIED",
                     record_status="unknown",
@@ -665,11 +670,11 @@ class NhaLandholdingAdapter:
                     source_entity_id=row.source_record_key,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="housing_service",
+                    facility_type=HOUSING_SERVICE,
                     facility_subtype=_subtype(layer),
                     facility_kind="site",
-                    inclusion_class="GOVERNMENT_FACILITY",
-                    ownership="government",
+                    inclusion_class=GOVERNMENT_FACILITY,
+                    ownership=OWNERSHIP_GOVERNMENT,
                     ownership_type="GOVERNMENT_UNSPECIFIED",
                     operator_type="GOVERNMENT_UNSPECIFIED",
                     record_status="unknown",

@@ -45,6 +45,12 @@ import time
 from datetime import UTC, datetime
 from typing import Any
 
+from philfacilities_core.domain.taxonomy import (
+    GOVERNMENT_FACILITY,
+    GOVERNMENT_OFFICE,
+    HEALTH_FACILITY,
+    OWNERSHIP_GOVERNMENT,
+)
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     HttpAcquirer,
@@ -573,11 +579,11 @@ class QuezonCityLguAdapter:
                         source_entity_id=row.source_record_key,
                         row_reference=row.row_reference,
                         display_name=name,
-                        facility_type="health_facility",
+                        facility_type=HEALTH_FACILITY,
                         facility_subtype="BARANGAY_HEALTH_STATION",
                         facility_kind="facility",
-                        inclusion_class="GOVERNMENT_FACILITY",
-                        ownership="government",
+                        inclusion_class=GOVERNMENT_FACILITY,
+                        ownership=OWNERSHIP_GOVERNMENT,
                         ownership_type="LOCAL_GOVERNMENT",
                         operator_type="LOCAL_GOVERNMENT",
                         access_conditions=(
@@ -622,11 +628,11 @@ class QuezonCityLguAdapter:
                     source_entity_id=row.source_record_key,
                     row_reference=row.row_reference,
                     display_name=map_place or f"{name} Barangay Hall",
-                    facility_type="government_office",
+                    facility_type=GOVERNMENT_OFFICE,
                     facility_subtype="BARANGAY_HALL",
                     facility_kind="facility",
-                    inclusion_class="GOVERNMENT_FACILITY",
-                    ownership="government",
+                    inclusion_class=GOVERNMENT_FACILITY,
+                    ownership=OWNERSHIP_GOVERNMENT,
                     ownership_type="LOCAL_GOVERNMENT",
                     operator_type="LOCAL_GOVERNMENT",
                     access_conditions=(

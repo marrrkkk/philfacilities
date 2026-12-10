@@ -28,6 +28,10 @@ from html.parser import HTMLParser
 from typing import Any
 from urllib.parse import urljoin
 
+from philfacilities_core.domain.taxonomy import (
+    GOVERNMENT_FACILITY,
+    OWNERSHIP_GOVERNMENT,
+)
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     HttpAcquirer,
@@ -455,8 +459,8 @@ class MandaluyongBarangayAdapter:
                     facility_type=facility_type,
                     facility_subtype=facility_subtype,
                     facility_kind="facility",
-                    inclusion_class="GOVERNMENT_FACILITY",
-                    ownership="government",
+                    inclusion_class=GOVERNMENT_FACILITY,
+                    ownership=OWNERSHIP_GOVERNMENT,
                     ownership_type="LOCAL_GOVERNMENT",
                     operator_type="LOCAL_GOVERNMENT",
                     access_conditions=access_conditions,
