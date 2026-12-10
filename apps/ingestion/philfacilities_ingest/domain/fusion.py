@@ -59,6 +59,7 @@ from philfacilities_core.domain.taxonomy import (
     OWNERSHIP_TYPES,
     OWNERSHIP_VALUES,
     RECORD_STATUSES,
+    REVIEW_STATUS_SOURCE_SUPPLIED,
 )
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
@@ -304,7 +305,7 @@ def _claim_from_projection(row: tuple) -> tuple[uuid.UUID, str, _Claim] | None:
             coverage_scope=coverage_scope,
             release_id=release_id,
             retrieved_at=retrieved_at,
-            review_status=(review_status or "source_supplied").casefold(),
+            review_status=(review_status or REVIEW_STATUS_SOURCE_SUPPLIED).casefold(),
         ),
     )
 
