@@ -3,7 +3,9 @@
 Extracted from ``rebuild_final``: the narrative builders
 (``_pipeline_adjustments``, ``_ingestion_refactor``, ``_adapter_handoff``,
 ``_rebuild_plan``), the ``_final_*_lines`` section builders,
-``_overlap_report_lines`` and ``_rebuild_inventory_metrics``.
+``_overlap_report_lines`` and ``_rebuild_inventory_metrics``, plus the
+skipped/OSM row builders (``_skipped_rows``, ``_candidate_skip_decision``,
+``_unresolved``, ``_osm_fill_rows``).
 ``rebuild_final`` re-exports every name here so existing imports from that
 module keep working unchanged.
 """
@@ -15,8 +17,25 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from philfacilities_core.db.models import (
+    Dataset,
+    Facility,
+    FacilityLocation,
+    Release,
+    SourceRecord,
+)
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from philfacilities_ingest.domain.skip_reasons import (
+    SKIP_REASON_SET,
+    SkipDecision,
+    next_retry,
+    skip_for_source,
+)
 from philfacilities_ingest.reporting.rebuild_delta import ROOT
 from philfacilities_ingest.reporting.rebuild_rows import _region_name
+from philfacilities_ingest.reporting.reporting import source_url_key as _source_url_key
 from philfacilities_ingest.sources.catalog import SOURCES
 
 
@@ -749,3 +768,225 @@ def _rebuild_inventory_metrics(
         "reconciled": inventory_current["reconciled"],
     }
     return metrics
+
+
+def _skipped_rows(inventory: dict[str, Any]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    inventory_skips = [
+        source
+        for source in inventory.get("sources") or []
+        if str(source.get("access_state") or "").upper()
+        in {"SKIPPED", "ACCESS_BLOCKED", "FOI_REQUIRED", "MANUAL"}
+    ]
+    inventory_urls = {
+        _source_url_key(str(url))
+        for source in inventory_skips
+        for url in (source.get("official_urls") or [])
+        if url
+    }
+    for key, definition in sorted(SOURCES.items()):
+        if _source_url_key(definition.access.source_url) in inventory_urls:
+            # The inventory row is the canonical identity for this URL; keeping a
+            # second catalog-key row would duplicate one source under two IDs.
+            continue
+        decision = skip_for_source(key)
+        if decision is None:
+            continue
+        seen.add(key)
+        rows.append(
+            {
+                "source_id": key,
+                "source_key": key,
+                "title": definition.dataset.name,
+                "custodian": definition.agency.name,
+                "url": definition.access.source_url,
+                "access_state": "SKIPPED",
+                "skip_reason": decision.reason,
+                "skip_detail": decision.detail,
+                "alternate_route": decision.alternate_route,
+                "next_retry_at": decision.next_retry_at,
+                "last_probe": None,
+            }
+        )
+    for source in inventory.get("sources") or []:
+        source_id = str(source.get("source_id") or "")
+        access = str(source.get("access_state") or "").upper()
+        if access not in {"SKIPPED", "ACCESS_BLOCKED", "FOI_REQUIRED", "MANUAL"}:
+            continue
+        if source_id in seen:
+            continue
+        decision = _candidate_skip_decision(source)
+        rows.append(
+            {
+                "source_id": source_id,
+                "source_key": source_id,
+                "title": source.get("title"),
+                "custodian": source.get("custodian"),
+                "url": (source.get("official_urls") or [None])[0],
+                "access_state": "SKIPPED",
+                "skip_reason": decision.reason,
+                "skip_detail": decision.detail,
+                "alternate_route": decision.alternate_route,
+                "next_retry_at": decision.next_retry_at,
+                "last_probe": source.get("probe_date"),
+            }
+        )
+        seen.add(source_id)
+    return rows
+
+
+def _candidate_skip_decision(source: dict[str, Any]) -> SkipDecision:
+    access = str(source.get("access_state") or "").upper()
+    raw_access = str(source.get("access_state_raw") or "").upper()
+    probes = source.get("probes") or []
+    statuses = [probe.get("http_status") for probe in probes]
+    recorded_reason = str(source.get("skip_reason") or "").upper()
+    if recorded_reason in SKIP_REASON_SET:
+        return SkipDecision(
+            reason=recorded_reason,
+            detail=str(
+                source.get("skip_detail")
+                or (
+                    f"Recorded access state {raw_access or access}; "
+                    "no automatic public route verified."
+                )
+            ),
+            alternate_route=source.get("alternate_route") or source.get("next_action"),
+            next_retry_at=source.get("next_retry_at") or next_retry(),
+        )
+    if raw_access in {"FOI_REQUIRED", "FOI_ACCESS_CONFIRMED"}:
+        return SkipDecision(
+            reason="FOI_REQUIRED",
+            detail="The public route requires an FOI request; no human step was submitted.",
+            alternate_route=source.get("alternate_route") or source.get("next_action"),
+            next_retry_at=source.get("next_retry_at") or next_retry(),
+        )
+    if access in {"FOI_REQUIRED", "FOI_ACCESS_CONFIRMED"}:
+        return SkipDecision(
+            reason="FOI_REQUIRED",
+            detail="The public route requires an FOI request; no human step was submitted.",
+            alternate_route=source.get("next_action"),
+            next_retry_at=next_retry(),
+        )
+    if access == "MANUAL":
+        return SkipDecision(
+            reason="HUMAN_ACCESS_REQUIRED",
+            detail="No automatic public acquisition route was verified.",
+            alternate_route=source.get("next_action"),
+            next_retry_at=next_retry(),
+        )
+    if 403 in statuses:
+        return SkipDecision(
+            reason="HTTP_403",
+            detail="The probe returned HTTP 403; the access control was not bypassed.",
+            alternate_route=source.get("next_action"),
+            next_retry_at=next_retry(),
+        )
+    if 404 in statuses:
+        return SkipDecision(
+            reason="HTTP_404",
+            detail="The probe returned HTTP 404.",
+            alternate_route=source.get("next_action"),
+            next_retry_at=next_retry(),
+        )
+    return SkipDecision(
+        reason="NO_PUBLIC_RELEASE",
+        detail="No automatic public release route was verified.",
+        alternate_route=source.get("next_action"),
+        next_retry_at=next_retry(),
+    )
+
+
+def _unresolved(skipped: list[dict[str, Any]]) -> str:
+    lines = [
+        "# Unresolved sources",
+        "",
+        "Skipped or unverified candidates. No manual approval queue exists; each row is",
+        "retried automatically when a public route appears.",
+        "",
+        "| Source | Custodian | Reason | Route tried | Alternate route | Next retry |",
+        "|---|---|---|---|---|---|",
+    ]
+    for row in skipped[:200]:
+        lines.append(
+            f"| `{row.get('source_id')}` | {row.get('custodian') or 'UNKNOWN'} | "
+            f"`{row.get('skip_reason')}` | {row.get('url') or 'UNKNOWN'} | "
+            f"{row.get('alternate_route') or 'NONE_VERIFIED'} | "
+            f"{row.get('next_retry_at') or 'NOT_SCHEDULED'} |"
+        )
+    lines.extend(
+        [
+            "",
+            f"Total rows: {len(skipped)}.",
+            "",
+            "The exact machine-readable rows are in `skipped-sources.jsonl`.",
+            "",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def _osm_fill_rows(session: Session, fill_path: Path | None) -> list[dict[str, Any]]:
+    # The current fill table is the source of truth: it includes fills from
+    # earlier runs that are still current. The latest run report is overlaid
+    # to retain its more specific match evidence, but it must not hide earlier
+    # fills from the deliverable.
+    report_by_id: dict[str, dict[str, Any]] = {}
+    if fill_path is not None and fill_path.exists():
+        document = json.loads(fill_path.read_text(encoding="utf-8"))
+        for item in document.get("fills") or []:
+            facility_id = str(item.get("facility_id") or "")
+            if facility_id:
+                report_by_id[facility_id] = item
+    rows = session.execute(
+        select(Facility, FacilityLocation, SourceRecord, Release, Dataset)
+        .join(FacilityLocation, FacilityLocation.facility_id == Facility.id)
+        .outerjoin(SourceRecord, FacilityLocation.source_record_id == SourceRecord.id)
+        .outerjoin(Release, SourceRecord.release_id == Release.id)
+        .outerjoin(Dataset, Release.dataset_id == Dataset.id)
+        .where(
+            FacilityLocation.is_current.is_(True),
+            FacilityLocation.method == "openstreetmap_match",
+        )
+        .order_by(Facility.display_name)
+    ).all()
+    output = []
+    for facility, location, record, release, dataset in rows:
+        item = {
+            "facility_id": str(facility.id),
+            "facility_slug": facility.slug,
+            "facility_name": facility.display_name,
+            "facility_type": facility.facility_type,
+            "psgc_code": location.psgc_code,
+            "address_text": location.address_text,
+            "osm_id": record.source_record_key if record else None,
+            "osm_name": (record.raw_payload or {}).get("name") if record else None,
+            "osm_dataset": dataset.slug if dataset else None,
+            "osm_snapshot": release.source_release_label if release else None,
+            "match_method": location.method,
+            "match_evidence": "openstreetmap_match",
+            "precision": location.precision,
+            "latitude": location.latitude,
+            "longitude": location.longitude,
+            "community_fallback": True,
+            "attribution": dataset.attribution_text if dataset else None,
+            "match_state": "applied",
+        }
+        detail = report_by_id.get(str(facility.id))
+        if detail:
+            for key in (
+                "osm_id",
+                "osm_name",
+                "osm_dataset",
+                "osm_snapshot",
+                "match_evidence",
+                "precision",
+                "latitude",
+                "longitude",
+                "match_state",
+            ):
+                if detail.get(key) is not None:
+                    item[key] = detail[key]
+        output.append(item)
+    return output
