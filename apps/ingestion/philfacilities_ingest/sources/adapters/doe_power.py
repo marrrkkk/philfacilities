@@ -24,6 +24,7 @@ from typing import Any
 import pdfplumber
 from philfacilities_core.domain.taxonomy import (
     DESIGNATION_STATUS_SOURCE_LISTED,
+    UTILITY_FACILITY,
 )
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
@@ -369,7 +370,7 @@ class DoePowerPlantAdapter:
                     source_entity_id=row.source_record_key,
                     row_reference=row.row_reference,
                     display_name=display_name,
-                    facility_type="utility_facility",
+                    facility_type=UTILITY_FACILITY,
                     facility_subtype="POWER_PLANT",
                     facility_kind="facility",
                     inclusion_class=inclusion,

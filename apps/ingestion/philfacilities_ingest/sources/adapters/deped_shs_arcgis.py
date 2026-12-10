@@ -28,6 +28,7 @@ from urllib.parse import urlencode
 
 from philfacilities_core.domain.taxonomy import (
     REVIEW_STATUS_SOURCE_SUPPLIED,
+    SCHOOL,
 )
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
@@ -388,7 +389,7 @@ class DepEdShsArcgisAdapter:
                     source_entity_id=school_id,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="school",
+                    facility_type=SCHOOL,
                     facility_subtype=None,
                     ownership=ownership,
                     ownership_type=ownership_type,

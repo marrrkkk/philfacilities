@@ -19,6 +19,9 @@ from typing import Any
 
 from philfacilities_core.domain.taxonomy import (
     DESIGNATION_STATUS_SOURCE_LISTED,
+    GOVERNMENT_FACILITY,
+    OWNERSHIP_GOVERNMENT,
+    TRANSPORT_FACILITY,
 )
 from philfacilities_ingest.acquisition.acquisition import (
     HttpAcquirer,
@@ -243,11 +246,11 @@ class LrtaStationAdapter:
                     source_entity_id=row.source_record_key,
                     row_reference=row.row_reference,
                     display_name=f"{name} LRT Station",
-                    facility_type="transport_facility",
+                    facility_type=TRANSPORT_FACILITY,
                     facility_subtype="LRT_STATION",
                     facility_kind="facility",
-                    inclusion_class="GOVERNMENT_FACILITY",
-                    ownership="government",
+                    inclusion_class=GOVERNMENT_FACILITY,
+                    ownership=OWNERSHIP_GOVERNMENT,
                     ownership_type="GOVERNMENT_UNSPECIFIED",
                     operator_type="GOVERNMENT_UNSPECIFIED",
                     record_status="unknown",

@@ -35,6 +35,7 @@ from typing import Any
 
 from philfacilities_core.domain.taxonomy import (
     DESIGNATION_STATUS_UNKNOWN,
+    SCHOOL,
 )
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
@@ -539,7 +540,7 @@ class ChedHeidaAdapter:
                     source_entity_id=row.source_record_key,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="school",
+                    facility_type=SCHOOL,
                     facility_subtype="HIGHER_EDUCATION_INSTITUTION",
                     facility_kind="facility",
                     inclusion_class=inclusion_class,

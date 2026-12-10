@@ -22,6 +22,11 @@ from datetime import date, datetime
 from typing import Any
 
 import pdfplumber
+from philfacilities_core.domain.taxonomy import (
+    GOVERNMENT_FACILITY,
+    LIBRARY,
+    OWNERSHIP_GOVERNMENT,
+)
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
     FunctionData,
@@ -235,11 +240,11 @@ class NlpPublicLibraryPdfAdapter:
                     source_entity_id=library_id,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="library",
+                    facility_type=LIBRARY,
                     facility_subtype=subtype,
                     facility_kind="facility",
-                    inclusion_class="GOVERNMENT_FACILITY",
-                    ownership="government",
+                    inclusion_class=GOVERNMENT_FACILITY,
+                    ownership=OWNERSHIP_GOVERNMENT,
                     ownership_type="GOVERNMENT_UNSPECIFIED",
                     operator_type="GOVERNMENT_UNSPECIFIED",
                     record_status=STATUS_MAP.get(status, "unknown"),

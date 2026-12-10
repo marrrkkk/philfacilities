@@ -34,7 +34,11 @@ PUBLIC_INCLUSION_CLASSES: Final = (
 INCLUSION_CLASSES: Final = (*PUBLIC_INCLUSION_CLASSES, DISCOVERY_CANDIDATE)
 
 # Legacy coarse ownership value. ``ownership_type`` carries the granular class.
-OWNERSHIP_VALUES: Final = ("government", "private", "unknown")
+OWNERSHIP_GOVERNMENT: Final = "government"
+OWNERSHIP_PRIVATE: Final = "private"
+OWNERSHIP_UNKNOWN: Final = "unknown"
+
+OWNERSHIP_VALUES: Final = (OWNERSHIP_GOVERNMENT, OWNERSHIP_PRIVATE, OWNERSHIP_UNKNOWN)
 
 INCLUSION_CLASS_LABELS: Final[dict[str, str]] = {
     GOVERNMENT_FACILITY: "Government facility",

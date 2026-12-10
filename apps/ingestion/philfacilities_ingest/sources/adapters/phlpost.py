@@ -17,6 +17,11 @@ from __future__ import annotations
 import re
 from html.parser import HTMLParser
 
+from philfacilities_core.domain.taxonomy import (
+    GOVERNMENT_FACILITY,
+    GOVERNMENT_OFFICE,
+    OWNERSHIP_GOVERNMENT,
+)
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
     FunctionData,
@@ -198,11 +203,11 @@ class PhlPostLocatorAdapter:
                     source_entity_id=row.source_record_key,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="government_office",
+                    facility_type=GOVERNMENT_OFFICE,
                     facility_subtype="POST_OFFICE",
                     facility_kind="facility_unit" if host else "facility",
-                    inclusion_class="GOVERNMENT_FACILITY",
-                    ownership="government",
+                    inclusion_class=GOVERNMENT_FACILITY,
+                    ownership=OWNERSHIP_GOVERNMENT,
                     ownership_type="GOCC",
                     operator_type="GOCC",
                     record_status="unknown",

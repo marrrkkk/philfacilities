@@ -15,6 +15,11 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from philfacilities_core.domain.taxonomy import (
+    GOVERNMENT_FACILITY,
+    GOVERNMENT_OFFICE,
+    OWNERSHIP_GOVERNMENT,
+)
 from philfacilities_ingest.acquisition.ocr import (
     OcrLine,
     ocr_pdf,
@@ -231,11 +236,11 @@ class BirRevenueDistrictOfficeAdapter:
                     source_entity_id=f"RDO-{code}",
                     row_reference=row.row_reference,
                     display_name=f"BIR Revenue District Office {code} — {name}",
-                    facility_type="government_office",
+                    facility_type=GOVERNMENT_OFFICE,
                     facility_subtype="REVENUE_DISTRICT_OFFICE",
                     facility_kind="facility",
-                    inclusion_class="GOVERNMENT_FACILITY",
-                    ownership="government",
+                    inclusion_class=GOVERNMENT_FACILITY,
+                    ownership=OWNERSHIP_GOVERNMENT,
                     ownership_type="NATIONAL_GOVERNMENT",
                     operator_type="NATIONAL_GOVERNMENT",
                     access_conditions=(

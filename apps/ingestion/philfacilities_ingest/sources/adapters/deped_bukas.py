@@ -30,7 +30,10 @@ import zipfile
 from typing import Any
 
 import philfacilities_ingest.native as native
-from philfacilities_core.domain.taxonomy import DISCOVERY_CANDIDATE
+from philfacilities_core.domain.taxonomy import (
+    DISCOVERY_CANDIDATE,
+    SCHOOL,
+)
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     HttpAcquirer,
@@ -572,7 +575,7 @@ class DepEdBukasEnrollmentAdapter:
                     source_entity_id=school_id,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="school",
+                    facility_type=SCHOOL,
                     facility_subtype=None,
                     ownership=ownership,
                     ownership_type=ownership_type,

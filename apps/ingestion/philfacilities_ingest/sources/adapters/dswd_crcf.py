@@ -18,6 +18,11 @@ import html as html_module
 import re
 from typing import Any
 
+from philfacilities_core.domain.taxonomy import (
+    GOVERNMENT_FACILITY,
+    OWNERSHIP_GOVERNMENT,
+    SOCIAL_WELFARE_FACILITY,
+)
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
     FunctionData,
@@ -289,11 +294,11 @@ class DswdCrcfDirectoryAdapter:
                     source_entity_id=row.source_record_key,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="social_welfare_facility",
+                    facility_type=SOCIAL_WELFARE_FACILITY,
                     facility_subtype="CRCF",
                     facility_kind="facility",
-                    inclusion_class="GOVERNMENT_FACILITY",
-                    ownership="government",
+                    inclusion_class=GOVERNMENT_FACILITY,
+                    ownership=OWNERSHIP_GOVERNMENT,
                     ownership_type="NATIONAL_GOVERNMENT",
                     operator_type="NATIONAL_GOVERNMENT",
                     access_conditions=(

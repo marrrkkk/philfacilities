@@ -28,7 +28,9 @@ import re
 from typing import Any
 
 from philfacilities_core.domain.taxonomy import (
+    OWNERSHIP_UNKNOWN,
     REVIEW_STATUS_SOURCE_SUPPLIED,
+    SCHOOL,
 )
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
@@ -306,9 +308,9 @@ class DepEdMapaaralanAdapter:
                     source_entity_id=source_id,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="school",
+                    facility_type=SCHOOL,
                     facility_subtype=None,
-                    ownership="unknown",
+                    ownership=OWNERSHIP_UNKNOWN,
                     ownership_type="UNKNOWN",
                     operator_type="UNKNOWN",
                     inclusion_class=None,

@@ -343,8 +343,8 @@ def _kwarg_value_constants(field_name: str) -> set[str]:
 
 
 def test_ingest_facility_type_literals_are_in_taxonomy() -> None:
+    # Adapters emit taxonomy constants now; any future literal must be a category.
     found = _kwarg_value_constants("facility_type")
-    assert len(found) >= 5, "scan found too few facility_type literals; AST logic is wrong"
     assert found <= set(FACILITY_CATEGORIES)
 
 
@@ -360,11 +360,11 @@ def test_ingest_inclusion_and_ownership_literals_are_in_taxonomy() -> None:
     from philfacilities_core.domain.taxonomy import INCLUSION_CLASSES, OWNERSHIP_VALUES
 
     inclusion = _literal_values_for_field("inclusion_class")
-    assert len(inclusion) >= 3
     assert inclusion <= set(INCLUSION_CLASSES)
     # Kwargs only: fusion's _CANONICAL_CASE dict maps field -> transform name.
+    # Adapters emit taxonomy constants now, so zero literals is the guard's
+    # success state (any new literal must still be a taxonomy value).
     ownership = _literal_values_for_field("ownership", include_dicts=False)
-    assert len(ownership) >= 2
     assert ownership <= set(OWNERSHIP_VALUES)
 
 

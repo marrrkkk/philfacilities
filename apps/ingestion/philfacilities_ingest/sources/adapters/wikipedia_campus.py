@@ -22,6 +22,13 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote, urlencode
 
+from philfacilities_core.domain.taxonomy import (
+    GOVERNMENT_FACILITY,
+    OWNERSHIP_GOVERNMENT,
+    OWNERSHIP_PRIVATE,
+    PRIVATE_PUBLIC_SERVICE_PROVIDER,
+    SCHOOL,
+)
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     HttpAcquirer,
@@ -101,9 +108,9 @@ CAMPUS_SEEDS: tuple[CampusSeed, ...] = (
             agency_code="ched",
             source_entity_id=("CHED-HEI:4:04129:UNIVERSITY-OF-THE-PHILIPPINES-LOS-BA-OS:52841bb0"),
         ),
-        ownership="government",
+        ownership=OWNERSHIP_GOVERNMENT,
         ownership_type="PUBLIC_EDUCATIONAL_INSTITUTION",
-        inclusion_class="GOVERNMENT_FACILITY",
+        inclusion_class=GOVERNMENT_FACILITY,
         children=(
             CampusChild(
                 "University of the Philippines Los Baños College of Agriculture and Food Science"
@@ -138,9 +145,9 @@ CAMPUS_SEEDS: tuple[CampusSeed, ...] = (
             agency_code="ched",
             source_entity_id="CHED-HEI:13:13203:UNIVERSITY-OF-SANTO-TOMAS:37522278",
         ),
-        ownership="private",
+        ownership=OWNERSHIP_PRIVATE,
         ownership_type="RELIGIOUS_FAITH_BASED",
-        inclusion_class="PRIVATE_PUBLIC_SERVICE_PROVIDER",
+        inclusion_class=PRIVATE_PUBLIC_SERVICE_PROVIDER,
         children=(
             CampusChild(
                 "University of Santo Tomas College of Architecture",
@@ -586,7 +593,7 @@ class WikipediaCampusAdapter:
             source_entity_id=row.source_record_key,
             row_reference=row.row_reference,
             display_name=clean_text(record.get("page_title")) or seed.parent_title,
-            facility_type="school",
+            facility_type=SCHOOL,
             facility_subtype="HIGHER_EDUCATION_INSTITUTION",
             facility_kind="facility",
             inclusion_class=seed.inclusion_class,
@@ -647,7 +654,7 @@ class WikipediaCampusAdapter:
             source_entity_id=row.source_record_key,
             row_reference=row.row_reference,
             display_name=clean_text(record.get("page_title")) or "",
-            facility_type="school",
+            facility_type=SCHOOL,
             facility_subtype="HIGHER_EDUCATION_INSTITUTION",
             facility_kind="facility_unit",
             inclusion_class=seed.inclusion_class,

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from philfacilities_core.domain.taxonomy import (
+    HEALTH_FACILITY,
     LOCATION_PRECISIONS,
     REVIEW_STATUS_SOURCE_SUPPLIED,
 )
@@ -195,7 +196,7 @@ class DOHNHFRAdapter:
                     source_entity_id=facility_id,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="health_facility",
+                    facility_type=HEALTH_FACILITY,
                     facility_subtype=subtype,
                     ownership=normalise_ownership(first_present(payload, OWNERSHIP_ALIASES)),
                     record_status="active_in_registry",

@@ -3,6 +3,10 @@ from __future__ import annotations
 import io
 
 from openpyxl import load_workbook
+from philfacilities_core.domain.taxonomy import (
+    OWNERSHIP_UNKNOWN,
+    SCHOOL,
+)
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
     LocationData,
@@ -230,7 +234,7 @@ class DepEdMasterlistAdapter:
                     source_entity_id=school_id,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="school",
+                    facility_type=SCHOOL,
                     facility_subtype=clean_text(
                         first_present(payload, ["school_type", "facility_type"])
                     ),
@@ -379,9 +383,9 @@ class DepEdEnrollmentAdapter:
                     source_entity_id=group["school_id"],
                     row_reference=row.row_reference,
                     display_name="",
-                    facility_type="school",
+                    facility_type=SCHOOL,
                     facility_subtype=None,
-                    ownership="unknown",
+                    ownership=OWNERSHIP_UNKNOWN,
                     record_status="unknown",
                     location=LocationData(),
                     school=SchoolData(deped_school_id=group["school_id"]),
@@ -472,9 +476,9 @@ class DepEdResourceAdapter:
                     source_entity_id=group["school_id"],
                     row_reference=row.row_reference,
                     display_name="",
-                    facility_type="school",
+                    facility_type=SCHOOL,
                     facility_subtype=None,
-                    ownership="unknown",
+                    ownership=OWNERSHIP_UNKNOWN,
                     record_status="unknown",
                     location=LocationData(),
                     school=SchoolData(deped_school_id=group["school_id"]),

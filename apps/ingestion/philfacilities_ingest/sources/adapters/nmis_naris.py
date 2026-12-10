@@ -27,6 +27,8 @@ from collections import Counter
 from typing import Any
 
 from philfacilities_core.domain.taxonomy import (
+    AGRICULTURAL_FACILITY,
+    OWNERSHIP_GOVERNMENT,
     REVIEW_STATUS_SOURCE_CACHED_GEOCODE,
     REVIEW_STATUS_SOURCE_SUPPLIED,
 )
@@ -378,11 +380,11 @@ class NmisNarisDirectoryAdapter:
                     source_entity_id=lto,
                     row_reference=row.row_reference,
                     display_name=company,
-                    facility_type="agricultural_facility",
+                    facility_type=AGRICULTURAL_FACILITY,
                     facility_subtype=subtype,
                     facility_kind="facility",
                     inclusion_class=inclusion_class,
-                    ownership="government" if local_government else "private",
+                    ownership=OWNERSHIP_GOVERNMENT if local_government else "private",
                     ownership_type=ownership_type,
                     operator_type=ownership_type,
                     access_conditions=(

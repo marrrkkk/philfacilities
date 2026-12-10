@@ -26,6 +26,9 @@ from urllib.parse import unquote
 
 from philfacilities_core.domain.taxonomy import (
     DESIGNATION_STATUS_UNKNOWN,
+    GOVERNMENT_FACILITY,
+    GOVERNMENT_OFFICE,
+    OWNERSHIP_GOVERNMENT,
 )
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
@@ -327,11 +330,11 @@ class NbiOfficeAdapter:
                     source_entity_id=row.source_record_key,
                     row_reference=row.row_reference,
                     display_name=f"NBI {name}"[:300],
-                    facility_type="government_office",
+                    facility_type=GOVERNMENT_OFFICE,
                     facility_subtype="NATIONAL_AGENCY_OFFICE",
                     facility_kind="facility",
-                    inclusion_class="GOVERNMENT_FACILITY",
-                    ownership="government",
+                    inclusion_class=GOVERNMENT_FACILITY,
+                    ownership=OWNERSHIP_GOVERNMENT,
                     ownership_type="NATIONAL_GOVERNMENT",
                     operator_type="NATIONAL_GOVERNMENT",
                     access_conditions=(

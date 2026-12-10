@@ -12,6 +12,10 @@ import re
 from typing import Any
 
 import philfacilities_ingest.native as native
+from philfacilities_core.domain.taxonomy import (
+    OWNERSHIP_UNKNOWN,
+    SCHOOL,
+)
 from philfacilities_ingest.contracts import (
     CandidateBatch,
     FacilityCandidate,
@@ -256,10 +260,10 @@ class DepEdEBEISAdapter:
                     source_entity_id=canonical_id,
                     row_reference=row.row_reference,
                     display_name=name,
-                    facility_type="school",
+                    facility_type=SCHOOL,
                     # Sector is missing, so no public/private subtype can be asserted.
                     facility_subtype="OTHER_SCHOOL",
-                    ownership="unknown",
+                    ownership=OWNERSHIP_UNKNOWN,
                     record_status="active_in_registry",
                     # A prefixed row is the same school as its six-digit base and
                     # often carries a less complete address. It may fill a gap but

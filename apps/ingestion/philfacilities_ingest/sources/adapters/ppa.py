@@ -28,6 +28,10 @@ import re
 from typing import Any
 
 import pdfplumber
+from philfacilities_core.domain.taxonomy import (
+    OWNERSHIP_PRIVATE,
+    TRANSPORT_FACILITY,
+)
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
     FunctionData,
@@ -504,11 +508,11 @@ def _candidate(record: dict[str, Any]) -> FacilityCandidate:
         source_entity_id=None,
         row_reference=record["row_reference"],
         display_name=name[:300],
-        facility_type="transport_facility",
+        facility_type=TRANSPORT_FACILITY,
         facility_subtype="SEAPORT",
         facility_kind="site" if anchorage else "facility",
         inclusion_class=("PRIVATE_PUBLIC_SERVICE_PROVIDER" if private else "GOVERNMENT_FACILITY"),
-        ownership="private" if private else "government",
+        ownership=OWNERSHIP_PRIVATE if private else "government",
         ownership_type="PRIVATE_UNSPECIFIED" if private else "GOVERNMENT_UNSPECIFIED",
         operator_type="GOCC" if ppa_managed else "UNKNOWN",
         access_conditions=access_note,
