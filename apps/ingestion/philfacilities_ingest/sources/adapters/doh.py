@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from philfacilities_core.domain.taxonomy import LOCATION_PRECISIONS
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
     HealthData,
@@ -11,6 +12,7 @@ from philfacilities_ingest.contracts import (
     ValidationIssue,
     ValidationResult,
 )
+from philfacilities_ingest.domain.health_labels import classify_health_subtype
 from philfacilities_ingest.sources.common import (
     clean_text,
     first_present,
@@ -45,14 +47,7 @@ LICENSE_STATUS_ALIASES = ["license_status", "registration_status", "source_statu
 LICENSE_VALID_FROM_ALIASES = ["license_valid_from", "license_issued", "valid_from"]
 LICENSE_VALID_UNTIL_ALIASES = ["license_valid_until", "license_expiry", "valid_until"]
 
-PRECISION_VALUES = {
-    "gps_verified",
-    "field_verified",
-    "source_gps",
-    "map_geocoded",
-    "barangay_centroid",
-    "unknown",
-}
+PRECISION_VALUES = frozenset(LOCATION_PRECISIONS)
 
 
 def _infer_precision(explicit: str | None, method: str | None) -> str:
@@ -176,6 +171,9 @@ class DOHNHFRAdapter:
                 clean_text(first_present(payload, PRECISION_ALIASES)), method
             )
             license_number = clean_text(first_present(payload, LICENSE_ALIASES))
+            category = clean_text(first_present(payload, CATEGORY_ALIASES))
+            known_subtype, mapped_subtype = classify_health_subtype(category)
+            subtype = mapped_subtype if known_subtype else None
             licenses = []
             if license_number:
                 licenses.append(
@@ -195,7 +193,7 @@ class DOHNHFRAdapter:
                     row_reference=row.row_reference,
                     display_name=name,
                     facility_type="health_facility",
-                    facility_subtype=clean_text(first_present(payload, CATEGORY_ALIASES)),
+                    facility_subtype=subtype,
                     ownership=normalise_ownership(first_present(payload, OWNERSHIP_ALIASES)),
                     record_status="active_in_registry",
                     location=LocationData(
