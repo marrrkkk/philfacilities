@@ -17,6 +17,9 @@ from typing import Any
 
 import philfacilities_ingest.native as native
 import pyarrow.parquet as pq
+from philfacilities_core.domain.taxonomy import (
+    REVIEW_STATUS_SOURCE_SUPPLIED,
+)
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
     LocationData,
@@ -306,7 +309,7 @@ class OsmFacilityLayerAdapter:
                         address_text=address,
                         postal_code=_postal_code(payload),
                         psgc_code=psgc_code,
-                        review_status="source_supplied",
+                        review_status=REVIEW_STATUS_SOURCE_SUPPLIED,
                     ),
                 )
             )

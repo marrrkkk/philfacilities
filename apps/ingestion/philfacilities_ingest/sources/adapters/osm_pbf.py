@@ -29,6 +29,9 @@ from typing import Any
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+from philfacilities_core.domain.taxonomy import (
+    REVIEW_STATUS_SOURCE_SUPPLIED,
+)
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
     LocationData,
@@ -435,7 +438,7 @@ class OsmPbfFacilityAdapter:
                         method=payload.get("coordinate_method") or "openstreetmap_pbf",
                         address_text=address,
                         psgc_code=psgc_code,
-                        review_status="source_supplied",
+                        review_status=REVIEW_STATUS_SOURCE_SUPPLIED,
                     ),
                 )
             )

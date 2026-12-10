@@ -12,6 +12,9 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
+from philfacilities_core.domain.taxonomy import (
+    DESIGNATION_STATUS_SOURCE_LISTED,
+)
 from philfacilities_ingest.acquisition.acquisition import (
     HttpAcquirer,
 )
@@ -207,7 +210,7 @@ class Mrt3StationAdapter:
                         FunctionData(
                             function_code="RAIL_TRANSPORT",
                             source_value="MRT-3 station",
-                            designation_status="source_listed",
+                            designation_status=DESIGNATION_STATUS_SOURCE_LISTED,
                             evidence={
                                 "source": "MRT-3 official station page",
                                 "landmark_description": payload.get("landmark_description"),

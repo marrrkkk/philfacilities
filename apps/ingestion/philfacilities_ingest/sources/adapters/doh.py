@@ -1,6 +1,9 @@
 from __future__ import annotations
 
-from philfacilities_core.domain.taxonomy import LOCATION_PRECISIONS
+from philfacilities_core.domain.taxonomy import (
+    LOCATION_PRECISIONS,
+    REVIEW_STATUS_SOURCE_SUPPLIED,
+)
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
     HealthData,
@@ -205,7 +208,7 @@ class DOHNHFRAdapter:
                             first_present(payload, ["address", "street", "complete_address"])
                         ),
                         psgc_code=normalise_code(first_present(payload, PSGC_ALIASES)),
-                        review_status="source_supplied",
+                        review_status=REVIEW_STATUS_SOURCE_SUPPLIED,
                     ),
                     health=HealthData(
                         doh_facility_id=facility_id,

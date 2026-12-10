@@ -21,6 +21,9 @@ import json
 from datetime import UTC, datetime
 from typing import Any
 
+from philfacilities_core.domain.taxonomy import (
+    DESIGNATION_STATUS_UNKNOWN,
+)
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     HttpAcquirer,
@@ -277,7 +280,7 @@ class PagasaAwsAdapter:
                         FunctionData(
                             function_code="ENVIRONMENTAL_MONITORING",
                             source_value="Automated weather station",
-                            designation_status="unknown",
+                            designation_status=DESIGNATION_STATUS_UNKNOWN,
                             evidence={
                                 "source": "PAGASA automated-weather-station page",
                                 "site_id": site_id,

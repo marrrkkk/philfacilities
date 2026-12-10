@@ -283,7 +283,7 @@ def test_ingest_designation_status_literals_are_in_taxonomy() -> None:
     from philfacilities_core.domain.taxonomy import DESIGNATION_STATUSES
 
     found = _kwarg_string_constants("designation_status")
-    assert found  # scan found the adapter literals it exists to guard
+    # Adapters emit the taxonomy constants now; the scan guards future literals.
     assert found <= set(DESIGNATION_STATUSES)
 
 
