@@ -141,6 +141,13 @@ def test_function_code_constraint_matches_taxonomy() -> None:
     assert _constrained_values()[("facility_functions", "function_code")] == set(FUNCTION_CODES)
 
 
+def test_designation_status_constraint_matches_taxonomy() -> None:
+    from philfacilities_core.domain.taxonomy import DESIGNATION_STATUSES
+
+    constrained = _constrained_values()[("facility_functions", "designation_status")]
+    assert constrained == set(DESIGNATION_STATUSES)
+
+
 def test_taxonomy_column_defaults_are_members() -> None:
     assert _column_default("ownership_type") in OWNERSHIP_TYPES
     assert _column_default("operator_type") in OWNERSHIP_TYPES
