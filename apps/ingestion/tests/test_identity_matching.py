@@ -76,7 +76,7 @@ def _seed_duplicate_pair(db_session, label: str):
             display_name=name,
             official_name=name,
             facility_type="school",
-            facility_subtype="elementary",
+            facility_subtype="PUBLIC_ELEMENTARY_SCHOOL",
             ownership="government",
             record_status="active_in_registry",
             publication_status="public",
@@ -424,7 +424,7 @@ def test_same_agency_and_incompatible_subtypes_are_not_queued(db_session):
     assert normalize_name("  Saint  Mary's (Poblacion)  ") == "saint mary s poblacion"
     older, newer = _seed_duplicate_pair(db_session, "guard")
     try:
-        older["facility"].facility_subtype = "secondary"
+        older["facility"].facility_subtype = "PUBLIC_SECONDARY_SCHOOL"
         db_session.commit()
         stats = generate_match_candidates(db_session)
         db_session.commit()
@@ -443,7 +443,7 @@ def test_same_agency_and_incompatible_subtypes_are_not_queued(db_session):
         older_agency = older["agency"]
         dataset.agency_id = older_agency.id
         db_session.commit()
-        older["facility"].facility_subtype = "elementary"
+        older["facility"].facility_subtype = "PUBLIC_ELEMENTARY_SCHOOL"
         db_session.commit()
         stats = generate_match_candidates(db_session)
         db_session.commit()

@@ -58,7 +58,7 @@ def _facility() -> SimpleNamespace:
         slug="test-school",
         display_name="Test School",
         facility_type="school",
-        facility_subtype="SCHOOL",
+        facility_subtype="OTHER_SCHOOL",
         facility_kind="facility",
         inclusion_class="GOVERNMENT_FACILITY",
         ownership="private",

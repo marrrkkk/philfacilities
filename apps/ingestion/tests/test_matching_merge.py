@@ -66,7 +66,7 @@ def _fixture(session) -> dict[str, object]:
         slug=f"test-health-centre-source-{suffix}",
         display_name=f"Test Health Centre {suffix}",
         facility_type="health_facility",
-        facility_subtype="health_centre",
+        facility_subtype="OTHER_HEALTH_FACILITY",
         inclusion_class="GOVERNMENT_FACILITY",
         ownership_type="GOVERNMENT_UNSPECIFIED",
         operator_type="GOVERNMENT_UNSPECIFIED",
@@ -78,7 +78,7 @@ def _fixture(session) -> dict[str, object]:
         slug=f"test-health-centre-target-{suffix}",
         display_name=f"Test Health Centre {suffix}",
         facility_type="health_facility",
-        facility_subtype="health_centre",
+        facility_subtype="OTHER_HEALTH_FACILITY",
         inclusion_class="GOVERNMENT_FACILITY",
         ownership_type="GOVERNMENT_UNSPECIFIED",
         operator_type="GOVERNMENT_UNSPECIFIED",
@@ -500,7 +500,7 @@ def test_undo_refuses_when_moved_evidence_has_changed(db_session) -> None:
             slug=f"unrelated-{uuid.uuid4().hex[:8]}",
             display_name="Unrelated facility",
             facility_type="health_facility",
-            facility_subtype="health_centre",
+            facility_subtype="OTHER_HEALTH_FACILITY",
             publication_status="internal",
             record_status="active_in_registry",
             is_synthetic=True,
@@ -532,7 +532,7 @@ def test_cross_type_merge_requires_explicit_override(db_session) -> None:
         # A reviewed cross-type candidate: the source is a co-located
         # social-welfare record, while the target is the official health facility.
         source.facility_type = "social_welfare_facility"
-        source.facility_subtype = "SHELTER"
+        source.facility_subtype = "OTHER_SOCIAL_WELFARE_FACILITY"
         db_session.flush()
         accept_match_candidate(db_session, candidate.id, reviewer="reviewer-1")
 
