@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from ...domain.taxonomy import (
     FACILITY_CATEGORIES,
+    FACILITY_SUBTYPES,
     FUNCTION_CODES,
     OPERATOR_TYPES,
     OWNERSHIP_TYPES,
@@ -96,6 +97,12 @@ class Facility(Base):
         CheckConstraint(
             "record_status IN ({})".format(", ".join(f"'{value}'" for value in RECORD_STATUSES)),
             name="record_status_allowed",
+        ),
+        CheckConstraint(
+            "facility_subtype IN ({})".format(
+                ", ".join(f"'{value}'" for value in FACILITY_SUBTYPES)
+            ),
+            name="facility_subtype_allowed",
         ),
         {"schema": "core"},
     )
