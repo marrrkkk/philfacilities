@@ -311,6 +311,68 @@ def test_coverage_scope_literals_are_in_taxonomy() -> None:
     assert found <= set(COVERAGE_SCOPES)
 
 
+def _kwarg_value_constants(field_name: str) -> set[str]:
+    """String constants in ``field_name=`` values, skipping call subtrees.
+
+    Values are direct constants or conditional (``IfExp``) branches; strings
+    inside calls are payload keys/arguments (``payload.get("facility_type")``),
+    not emitted values, so call subtrees are pruned.
+    """
+    found: set[str] = set()
+
+    def collect(node: ast.AST) -> None:
+        if isinstance(node, (ast.Call, ast.Subscript)):
+            return
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            found.add(node.value)
+            return
+        for child in ast.iter_child_nodes(node):
+            collect(child)
+
+    for path in sorted(INGEST_SRC.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.keyword) and node.arg == field_name:
+                collect(node.value)
+    return found
+
+
+def test_ingest_facility_type_literals_are_in_taxonomy() -> None:
+    found = _kwarg_value_constants("facility_type")
+    assert len(found) >= 5, "scan found too few facility_type literals; AST logic is wrong"
+    assert found <= set(FACILITY_CATEGORIES)
+
+
+def test_ingest_facility_subtype_literals_are_in_taxonomy() -> None:
+    from philfacilities_core.domain.taxonomy import FACILITY_SUBTYPES
+
+    found = _kwarg_value_constants("facility_subtype")
+    assert len(found) >= 10, "scan found too few facility_subtype literals; AST logic is wrong"
+    assert found <= set(FACILITY_SUBTYPES)
+
+
+def test_ingest_inclusion_and_ownership_literals_are_in_taxonomy() -> None:
+    from philfacilities_core.domain.taxonomy import INCLUSION_CLASSES, OWNERSHIP_VALUES
+
+    inclusion = _literal_values_for_field("inclusion_class")
+    assert len(inclusion) >= 3
+    assert inclusion <= set(INCLUSION_CLASSES)
+    # Kwargs only: fusion's _CANONICAL_CASE dict maps field -> transform name.
+    ownership = _literal_values_for_field("ownership", include_dicts=False)
+    assert len(ownership) >= 2
+    assert ownership <= set(OWNERSHIP_VALUES)
+
+
+def test_ingest_authority_and_coverage_literals_are_in_taxonomy() -> None:
+    authority = _literal_values_for_field("authority_level")
+    assert authority <= set(SOURCE_AUTHORITY_LEVELS)
+    from philfacilities_core.domain.taxonomy import COVERAGE_SCOPES
+
+    coverage = _kwarg_value_constants("coverage_scope")
+    assert len(coverage) >= 5
+    assert coverage <= set(COVERAGE_SCOPES)
+
+
 def test_website_label_copies_match_taxonomy() -> None:
     """The website's offline label copies must not drift from taxonomy.py.
 
