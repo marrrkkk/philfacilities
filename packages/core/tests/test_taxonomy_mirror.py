@@ -5,18 +5,18 @@ Checked here (pure import inspection, no DB):
 * ``CheckConstraint`` ``IN (...)`` value sets on the models must equal the
   taxonomy tuples for ``inclusion_class``, ``facility_kind``,
   ``relationship_type``, ``authority_level``, ``facility_type``,
-  ``ownership_type``, ``operator_type``, ``record_status`` and
-  ``function_code`` (migration 0045, after a zero-violation national audit).
+  ``ownership_type``, ``operator_type``, ``record_status``,
+  ``function_code`` (migration 0045, after a zero-violation national audit),
+  ``coverage_scope`` (0046, legacy NATIONAL admitted) and
+  ``facility_subtype`` (0047, after hybrid remap of 52 legacy values).
 * Column defaults that are taxonomy values must be members of the taxonomy.
 * ``FUNCTION_CODES`` shape, and every literal ``function_code`` used by the
   ingestion adapters (AST scan) must be a member, modulo the pinned drift.
 
-What the models cannot check yet: ``facility_subtype`` carries no check
-constraint — 21 legitimate values were admitted to the taxonomy by
-co-occurrence audit (2026-12-10), but 52 legacy values (case variants,
-NHFR provider-role dumps, NHA project-status values) remain outside the
-union pending data reconciliation, so no constraint can validate yet. Its
-absence is asserted so adding one forces this test to grow. There is no
+``facility_subtype`` is constrained since migration 0047, which first
+remapped the 52 legacy DB values outside the union (case variants,
+provider-role dumps, project-status values, junk) onto canonical subtypes
+per the hybrid reconciliation approved 2026-12-10. There is no
 ``role_type`` database column.
 
 Resolved drift (2026-12-10): taxonomy grew ``SOURCE_AUTHORITY_CURATED``
@@ -107,9 +107,14 @@ def test_taxonomy_columns_without_constraints_stay_unconstrained() -> None:
         "operator_type",
         "ownership_type",
         "record_status",
+        "facility_subtype",
     }
-    # Still unconstrained pending vocabulary reconciliation (see docstring).
-    assert ("facilities", "facility_subtype") not in constrained
+
+
+def test_facility_subtype_constraint_matches_taxonomy() -> None:
+    from philfacilities_core.domain.taxonomy import FACILITY_SUBTYPES
+
+    assert _constrained_values()[("facilities", "facility_subtype")] == set(FACILITY_SUBTYPES)
 
 
 def test_coverage_scope_constraint_matches_taxonomy() -> None:
