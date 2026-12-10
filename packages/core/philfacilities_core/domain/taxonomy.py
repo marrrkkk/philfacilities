@@ -501,6 +501,7 @@ CATEGORY_SUBTYPES: Final[dict[str, tuple[str, ...]]] = {
     ),
     HOUSING_SERVICE: (
         "HOUSING_SERVICE_CENTER",
+        "HOUSING_PROJECT",
         "RESETTLEMENT_FACILITY",
         "OTHER_HOUSING_FACILITY",
     ),
