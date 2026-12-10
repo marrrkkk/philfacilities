@@ -63,7 +63,7 @@ Key modules: `main.py` (app, middleware, health), `api/` (route families), `serv
 
 ### Ingest (`apps/ingestion`)
 
-- `sources/registry_data.py` + `sources/catalog.py`: the single source registry and connector catalog.
+- `sources/registry_data.py` + `sources/catalog.py`: the single source registry and connector catalog. `registry_data.py` is an intentionally large declarative data table (one `RealSource` record per source plus rights evidence); it stays in one file because the records share one schema and are diffed as data — splitting by source group would churn imports for no behavioral gain.
 - `sources/connectors/`: acquisition: URLs, paging, conditional requests, signatures, PDF indexes, OSM layers.
 - `sources/<source>.py`: adapters that only `parse → validate → normalize`.
 - `pipeline/`: release preservation, staging, canonical writes, geography, stats, run reporting.
