@@ -30,6 +30,9 @@ from typing import Any
 
 import openpyxl
 import philfacilities_ingest.native as native
+from philfacilities_core.domain.taxonomy import (
+    REVIEW_STATUS_SOURCE_SUPPLIED,
+)
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     HttpAcquirer,
@@ -532,7 +535,7 @@ class DohNhfrAdapter:
                             or payload.get("province_psgc")
                             or payload.get("region_psgc")
                         ),
-                        review_status="source_supplied",
+                        review_status=REVIEW_STATUS_SOURCE_SUPPLIED,
                     ),
                     health=HealthData(
                         doh_facility_id=code,

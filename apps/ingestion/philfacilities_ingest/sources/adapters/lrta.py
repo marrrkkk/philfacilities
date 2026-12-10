@@ -17,6 +17,9 @@ import re
 from datetime import datetime
 from typing import Any
 
+from philfacilities_core.domain.taxonomy import (
+    DESIGNATION_STATUS_SOURCE_LISTED,
+)
 from philfacilities_ingest.acquisition.acquisition import (
     HttpAcquirer,
 )
@@ -257,7 +260,7 @@ class LrtaStationAdapter:
                         FunctionData(
                             function_code="RAIL_TRANSPORT",
                             source_value=f"{line} station",
-                            designation_status="source_listed",
+                            designation_status=DESIGNATION_STATUS_SOURCE_LISTED,
                             evidence={
                                 "source": "LRTA Distance Between Stations — Line 1 and 2",
                                 "line": line,

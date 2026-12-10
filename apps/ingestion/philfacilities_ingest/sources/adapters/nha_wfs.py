@@ -19,6 +19,10 @@ import re
 from collections import Counter
 from typing import Any
 
+from philfacilities_core.domain.taxonomy import (
+    DESIGNATION_STATUS_SOURCE_LISTED,
+    REVIEW_STATUS_SOURCE_SUPPLIED,
+)
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
     FunctionData,
@@ -292,7 +296,7 @@ class NhaDohFacilityAdapter:
                         or _psgc(payload.get("muni_psgc"))
                         or _psgc(payload.get("prov_psgc"))
                         or _psgc(payload.get("reg_psgc")),
-                        review_status="source_supplied",
+                        review_status=REVIEW_STATUS_SOURCE_SUPPLIED,
                     ),
                     functions=[
                         FunctionData(
@@ -543,7 +547,7 @@ class NhaHousingProjectAdapter:
                         FunctionData(
                             function_code="HOUSING_SERVICE",
                             source_value=project_class or "NHA project location",
-                            designation_status="source_listed",
+                            designation_status=DESIGNATION_STATUS_SOURCE_LISTED,
                             evidence={
                                 "source": "NHA GeoServer NHA_PH:NHA_Project_Loc",
                                 "project_code": payload.get("proj_code"),
@@ -681,7 +685,7 @@ class NhaLandholdingAdapter:
                         FunctionData(
                             function_code="PUBLIC_LAND_HOLDING",
                             source_value=layer,
-                            designation_status="source_listed",
+                            designation_status=DESIGNATION_STATUS_SOURCE_LISTED,
                             capacity_value=float(payload["area_sqm"])
                             if isinstance(payload.get("area_sqm"), (int, float))
                             else None,

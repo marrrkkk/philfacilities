@@ -20,6 +20,9 @@ import re
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+from philfacilities_core.domain.taxonomy import (
+    DESIGNATION_STATUS_SOURCE_LISTED,
+)
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
     FunctionData,
@@ -237,7 +240,7 @@ class PrcOfficeAdapter:
                         FunctionData(
                             function_code="LICENSING_SERVICE",
                             source_value="Professional Regulation Commission office locator",
-                            designation_status="source_listed",
+                            designation_status=DESIGNATION_STATUS_SOURCE_LISTED,
                             evidence={
                                 "source": (
                                     "Professional Regulation Commission — Office Locator, "

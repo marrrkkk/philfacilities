@@ -33,6 +33,9 @@ from datetime import UTC, datetime
 from html.parser import HTMLParser
 from typing import Any
 
+from philfacilities_core.domain.taxonomy import (
+    DESIGNATION_STATUS_UNKNOWN,
+)
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     HttpAcquirer,
@@ -553,7 +556,7 @@ class ChedHeidaAdapter:
                         FunctionData(
                             function_code="EDUCATION",
                             source_value=hei_type,
-                            designation_status="unknown",
+                            designation_status=DESIGNATION_STATUS_UNKNOWN,
                             evidence={
                                 "source": "CHED HEIDA HEI directory",
                                 "source_id": row.source_record_key,

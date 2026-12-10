@@ -20,6 +20,9 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
 
+from philfacilities_core.domain.taxonomy import (
+    DESIGNATION_STATUS_UNKNOWN,
+)
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     HttpAcquirer,
@@ -331,7 +334,7 @@ class SssBranchAdapter:
                         FunctionData(
                             function_code="SOCIAL_SECURITY_SERVICE",
                             source_value="SSS branch",
-                            designation_status="unknown",
+                            designation_status=DESIGNATION_STATUS_UNKNOWN,
                             evidence={
                                 "source": "SSS branch locator",
                                 "branch_code": code,

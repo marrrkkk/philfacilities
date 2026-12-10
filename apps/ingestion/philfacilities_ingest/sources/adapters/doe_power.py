@@ -22,6 +22,9 @@ import io
 from typing import Any
 
 import pdfplumber
+from philfacilities_core.domain.taxonomy import (
+    DESIGNATION_STATUS_SOURCE_LISTED,
+)
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
     FunctionData,
@@ -384,7 +387,7 @@ class DoePowerPlantAdapter:
                         FunctionData(
                             function_code="POWER_SERVICE",
                             source_value=_text(payload.get("resource_type")) or "Power plant",
-                            designation_status="source_listed",
+                            designation_status=DESIGNATION_STATUS_SOURCE_LISTED,
                             capacity_value=installed,
                             capacity_unit="megawatts_installed",
                             evidence={

@@ -27,6 +27,9 @@ import io
 import re
 from typing import Any
 
+from philfacilities_core.domain.taxonomy import (
+    REVIEW_STATUS_SOURCE_SUPPLIED,
+)
 from philfacilities_ingest.acquisition.acquisition import (
     AcquisitionError,
     HttpAcquirer,
@@ -317,7 +320,7 @@ class DepEdMapaaralanAdapter:
                         method="deped_mapaaralan_2019_osmph",
                         address_text=None,
                         psgc_code=None,
-                        review_status="source_supplied",
+                        review_status=REVIEW_STATUS_SOURCE_SUPPLIED,
                     ),
                     school=SchoolData(deped_school_id=source_id),
                     enrichment_only=True,

@@ -18,6 +18,9 @@ import re
 from typing import Any
 
 import pyarrow.parquet as pq
+from philfacilities_core.domain.taxonomy import (
+    REVIEW_STATUS_SOURCE_SUPPLIED,
+)
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
     LocationData,
@@ -265,7 +268,7 @@ class OSMParquetAdapter:
                         method="openstreetmap_bbox_center",
                         address_text=address,
                         psgc_code=psgc_code,
-                        review_status="source_supplied",
+                        review_status=REVIEW_STATUS_SOURCE_SUPPLIED,
                     ),
                     school=school,
                     health=None,

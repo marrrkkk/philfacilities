@@ -26,6 +26,10 @@ import re
 from collections import Counter
 from typing import Any
 
+from philfacilities_core.domain.taxonomy import (
+    REVIEW_STATUS_SOURCE_CACHED_GEOCODE,
+    REVIEW_STATUS_SOURCE_SUPPLIED,
+)
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
     FunctionData,
@@ -394,7 +398,9 @@ class NmisNarisDirectoryAdapter:
                         method=("naris_cached_address_geocode" if has_coordinates else None),
                         address_text=address,
                         review_status=(
-                            "source_cached_geocode" if has_coordinates else "source_supplied"
+                            REVIEW_STATUS_SOURCE_CACHED_GEOCODE
+                            if has_coordinates
+                            else REVIEW_STATUS_SOURCE_SUPPLIED
                         ),
                     ),
                     functions=functions,

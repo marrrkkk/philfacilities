@@ -19,6 +19,9 @@ import re
 from typing import Any
 from urllib.parse import urljoin
 
+from philfacilities_core.domain.taxonomy import (
+    DESIGNATION_STATUS_SOURCE_LISTED,
+)
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
     FunctionData,
@@ -182,7 +185,7 @@ class BucorFacilityAdapter:
                         FunctionData(
                             function_code="CORRECTIONAL_CUSTODY",
                             source_value="BuCor operating prison or penal farm",
-                            designation_status="source_listed",
+                            designation_status=DESIGNATION_STATUS_SOURCE_LISTED,
                             evidence={
                                 "source": "Bureau of Corrections — OPPF facilities page",
                                 "source_page_id": payload.get("source_page_id"),
