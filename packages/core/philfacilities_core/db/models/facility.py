@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from ...domain.taxonomy import (
+    DESIGNATION_STATUSES,
     FACILITY_CATEGORIES,
     FACILITY_SUBTYPES,
     FUNCTION_CODES,
@@ -169,6 +170,12 @@ class FacilityFunction(Base):
         CheckConstraint(
             "function_code IN ({})".format(", ".join(f"'{value}'" for value in FUNCTION_CODES)),
             name="function_code_allowed",
+        ),
+        CheckConstraint(
+            "designation_status IN ({})".format(
+                ", ".join(f"'{value}'" for value in DESIGNATION_STATUSES)
+            ),
+            name="designation_status_allowed",
         ),
         Index("ix_core_facility_functions_code", "function_code"),
         {"schema": "core"},
