@@ -41,6 +41,7 @@ from philfacilities_core.db.models import (
 )
 from philfacilities_core.domain.corrections import CORRECTABLE_ATTRIBUTES
 from philfacilities_core.domain.rights import dataset_is_publishable, normalize_rights
+from philfacilities_core.domain.taxonomy import REVIEW_STATUS_CONFIRMED
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -840,7 +841,7 @@ def _write_assertion(
         raw_value=raw_value,
         normalized_value=normalized_value,
         transformation_version=CURATED_TRANSFORMATION_VERSION,
-        review_status="confirmed",
+        review_status=REVIEW_STATUS_CONFIRMED,
     )
     session.add(assertion)
     session.flush()
@@ -996,7 +997,7 @@ def _apply_location(session: Session, plan: PlannedCorrection, source_record: So
         postal_code=values.get("postal_code"),
         psgc_code=values.get("psgc_code"),
         valid_from=today,
-        review_status="confirmed",
+        review_status=REVIEW_STATUS_CONFIRMED,
         is_current=True,
     )
     session.add(new_location)

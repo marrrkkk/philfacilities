@@ -42,6 +42,7 @@ from philfacilities_core.db.models import (
     Release,
     SourceRecord,
 )
+from philfacilities_core.domain.taxonomy import REVIEW_STATUS_DERIVED
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -494,7 +495,7 @@ def _apply_resolution(
                 raw_value=match.raw_value,
                 normalized_value=match.psgc_code,
                 transformation_version=RESOLUTION_VERSION,
-                review_status="derived",
+                review_status=REVIEW_STATUS_DERIVED,
             )
         )
     return True

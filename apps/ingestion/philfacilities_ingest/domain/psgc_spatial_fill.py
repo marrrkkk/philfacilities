@@ -32,6 +32,7 @@ from philfacilities_core.db.models import (
     Facility,
     FacilityLocation,
 )
+from philfacilities_core.domain.taxonomy import REVIEW_STATUS_DERIVED
 from shapely.geometry import Point
 from shapely.strtree import STRtree
 from sqlalchemy import select, text
@@ -415,7 +416,7 @@ def _apply_decision(
                 raw_value=f"{location.latitude},{location.longitude}",
                 normalized_value=decision.psgc_code,
                 transformation_version=SPATIAL_RESOLUTION_VERSION,
-                review_status="derived",
+                review_status=REVIEW_STATUS_DERIVED,
             )
         )
     return True

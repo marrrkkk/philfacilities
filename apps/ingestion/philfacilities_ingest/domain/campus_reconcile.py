@@ -24,7 +24,7 @@ from philfacilities_core.db.models import (
     FacilitySourceLink,
     SourceRecord,
 )
-from philfacilities_core.domain.taxonomy import derive_inclusion_class
+from philfacilities_core.domain.taxonomy import REVIEW_STATUS_CONFIRMED, derive_inclusion_class
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -148,7 +148,7 @@ def _ensure_assertion(
         raw_value=raw_value,
         normalized_value=normalized_value,
         transformation_version=CAMPUS_TRANSFORMATION_VERSION,
-        review_status="confirmed",
+        review_status=REVIEW_STATUS_CONFIRMED,
     )
     session.add(assertion)
     session.flush()
@@ -273,7 +273,7 @@ def _ensure_psgc_location(
         postal_code=old.postal_code if old is not None else None,
         psgc_code=psgc_code,
         valid_from=today,
-        review_status="confirmed",
+        review_status=REVIEW_STATUS_CONFIRMED,
         is_current=True,
     )
     session.add(new_location)
