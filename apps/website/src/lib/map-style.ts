@@ -2,7 +2,7 @@ import type { StyleSpecification } from "maplibre-gl";
 
 import { env } from "@/lib/env";
 
-export const OSM_ATTRIBUTION =
+const OSM_ATTRIBUTION =
   '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors';
 
 const OSM_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
@@ -28,13 +28,13 @@ const configuredTileUrl = envValue(env.mapTileUrl);
  * empty rather than borrowing OpenStreetMap's credit. That is a configuration
  * error the deployment checklist must catch.
  */
-export const BASEMAP_TILE_URL = configuredTileUrl ?? OSM_TILE_URL;
+const BASEMAP_TILE_URL = configuredTileUrl ?? OSM_TILE_URL;
 
-export const BASEMAP_ATTRIBUTION =
+const BASEMAP_ATTRIBUTION =
   envValue(env.mapTileAttribution) ??
   (configuredTileUrl ? "" : OSM_ATTRIBUTION);
 
-export const BASEMAP_MAX_ZOOM = (() => {
+const BASEMAP_MAX_ZOOM = (() => {
   const parsed = Number(envValue(env.mapTileMaxZoom));
   return Number.isInteger(parsed) && parsed > 0 && parsed <= 24 ? parsed : DEFAULT_MAX_ZOOM;
 })();
@@ -68,7 +68,7 @@ const DEFAULT_SATELLITE_TILE_URL =
  * `NEXT_PUBLIC_SATELLITE_TILE_URL` to a licensed provider in production and
  * `NEXT_PUBLIC_SATELLITE_TILE_ATTRIBUTION` to its required credit.
  */
-export const SATELLITE_TILE_URL =
+const SATELLITE_TILE_URL =
   envValue(env.satelliteTileUrl) ??
   DEFAULT_SATELLITE_TILE_URL;
 
@@ -91,7 +91,7 @@ const PREVIEW_CENTER = { longitude: 121.55, latitude: 12.85 };
  * Philippine archipelago in a single tile, which the canvas uses as an
  * always-available low-resolution underlay while sharper tiles load.
  */
-export function satellitePreviewTile(zoom: number): {
+function satellitePreviewTile(zoom: number): {
   z: number;
   x: number;
   y: number;

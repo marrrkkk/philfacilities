@@ -4,7 +4,7 @@ import { projectLngLat, type AtlasSceneMarker } from "./atlas-three-geometry";
 
 export type MarkerPosition = { id: string; position: THREE.Vector3; scale: number };
 
-export type MarkerMeshes = {
+type MarkerMeshes = {
   discs: THREE.InstancedMesh;
   rings: THREE.InstancedMesh;
   ringMaterial: THREE.MeshBasicMaterial;

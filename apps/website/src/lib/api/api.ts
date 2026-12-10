@@ -7,28 +7,20 @@ export type FacilitySummary = components["schemas"]["FacilitySummary"];
 export type FacilityDetail = components["schemas"]["FacilityDetail"];
 export type FacilityListResponse = components["schemas"]["FacilityListResponse"];
 export type SearchIntentOut = components["schemas"]["SearchIntentOut"];
-export type SearchSuggestResponse = components["schemas"]["SearchSuggestResponse"];
+type SearchSuggestResponse = components["schemas"]["SearchSuggestResponse"];
 export type SearchSuggestion = components["schemas"]["SearchSuggestion"];
-export type FacilityMapPoint = components["schemas"]["FacilityMapPoint"];
-export type FacilityMapCluster = components["schemas"]["FacilityMapCluster"];
 export type FacilityMapPointsResponse = components["schemas"]["FacilityMapPointsResponse"];
 export type DatasetOut = components["schemas"]["DatasetOut"];
 export type QualitySummary = components["schemas"]["QualitySummary"];
 export type StatisticsOut = components["schemas"]["StatisticsOut"];
 export type AdministrativeUnitOut = components["schemas"]["AdministrativeUnitOut"];
 export type ChangeListResponse = components["schemas"]["ChangeListResponse"];
-export type FacilityQuality = components["schemas"]["FacilityQuality"];
 export type SourceEvidence = components["schemas"]["SourceEvidence"];
 export type AttributeAssertionOut = components["schemas"]["AttributeAssertionOut"];
-export type SchoolProfileOut = components["schemas"]["SchoolProfileOut"];
-export type HealthProfileOut = components["schemas"]["HealthProfileOut"];
 export type AccreditationOut = components["schemas"]["AccreditationOut"];
 export type LicenseOut = components["schemas"]["LicenseOut"];
-export type SchoolDetailResponse = components["schemas"]["SchoolDetailResponse"];
 export type HealthDetailResponse = components["schemas"]["HealthDetailResponse"];
-export type ReleaseOut = components["schemas"]["ReleaseOut"];
-export type QualityIssueOut = components["schemas"]["QualityIssueOut"];
-export type SourceCheckOut = components["schemas"]["SourceCheckOut"];
+type ReleaseOut = components["schemas"]["ReleaseOut"];
 export type SourceMonitoringOut = components["schemas"]["SourceMonitoringOut"];
 export type TaxonomyResponse = components["schemas"]["TaxonomyResponse"];
 export type TaxonomyTermOut = components["schemas"]["TaxonomyTermOut"];
@@ -80,7 +72,7 @@ function cachedInBrowser<T>(
   return value;
 }
 
-export async function apiGet<T>(
+async function apiGet<T>(
   path: string,
   query?: Query,
   init?: { revalidate?: number; signal?: AbortSignal },
@@ -136,14 +128,6 @@ export function getFacilityAssertions(idOrSlug: string, limit = 100) {
   return apiGet<AttributeAssertionOut[]>(
     `/v1/facilities/${encodeURIComponent(idOrSlug)}/assertions`,
     { limit },
-  );
-}
-
-export function getSchoolDetail(idOrSlug: string) {
-  return apiGet<SchoolDetailResponse>(
-    `/v1/schools/${encodeURIComponent(idOrSlug)}`,
-    undefined,
-    { revalidate: 30 },
   );
 }
 

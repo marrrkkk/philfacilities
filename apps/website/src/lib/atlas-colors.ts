@@ -7,7 +7,7 @@
  * changes in `globals.css`, change it here in the same commit.
  */
 
-export const MARKER_COLORS: Record<string, string> = {
+const MARKER_COLORS: Record<string, string> = {
   school: "#0038a8",
   health_facility: "#c2410c",
   government_office: "#6d28d9",
@@ -24,7 +24,7 @@ export const MARKER_COLORS: Record<string, string> = {
   community_facility: "#1c64f2",
 };
 
-export const MARKER_FALLBACK = "#1c64f2";
+const MARKER_FALLBACK = "#1c64f2";
 
 export function markerColor(type: string): string {
   return MARKER_COLORS[type] ?? MARKER_FALLBACK;

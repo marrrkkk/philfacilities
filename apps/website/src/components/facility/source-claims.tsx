@@ -2,7 +2,7 @@ import { Section } from "@/components/facility/facility-doc";
 import type { AttributeAssertionOut } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 
-export const ASSERTION_PREVIEW_LIMIT = 50;
+const ASSERTION_PREVIEW_LIMIT = 50;
 
 export function SourceClaims({ assertions }: { assertions: AttributeAssertionOut[] }) {
   return (

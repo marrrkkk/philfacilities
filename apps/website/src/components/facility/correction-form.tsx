@@ -48,7 +48,7 @@ declare global {
   }
 }
 
-export interface CorrectionFormProps {
+interface CorrectionFormProps {
   /** Canonical id or slug from the facility detail already loaded by the page. */
   facilityId: string;
   /** Read-only published values for allowlisted attributes, supplied by the server. */

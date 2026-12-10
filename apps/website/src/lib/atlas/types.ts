@@ -22,13 +22,6 @@ export type AtlasSelection = {
   barangay: string | null;
 };
 
-export const EMPTY_ATLAS_SELECTION: AtlasSelection = {
-  region: null,
-  province: null,
-  municipality: null,
-  barangay: null,
-};
-
 export type AtlasArea = {
   id: string;
   name: string;
@@ -45,7 +38,7 @@ export type AtlasIndex = {
   municipalities: AtlasArea[];
 };
 
-export type AtlasFeatureProperties = {
+type AtlasFeatureProperties = {
   id: string;
   name: string;
   level?: string;

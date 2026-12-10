@@ -61,7 +61,7 @@ export function repairAtlasSelection(
   return { region, province, municipality, barangay };
 }
 
-export function toPsgc10(id: string): string {
+function toPsgc10(id: string): string {
   return id.length === 9 ? `0${id}` : id;
 }
 
@@ -70,20 +70,6 @@ export function atlasIdFromPsgc(code: string | null | undefined): string | null 
   const value = code?.trim();
   if (!value) return null;
   return value.length === 10 && value.startsWith("0") ? value.slice(1) : value;
-}
-
-export function psgcFromAtlasId(id: string | null | undefined): string | null {
-  return id ? toPsgc10(id) : null;
-}
-
-export function isAtlasLevel(value: string | null | undefined): value is AtlasLevel {
-  return (
-    value === "country" ||
-    value === "region" ||
-    value === "province" ||
-    value === "municipality" ||
-    value === "barangay"
-  );
 }
 
 export function levelLabel(level: AtlasLevel): string {
@@ -101,14 +87,6 @@ export function levelLabel(level: AtlasLevel): string {
   }
 }
 
-export function childLevel(level: AtlasLevel): Exclude<AtlasLevel, "country"> | null {
-  if (level === "country") return "region";
-  if (level === "region") return "province";
-  if (level === "province") return "municipality";
-  if (level === "municipality") return "barangay";
-  return null;
-}
-
 export function childListLabel(level: AtlasLevel): string {
   switch (level) {
     case "country":
@@ -121,13 +99,6 @@ export function childListLabel(level: AtlasLevel): string {
     case "barangay":
       return "Barangays";
   }
-}
-
-export function childrenOf(index: AtlasIndex, level: AtlasLevel, areaId?: string): AtlasArea[] {
-  if (level === "country") return index.regions;
-  if (level === "region") return index.provinces.filter((item) => item.parent === areaId);
-  if (level === "province") return index.municipalities.filter((item) => item.parent === areaId);
-  return [];
 }
 
 export function findArea(

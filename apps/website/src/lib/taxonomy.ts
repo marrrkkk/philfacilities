@@ -1,7 +1,7 @@
 import type { TaxonomyResponse, TaxonomyTermOut } from "@/lib/api";
 
 export type TermLabels = Record<string, string>;
-export type SelectOption = [value: string, label: string];
+type SelectOption = [value: string, label: string];
 
 /**
  * Offline fallbacks for select options. The API taxonomy is authoritative;
@@ -68,7 +68,7 @@ export function termOptions(
   return [["", allLabel], ...options];
 }
 
-export function termLabels(terms: TaxonomyTermOut[] | undefined): TermLabels {
+function termLabels(terms: TaxonomyTermOut[] | undefined): TermLabels {
   return Object.fromEntries((terms ?? []).map((term) => [term.code, term.label]));
 }
 
@@ -76,7 +76,7 @@ export function categoryLabels(taxonomy: TaxonomyResponse | null | undefined): T
   return termLabels(taxonomy?.categories);
 }
 
-export type SubtypeOption = TaxonomyTermOut & {
+type SubtypeOption = TaxonomyTermOut & {
   categoryCode: string;
   categoryLabel: string;
 };

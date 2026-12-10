@@ -11,7 +11,7 @@ import {
   type View,
 } from "./satellite-geometry";
 
-export type ViewportSnapshot = { bbox: string; zoom: number; signature: string };
+type ViewportSnapshot = { bbox: string; zoom: number; signature: string };
 
 export function viewportSnapshot(view: View, size: Size): ViewportSnapshot | null {
   if (size.width <= 0 || size.height <= 0) return null;
