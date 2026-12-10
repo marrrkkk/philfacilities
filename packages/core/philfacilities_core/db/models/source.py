@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from ...domain.taxonomy import COVERAGE_SCOPES
 from ..base import (
     JSONB,
     Any,
@@ -46,6 +47,10 @@ class Dataset(Base):
         CheckConstraint(
             "authority_level IN ('official', 'community', 'synthetic', 'unknown', 'curated')",
             name="authority_level_allowed",
+        ),
+        CheckConstraint(
+            "coverage_scope IN ({})".format(", ".join(f"'{value}'" for value in COVERAGE_SCOPES)),
+            name="coverage_scope_allowed",
         ),
         {"schema": "source"},
     )
