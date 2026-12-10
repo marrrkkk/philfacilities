@@ -228,6 +228,22 @@ COVERAGE_SINGLE_LGU: Final = "SINGLE_LGU"
 COVERAGE_DIRECTORY_SUBSET: Final = "DIRECTORY_SUBSET"
 COVERAGE_DISCOVERY_LAYER: Final = "DISCOVERY_LAYER"
 COVERAGE_UNKNOWN: Final = "UNKNOWN_COVERAGE"
+# Legacy pre-vocabulary value still carried by four national datasets and
+# admitted by the API contract; retained so existing records stay valid.
+COVERAGE_NATIONAL: Final = "NATIONAL"
+
+COVERAGE_SCOPES: Final = (
+    COVERAGE_NATIONAL_OFFICIAL_INVENTORY,
+    COVERAGE_NATIONAL_PARTIAL,
+    COVERAGE_REGIONAL,
+    COVERAGE_PARTICIPATING_LGUS,
+    COVERAGE_SELECTED_LGUS,
+    COVERAGE_SINGLE_LGU,
+    COVERAGE_DIRECTORY_SUBSET,
+    COVERAGE_DISCOVERY_LAYER,
+    COVERAGE_UNKNOWN,
+    COVERAGE_NATIONAL,
+)
 
 # ---------------------------------------------------------------------------
 # Roles and relationships
@@ -345,6 +361,12 @@ CATEGORY_SUBTYPES: Final[dict[str, tuple[str, ...]]] = {
         "DIALYSIS_CENTER",
         "BIRTHING_HOME",
         "PHARMACY",
+        "BLOOD_CENTER",
+        "COVID_19_TESTING_LABORATORY",
+        "DRUG_ABUSE_TREATMENT_AND_REHABILITATION_CENTERS",
+        "DRUG_TESTING_LABORATORY",
+        "GENERAL_CLINIC_LABORATORY",
+        "SOCIAL_HYGIENE_CLINIC",
         "OTHER_HEALTH_FACILITY",
     ),
     GOVERNMENT_OFFICE: (
@@ -356,6 +378,8 @@ CATEGORY_SUBTYPES: Final[dict[str, tuple[str, ...]]] = {
         "POST_OFFICE",
         "NEGOSYO_CENTER",
         "PUBLIC_SERVICE_CENTER",
+        "LOCAL_GOVERNMENT_OFFICE",
+        "PUBLIC_BUILDING",
         "OTHER_GOVERNMENT_OFFICE",
     ),
     COMMUNITY_FACILITY: (
@@ -376,6 +400,7 @@ CATEGORY_SUBTYPES: Final[dict[str, tuple[str, ...]]] = {
         "OTHER_EMERGENCY_FACILITY",
     ),
     LIBRARY: (
+        "PUBLIC_LIBRARY",
         "REGIONAL_LIBRARY",
         "PROVINCIAL_LIBRARY",
         "CITY_LIBRARY",
@@ -411,9 +436,16 @@ CATEGORY_SUBTYPES: Final[dict[str, tuple[str, ...]]] = {
     ),
     TRANSPORT_FACILITY: (
         "AIRPORT",
+        "AIRPORT_TERMINAL",
         "SEAPORT",
+        "FERRY_TERMINAL",
         "FISH_PORT",
         "LAND_TERMINAL",
+        "BUS_STATION",
+        "HELIPORT",
+        "RAIL_STATION",
+        "LRT_STATION",
+        "MRT_STATION",
         "OTHER_TRANSPORT_FACILITY",
     ),
     UTILITY_FACILITY: (
@@ -423,6 +455,7 @@ CATEGORY_SUBTYPES: Final[dict[str, tuple[str, ...]]] = {
         "MATERIALS_RECOVERY_FACILITY",
         "LANDFILL",
         "POWER_FACILITY",
+        "POWER_PLANT",
         "OTHER_UTILITY_FACILITY",
     ),
     ENVIRONMENTAL_MONITORING: (
@@ -440,6 +473,8 @@ CATEGORY_SUBTYPES: Final[dict[str, tuple[str, ...]]] = {
     ),
     CULTURAL_FACILITY: (
         "CULTURAL_CENTER",
+        "ARTS_CENTRE",
+        "GALLERY",
         "ARCHIVE",
         "HERITAGE_SITE",
         "OTHER_CULTURAL_FACILITY",
@@ -458,8 +493,10 @@ CATEGORY_SUBTYPES: Final[dict[str, tuple[str, ...]]] = {
     ),
     JUSTICE_FACILITY: (
         "COURT",
+        "COURTHOUSE",
         "PUBLIC_LEGAL_CENTER",
         "JAIL",
+        "PRISON",
         "OTHER_JUSTICE_FACILITY",
     ),
     HOUSING_SERVICE: (

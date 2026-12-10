@@ -11,12 +11,13 @@ Checked here (pure import inspection, no DB):
 * ``FUNCTION_CODES`` shape, and every literal ``function_code`` used by the
   ingestion adapters (AST scan) must be a member, modulo the pinned drift.
 
-What the models cannot check yet: ``facility_subtype`` (73 database values
-outside the taxonomy union — vocabulary reconciliation pending) and
-``coverage_scope`` (legacy ``NATIONAL`` still present) carry no check
-constraints, so ``FACILITY_SUBTYPES`` has no DB-enforced mirror. Their
-absence is itself asserted so adding a constraint forces this test to grow.
-There is no ``role_type`` database column.
+What the models cannot check yet: ``facility_subtype`` carries no check
+constraint — 21 legitimate values were admitted to the taxonomy by
+co-occurrence audit (2026-12-10), but 52 legacy values (case variants,
+NHFR provider-role dumps, NHA project-status values) remain outside the
+union pending data reconciliation, so no constraint can validate yet. Its
+absence is asserted so adding one forces this test to grow. There is no
+``role_type`` database column.
 
 Resolved drift (2026-12-10): taxonomy grew ``SOURCE_AUTHORITY_CURATED``
 (matching migration 0044 + fusion ``AUTHORITY_WEIGHTS``), and adapter
@@ -109,7 +110,12 @@ def test_taxonomy_columns_without_constraints_stay_unconstrained() -> None:
     }
     # Still unconstrained pending vocabulary reconciliation (see docstring).
     assert ("facilities", "facility_subtype") not in constrained
-    assert ("datasets", "coverage_scope") not in constrained
+
+
+def test_coverage_scope_constraint_matches_taxonomy() -> None:
+    from philfacilities_core.domain.taxonomy import COVERAGE_SCOPES
+
+    assert _constrained_values()[("datasets", "coverage_scope")] == set(COVERAGE_SCOPES)
 
 
 def test_facility_type_constraint_matches_taxonomy() -> None:
@@ -282,6 +288,27 @@ def test_ingest_review_status_literals_are_in_taxonomy() -> None:
     found = _kwarg_string_constants("review_status")
     assert found
     assert found <= set(REVIEW_STATUSES)
+
+
+def test_coverage_scope_literals_are_in_taxonomy() -> None:
+    """Every ``coverage_scope=`` literal in ingestion sources/tests is a taxonomy scope."""
+    from philfacilities_core.domain.taxonomy import COVERAGE_SCOPES
+
+    roots = [INGEST_SRC, REPO_ROOT / "apps" / "ingestion" / "tests", REPO_ROOT / "tests"]
+    found: set[str] = set()
+    for root in roots:
+        for path in sorted(root.rglob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            for node in ast.walk(tree):
+                if (
+                    isinstance(node, ast.keyword)
+                    and node.arg == "coverage_scope"
+                    and isinstance(node.value, ast.Constant)
+                    and isinstance(node.value.value, str)
+                ):
+                    found.add(node.value.value)
+    assert found, "scan found no coverage_scope literals; AST logic is wrong"
+    assert found <= set(COVERAGE_SCOPES)
 
 
 def test_website_label_copies_match_taxonomy() -> None:
