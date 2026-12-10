@@ -21,7 +21,7 @@ def _compact_rows() -> list[dict]:
             "row_reference": "row:1",
             "display_name": "Batch School One",
             "facility_type": "school",
-            "facility_subtype": "ELEMENTARY_SCHOOL",
+            "facility_subtype": "PUBLIC_ELEMENTARY_SCHOOL",
             "ownership": "government",
             "record_status": "unknown",
             "location": {

@@ -501,7 +501,7 @@ def test_enrichment_only_fills_gaps_without_renaming_or_replacing(db_session) ->
             inclusion_class="PRIVATE_PUBLIC_SERVICE_PROVIDER",
         ),
         facility_type="school",
-        facility_subtype="PUBLIC_SCHOOL",
+        facility_subtype="OTHER_SCHOOL",
         record_status="inactive_in_registry",
         school=SchoolData(
             deped_school_id=school_id,
