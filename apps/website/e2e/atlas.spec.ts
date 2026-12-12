@@ -227,6 +227,36 @@ test.describe("facility map", () => {
     await expect(page.locator("aside h1")).toHaveText("Laoag");
   });
 
+  test("pans and zooms the 2D plan with drag and wheel, like satellite", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Desktop mouse drag/wheel check");
+    await page.goto("/facilities/map");
+    const regionShape = page.locator('svg path[aria-label="Region I (Ilocos Region)"]');
+    await expect(regionShape).toBeVisible({ timeout: 20_000 });
+    const before = await regionShape.boundingBox();
+    expect(before).not.toBeNull();
+
+    // Drag pans the plan without selecting the area under the cursor.
+    await page.mouse.move(before!.x + before!.width / 2, before!.y + before!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(before!.x + before!.width / 2 + 140, before!.y + before!.height / 2 + 50, {
+      steps: 12,
+    });
+    await page.mouse.up();
+    const afterDrag = await regionShape.boundingBox();
+    expect(afterDrag!.x).toBeGreaterThan(before!.x + 100);
+    await expect(page).not.toHaveURL(/r=100000000/);
+
+    // Wheel zooms around the cursor.
+    await page.mouse.move(720, 450);
+    await page.mouse.wheel(0, -600);
+    await page.waitForTimeout(300);
+    const afterWheel = await regionShape.boundingBox();
+    expect(afterWheel!.width).toBeGreaterThan(before!.width * 1.5);
+  });
+
   test("fits the mobile viewport and drills down with the area picker", async ({
     page,
     isMobile,
