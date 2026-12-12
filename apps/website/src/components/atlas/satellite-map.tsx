@@ -94,6 +94,7 @@ export function SatelliteMap({
   const callbacksRef = useRef({ onSelect, onMarker, onViewportChange });
   const pointersRef = useRef<Pointers>(new Map());
   const gestureRef = useRef<Gesture | null>(null);
+  const pinchRef = useRef(false);
   const hoverAreaRef = useRef<string | null>(null);
   const hoverMarkerRef = useRef<AtlasMarker | null>(null);
   const boundaryVersionRef = useRef(0);
@@ -487,9 +488,12 @@ export function SatelliteMap({
           viewRef.current,
           sizeRef.current,
         );
+        pinchRef.current = true;
         gestureRef.current = {
           mode: "pinch",
-          startDistance: Math.hypot(second.x - first.x, second.y - first.y),
+          // Floor the start distance so fingers landing close together do
+          // not make the first pinch movement hypersensitive.
+          startDistance: Math.max(48, Math.hypot(second.x - first.x, second.y - first.y)),
           startZoom: viewRef.current.zoom,
           anchorX: normX(coordinate.longitude),
           anchorY: normY(coordinate.latitude),
@@ -503,7 +507,11 @@ export function SatelliteMap({
       cancelAnimation();
       const point = localPoint(event);
       pointersRef.current.set(event.pointerId, point);
-      surface.setPointerCapture(event.pointerId);
+      try {
+        surface.setPointerCapture(event.pointerId);
+      } catch {
+        // Synthetic events have no active pointer; capture is best-effort.
+      }
       startGesture();
       if (tooltipRef.current) tooltipRef.current.style.display = "none";
     }
@@ -511,7 +519,8 @@ export function SatelliteMap({
     function onPointerMove(event: PointerEvent) {
       const point = localPoint(event);
       if (!pointersRef.current.has(event.pointerId)) {
-        updateHover(point.x, point.y);
+        // Hover/tooltips are mouse-only; touch has no hover state.
+        if (event.pointerType === "mouse") updateHover(point.x, point.y);
         return;
       }
       pointersRef.current.set(event.pointerId, point);
@@ -543,7 +552,7 @@ export function SatelliteMap({
       if (gesture.mode === "pan") {
         const dx = point.x - gesture.startX;
         const dy = point.y - gesture.startY;
-        if (Math.abs(dx) + Math.abs(dy) > 5) gesture.moved = true;
+        if (Math.hypot(dx, dy) > 10) gesture.moved = true;
         const world = worldSize(viewRef.current.zoom);
         viewRef.current = {
           x: gesture.viewX - dx / world,
@@ -562,14 +571,25 @@ export function SatelliteMap({
       if (surface.hasPointerCapture(event.pointerId)) {
         surface.releasePointerCapture(event.pointerId);
       }
-      if (wasSingle && gesture?.mode === "pan" && !gesture.moved) {
+      if (wasSingle && gesture?.mode === "pan" && !gesture.moved && !pinchRef.current) {
         handleClick(point.x, point.y);
       }
       if (pointersRef.current.size > 0) {
+        const wasPinch = gesture?.mode === "pinch";
         startGesture();
+        // A pinch that loses a finger becomes a pan for the remaining
+        // finger; it must not re-arm the tap that fires on lift.
+        if (wasPinch && gestureRef.current?.mode === "pan") {
+          gestureRef.current.moved = true;
+        }
       } else {
         gestureRef.current = null;
-        updateHover(point.x, point.y);
+        pinchRef.current = false;
+        if (event.pointerType === "mouse") {
+          updateHover(point.x, point.y);
+        } else {
+          clearHover();
+        }
       }
       scheduleViewportReport();
     }
@@ -580,6 +600,7 @@ export function SatelliteMap({
         surface.releasePointerCapture(event.pointerId);
       }
       gestureRef.current = null;
+      pinchRef.current = false;
       clearHover();
     }
 

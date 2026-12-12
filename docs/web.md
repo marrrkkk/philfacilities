@@ -93,7 +93,11 @@ When adding a filter: add it to the API query builder first with an API test; th
   raster tiles to a canvas, then overlays the current atlas boundaries,
   hover/selection states, and facility markers. Drag pans, wheel or pinch
   zooms, arrow keys pan, and `+`/`-` zoom. Clicking a boundary drills down and
-  clicking a marker selects the facility. A tile-failure notice keeps the
+  clicking a marker selects the facility. On touch, only a tap (under 10px of
+  movement, single finger, no preceding pinch) clicks: a drag, a pinch, or
+  lifting the last finger after a pinch never drills or zooms to a marker,
+  and pinch zoom is damped when the fingers start close together. A
+  tile-failure notice keeps the
   boundaries, area selector, and facility list usable. Attribution stays
   visible in the canvas and in the details panel.
 - Tiles load centre-first and reuse a cached ancestor as a blurry preview, so
