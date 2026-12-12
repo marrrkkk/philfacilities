@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Map, Satellite } from "lucide-react";
+import { Map, Satellite } from "lucide-react";
 
 import type { AtlasView } from "@/lib/atlas";
 import { cn } from "@/lib/utils";
@@ -9,9 +9,8 @@ const MODES: {
   value: AtlasView;
   label: string;
   ariaLabel: string;
-  icon: typeof Box;
+  icon: typeof Map;
 }[] = [
-  { value: "3d", label: "3D", ariaLabel: "3D map", icon: Box },
   { value: "2d", label: "2D", ariaLabel: "2D map", icon: Map },
   { value: "satellite", label: "Satellite", ariaLabel: "Satellite map", icon: Satellite },
 ];

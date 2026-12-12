@@ -138,9 +138,9 @@ export function parseSelection(): Selection {
 }
 
 export function parseView(): AtlasView {
-  if (typeof window === "undefined") return "3d";
+  if (typeof window === "undefined") return "2d";
   const value = new URLSearchParams(window.location.search).get("view");
-  return isAtlasView(value) ? value : "3d";
+  return isAtlasView(value) ? value : "2d";
 }
 
 export function parseFilters(): AtlasFacilityFilters {
@@ -163,7 +163,7 @@ export function urlFor(selection: Selection, view: AtlasView): string {
   if (selection.province) params.set("p", selection.province);
   if (selection.municipality) params.set("m", selection.municipality);
   if (selection.barangay) params.set("b", selection.barangay);
-  if (view !== "3d") params.set("view", view);
+  if (view === "satellite") params.set("view", view);
   const search = params.toString();
   return `${window.location.pathname}${search ? `?${search}` : ""}`;
 }

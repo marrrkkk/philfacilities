@@ -15,7 +15,7 @@ import { categoryLabels } from "@/lib/taxonomy";
 export const metadata: Metadata = {
   title: "Map",
   description:
-    "Explore the source-linked PhilFacilities registry in 3D, on an accessible 2D plan, or over satellite imagery. Drill from region to province, city, municipality, and barangay.",
+    "Explore the source-linked PhilFacilities registry on the accessible 2D plan or over satellite imagery. Drill from region to province, city, municipality, and barangay.",
 };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -23,7 +23,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default async function MapPage({ searchParams }: { searchParams: SearchParams }) {
   const raw = await searchParams;
   const viewValue = firstSearchParam(raw.view);
-  const view: AtlasView = isAtlasView(viewValue) ? viewValue : "3d";
+  const view: AtlasView = isAtlasView(viewValue) ? viewValue : "2d";
 
   // Atlas links use 9-digit boundary ids (`r`, `p`, `m`, `b`). Directory links
   // carry the API's 10-digit PSGC codes; accept either so every existing link

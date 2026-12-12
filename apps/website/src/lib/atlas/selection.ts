@@ -10,7 +10,7 @@ import type {
 } from "./types";
 
 export function isAtlasView(value: string | null | undefined): value is AtlasView {
-  return value === "3d" || value === "2d" || value === "satellite";
+  return value === "2d" || value === "satellite";
 }
 
 export function atlasSelectionLevel(selection: AtlasSelection): AtlasLevel {

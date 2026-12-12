@@ -301,9 +301,7 @@ export function AtlasAreaSidebar({
           <div className="mt-2 leading-snug">
             {view === "satellite"
               ? "Drag to pan · scroll or pinch to zoom · click a boundary to drill down."
-              : view === "3d"
-                ? "Hover a name to find it · click an area to drill down · drag to pan · right-drag to orbit · scroll to zoom."
-                : "Hover or focus a shape to find it · click or press Enter to drill down."}
+              : "Hover or focus a shape to find it · click or press Enter to drill down."}
           </div>
         </div>
       </div>

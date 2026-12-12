@@ -12,8 +12,8 @@ export type AtlasLevel =
   | "municipality"
   | "barangay";
 
-/** The three map presentations offered at `/map`. */
-export type AtlasView = "3d" | "2d" | "satellite";
+/** The map presentations offered at `/map`: the 2D plan (default) and satellite imagery. */
+export type AtlasView = "2d" | "satellite";
 
 export type AtlasSelection = {
   region: string | null;

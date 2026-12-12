@@ -69,7 +69,7 @@ export function FacilityAtlas({
   initialProvince,
   initialMunicipality,
   initialBarangay,
-  initialView = "3d",
+  initialView = "2d",
   initialFilters = {},
   categoryLabels,
 }: {
@@ -120,11 +120,6 @@ export function FacilityAtlas({
   } | null>(null);
 
   const [view, setView] = useState<AtlasView>(initialView);
-  // Once a visitor has opened the 3D atlas, keep its WebGL scene mounted while
-  // they use the 2D plan. Recreating the renderer on every mode switch is slow
-  // on low-end GPUs and loses the camera position; the hidden scene stops
-  // drawing through its IntersectionObserver.
-  const [hasOpened3d, setHasOpened3d] = useState(initialView === "3d");
   // Boundary loading does not depend on the presentation mode. Keep the
   // latest view in a ref for the URL repair inside the load effect, so
   // switching 3D/2D/satellite does not abort and restart boundary requests.
@@ -181,8 +176,6 @@ export function FacilityAtlas({
       setSelectedFacility(null);
       setRawSelection(parseSelection());
       setView(nextView);
-      if (nextView === "3d") setHasOpened3d(true);
-      else if (nextView === "satellite") setHasOpened3d(false);
       setFacilityFilters(parseFilters());
       setSatelliteViewport(null);
     }
@@ -564,10 +557,6 @@ export function FacilityAtlas({
 
   const changeView = useCallback(
     (next: AtlasView) => {
-      // Satellite replaces the atlas with imagery, so its WebGL scene is
-      // disposed; forget the keep-alive flag until 3D is opened again.
-      if (next === "3d") setHasOpened3d(true);
-      else if (next === "satellite") setHasOpened3d(false);
       setView(next);
       setSatelliteViewport(null);
       window.history.replaceState(null, "", urlFor(selection, next));
@@ -697,7 +686,6 @@ export function FacilityAtlas({
         geoLoading={geoLoading}
         areaName={fullAreaTitle}
         focusBounds={focusBounds}
-        hasOpened3d={hasOpened3d}
         onSelectArea={selectArea}
         onMarker={handleFacilityMarker}
         onHover={setHoveredAreaId}
