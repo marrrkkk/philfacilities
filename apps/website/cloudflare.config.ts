@@ -14,7 +14,7 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       API_BASE_URL: bindings.text(
-        "https://philfacilities-api-f4c4b7a4d35d.herokuapp.com",
+        "https://api.philapi.org",
       ),
     },
   }),
