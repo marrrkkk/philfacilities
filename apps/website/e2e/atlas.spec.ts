@@ -14,7 +14,7 @@ const TILE_PNG = Buffer.from(
 );
 
 test.describe("facility map", () => {
-  test("opens in 3D and switches to the 2D plan and satellite imagery", async ({ page }) => {
+  test("opens on the 2D plan and switches to satellite imagery", async ({ page }) => {
     test.skip(test.info().project.name === "mobile-chromium", "Desktop mode switch check");
     await page.route("**/server.arcgisonline.com/**", (route) =>
       route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
@@ -22,19 +22,11 @@ test.describe("facility map", () => {
 
     await page.goto("/facilities/map");
     const modes = page.getByRole("group", { name: "Map mode" }).first();
-    await expect(modes.getByRole("button", { name: "3D map" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(page.locator("canvas").first()).toBeVisible({ timeout: 20_000 });
-
-    await modes.getByRole("button", { name: "2D map" }).click();
-    await expect(page).toHaveURL(/view=2d/);
     await expect(modes.getByRole("button", { name: "2D map" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(18);
+    await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(18, { timeout: 20_000 });
 
     await modes.getByRole("button", { name: "Satellite map" }).click();
     await expect(page).toHaveURL(/view=satellite/);
@@ -96,7 +88,7 @@ test.describe("facility map", () => {
     expect(zooms).toContain("7");
   });
 
-  test("keeps the 3D map visible while drilling without a rendering overlay", async ({
+  test("keeps the 2D plan visible while drilling without a rendering overlay", async ({
     page,
     isMobile,
   }) => {
@@ -107,17 +99,18 @@ test.describe("facility map", () => {
     });
 
     await page.goto("/facilities/map");
-    await expect(page.locator("canvas").first()).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("button", { name: "Region I (Ilocos Region)" }).first().click();
+    await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(18, { timeout: 20_000 });
+    await page.locator('svg path[aria-label="Region I (Ilocos Region)"]').first().focus();
+    await page.keyboard.press("Enter");
 
     await page.waitForTimeout(100);
     await expect(page.getByText("Rendering the archipelago", { exact: false })).toHaveCount(0);
-    await expect(page.locator("canvas").first()).toBeVisible();
+    await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(18);
     await expect(page.locator("aside h1")).toHaveText("Ilocos");
     await expect(page.locator("aside")).toContainText("Provinces & districts");
   });
 
-  test("drills from region to province to municipality and switches to 3D", async ({
+  test("drills from region to province to municipality to barangay", async ({
     page,
     isMobile,
   }) => {
@@ -216,15 +209,8 @@ test.describe("facility map", () => {
     await expect(page.locator("aside")).toContainText("Selected facility");
     await expect(page.getByRole("link", { name: /Open facility record/ })).toBeVisible();
 
-    // 3D WebGPU/WebGL2 scene, satellite mode, reset, and back to the plan view.
+    // Satellite mode, reset, and back to the plan view.
     const modes = page.getByRole("group", { name: "Map mode" }).first();
-    await modes.getByRole("button", { name: "3D map" }).click();
-    await expect(page.locator("canvas").first()).toBeVisible();
-    await expect(modes.getByRole("button", { name: "3D map" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-
     await modes.getByRole("button", { name: "Satellite map" }).click();
     await expect(page).toHaveURL(/view=satellite/);
     await expect(page.locator("[data-satellite-map] canvas")).toBeVisible();
@@ -278,9 +264,6 @@ test.describe("facility map", () => {
     await page.locator("select").selectOption(LAOAG_BARANGAY);
     await expect(page).toHaveURL(new RegExp(`b=${LAOAG_BARANGAY}`));
     await expect(page.locator("aside h1")).toHaveText(LAOAG_BARANGAY_NAME);
-
-    await modes.getByRole("button", { name: "3D map" }).click();
-    await expect(page.locator("canvas").first()).toBeVisible();
 
     await modes.getByRole("button", { name: "Satellite map" }).click();
     await expect(page.locator("[data-satellite-map] canvas")).toBeVisible();
