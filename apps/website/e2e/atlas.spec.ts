@@ -128,7 +128,9 @@ test.describe("facility map", () => {
     // The synthetic demo has no facility inside the Laoag barangay viewport.
     // Supply one at that barangay's centre so the marker interaction is exercised
     // against real UI behaviour without changing the demo fixture counts.
+    const mapRequestUrls: string[] = [];
     await page.route("**/v1/facilities/map?**", async (route) => {
+      mapRequestUrls.push(route.request().url());
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -206,6 +208,10 @@ test.describe("facility map", () => {
     // viewport, especially after the preceding test's national map request.
     await expect(marker).toBeVisible({ timeout: 30_000 });
     await marker.click({ force: true });
+    // Marker requests at barangay level scope by municipality + bbox, not by
+    // barangay_code (most facilities carry only a municipality location code).
+    expect(mapRequestUrls.some((u) => u.includes("municipality_code=0102812000"))).toBe(true);
+    expect(mapRequestUrls.some((u) => u.includes("barangay_code="))).toBe(false);
     await expect(page.locator("aside")).toContainText("Selected facility");
     await expect(page.getByRole("link", { name: /Open facility record/ })).toBeVisible();
 
