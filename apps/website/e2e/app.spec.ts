@@ -235,7 +235,7 @@ test.describe("directory", () => {
     });
     await filters.getByRole("button", { name: "Apply filters" }).click();
 
-    await expect(page.getByRole("status", { name: "Loading results" })).toBeVisible();
+    await expect(page.getByText("Updating results…")).toBeVisible();
     await expect(page.getByRole("button", { name: "Searching…" })).toBeVisible();
     await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
     await expect
