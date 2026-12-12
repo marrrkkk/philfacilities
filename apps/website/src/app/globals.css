@@ -70,7 +70,6 @@
   --color-surface-alt: var(--surface-alt);
   --color-surface-muted: var(--surface-muted);
   --color-surface-line: var(--surface-line);
-  --color-surface-skeleton: var(--surface-skeleton);
   --color-surface-ink: var(--surface-ink);
   --color-surface-mid: var(--surface-mid);
   --color-map-ocean: var(--map-ocean);
@@ -142,7 +141,6 @@
   --surface-alt: #f4f8fb;
   --surface-muted: #f3f3f3;
   --surface-line: #cecece;
-  --surface-skeleton: #cecece;
   --surface-ink: #858686;
   --surface-mid: #505050;
   --map-ocean: #0f385c;

@@ -53,6 +53,7 @@ export function SiteHeader() {
         <div className="flex flex-wrap items-center pb-3 pt-4">
           <Link
             href="/"
+            prefetch
             className="inline-flex items-center gap-[7px] font-sans text-white no-underline visited:text-white hover:text-white"
           >
             <span
@@ -105,6 +106,7 @@ export function SiteHeader() {
                   >
                     <Link
                       href={link.href}
+                      prefetch
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "block py-[10px] text-white no-underline visited:text-white hover:text-white hover:underline nav:py-0",

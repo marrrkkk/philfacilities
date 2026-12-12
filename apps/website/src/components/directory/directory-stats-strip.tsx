@@ -1,4 +1,3 @@
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatNumber } from "@/lib/format";
 
 export type DirectoryStats = {
@@ -28,12 +27,8 @@ export function DirectoryStatsStripFallback() {
     >
       {[0, 1, 2, 3].map((index) => (
         <div key={index} className={index > 0 ? "sm:border-l sm:border-border sm:pl-6" : undefined}>
-          <dd>
-            <Skeleton className="h-9 w-20 sm:h-10" />
-          </dd>
-          <dt className="mt-2">
-            <Skeleton className="h-4 w-28" />
-          </dt>
+          <dd className="h-9 w-20 sm:h-10" />
+          <dt className="mt-2 h-4 w-28" />
         </div>
       ))}
     </dl>
