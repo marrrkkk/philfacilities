@@ -218,6 +218,20 @@ export function FacilityAtlas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [filterKey, facilityFilterKey],
   );
+  // Marker requests at barangay level must not filter by barangay_code: most
+  // facilities carry only a municipality-level location code, so that filter
+  // made markers vanish (and undercount) in both 2D and satellite modes. The
+  // map request is already scoped by the selected area's/viewport bbox, so
+  // municipality scope + bbox keeps every facility actually in view. The
+  // panel list and category counts keep the stricter barangay filter.
+  const mapQueryFilters = useMemo(() => {
+    if (level !== "barangay" || !selection.municipality) return queryFilters;
+    return {
+      ...facilityFilters,
+      municipality_code: selection.municipality.padStart(10, "0"),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [level, queryFilters, facilityFilterKey, selection.municipality]);
   // A municipality and its barangay view share one boundary collection, so the
   // map does not unload or re-fetch when the user moves between them.
   const collectionLevel = level === "barangay" ? "municipality" : level;
@@ -363,7 +377,7 @@ export function FacilityAtlas({
       {
         bbox,
         zoom: zoomForLevel(level),
-        ...queryFilters,
+        ...mapQueryFilters,
       },
       { signal: controller.signal },
     )
@@ -380,7 +394,7 @@ export function FacilityAtlas({
         });
       });
     return () => controller.abort();
-  }, [bbox, level, mapEnabled, mapKey, queryFilters]);
+  }, [bbox, level, mapEnabled, mapKey, mapQueryFilters]);
 
   // Satellite mode asks for the markers in the viewport at the current zoom,
   // so count circles divide as the user zooms in, like the retired map.
@@ -393,7 +407,7 @@ export function FacilityAtlas({
       {
         bbox: satelliteViewport.bbox,
         zoom: satelliteViewport.zoom,
-        ...queryFilters,
+        ...mapQueryFilters,
       },
       { signal: controller.signal },
     )
@@ -412,7 +426,7 @@ export function FacilityAtlas({
         }));
       });
     return () => controller.abort();
-  }, [queryFilters, satelliteKey, satelliteScope, satelliteViewport, view]);
+  }, [mapQueryFilters, satelliteKey, satelliteScope, satelliteViewport, view]);
 
   useEffect(() => {
     if (!index || !secondaryCanLoad) return;
