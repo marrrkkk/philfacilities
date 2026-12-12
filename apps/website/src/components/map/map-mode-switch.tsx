@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Map, Satellite } from "lucide-react";
+import { Map, Satellite } from "lucide-react";
 
 import type { AtlasView } from "@/lib/atlas";
 import { cn } from "@/lib/utils";
@@ -9,9 +9,8 @@ const MODES: {
   value: AtlasView;
   label: string;
   ariaLabel: string;
-  icon: typeof Box;
+  icon: typeof Map;
 }[] = [
-  { value: "3d", label: "3D", ariaLabel: "3D map", icon: Box },
   { value: "2d", label: "2D", ariaLabel: "2D map", icon: Map },
   { value: "satellite", label: "Satellite", ariaLabel: "Satellite map", icon: Satellite },
 ];
@@ -32,7 +31,7 @@ export function MapModeSwitch({
       role="group"
       aria-label="Map mode"
       className={cn(
-        "flex overflow-hidden border border-border bg-white shadow-hard",
+        "flex overflow-hidden border-2 border-[#0b0c0c] bg-white",
         className,
       )}
     >
@@ -47,11 +46,11 @@ export function MapModeSwitch({
             aria-pressed={active}
             onClick={() => onChange(item.value)}
             className={cn(
-              "flex min-w-0 flex-1 items-center justify-center gap-1.5 font-ui font-bold transition-colors",
-              compact ? "h-9 px-2 text-[12px]" : "h-9 px-3 text-[13px]",
+              "flex min-w-0 flex-1 items-center justify-center gap-1.5 font-sans transition-colors",
+              compact ? "h-9 px-2 text-sm" : "h-10 px-3 text-base",
               active
-                ? "bg-primary text-white"
-                : "text-slate-ink hover:bg-atlas-soft hover:text-primary",
+                ? "bg-[#0b0c0c] font-bold text-white"
+                : "text-[#0b0c0c] hover:bg-[#f4f8fb]",
             )}
           >
             <Icon aria-hidden="true" className="size-4 shrink-0" />

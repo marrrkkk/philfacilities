@@ -544,7 +544,7 @@ test.describe("facility profile", () => {
 });
 
 test.describe("map", () => {
-  test("opens in 3D and switches to the 2D plan and satellite imagery", async ({ page }) => {
+  test("opens on the 2D plan and switches to satellite imagery", async ({ page }) => {
     const cspViolations: string[] = [];
     page.on("console", (message) => {
       if (
@@ -564,15 +564,11 @@ test.describe("map", () => {
 
     await page.goto(route("/map"));
     const modes = page.getByRole("group", { name: "Map mode" }).first();
-    await expect(modes.getByRole("button", { name: "3D map" })).toHaveAttribute(
+    await expect(modes.getByRole("button", { name: "2D map" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    await expect(page.locator("canvas").first()).toBeVisible({ timeout: 20_000 });
-
-    await modes.getByRole("button", { name: "2D map" }).click();
-    await expect(page).toHaveURL(/view=2d/);
-    await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(18);
+    await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(18, { timeout: 20_000 });
 
     await modes.getByRole("button", { name: "Satellite map" }).click();
     await expect(page).toHaveURL(/view=satellite/);

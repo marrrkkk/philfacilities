@@ -1,12 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import {
   atlasShade,
-  collectionBbox,
-  featureBbox,
   makePath,
   makeProjection,
   type AtlasFeatureCollection,
@@ -15,41 +12,22 @@ import {
 import { MAP_UI_COLORS, markerColor } from "@/lib/atlas-colors";
 import { cn } from "@/lib/utils";
 
-const AtlasScene = dynamic(
-  () => import("@/components/atlas/atlas-scene").then((module) => module.AtlasScene),
-  {
-    ssr: false,
-    // The atlas shell and the previous collection stay on screen while the
-    // Three.js chunk loads. A text overlay here would flash on every first 3D
-    // visit; the map itself is the progress indicator.
-    loading: () => null,
-  },
-);
-
 const MAP_WIDTH = 800;
 const MAP_HEIGHT = 1000;
 
-function supports3d(): boolean {
-  if (typeof navigator !== "undefined" && "gpu" in navigator) return true;
-  try {
-    const canvas = document.createElement("canvas");
-    return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
-  } catch {
-    return false;
-  }
-}
-
+/**
+ * The accessible 2D SVG plan — now one of the two presentations (2D and
+ * satellite; the Three.js scene that used to share this component is gone).
+ * Switching collection or focusing a barangay zooms the plan to the new
+ * framing with the same 650ms ease the 3D camera used.
+ */
 export function AtlasMap({
   features,
-  context,
   selectedId,
   focusId,
   selectedFacilityId,
   highlightId,
   markers = [],
-  mode,
-  keepScene = false,
-  resetSignal,
   showMarkers,
   areaName,
   onSelect,
@@ -57,111 +35,31 @@ export function AtlasMap({
   onHover,
 }: {
   features: AtlasFeatureCollection | null;
-  context?: AtlasFeatureCollection | null;
   selectedId?: string | null;
   focusId?: string | null;
   selectedFacilityId?: string | null;
   highlightId?: string | null;
   markers?: AtlasMarker[];
-  mode: "2d" | "3d";
-  keepScene?: boolean;
-  resetSignal: number;
   showMarkers: boolean;
   areaName: string;
   onSelect?: (id: string) => void;
   onMarker?: (marker: AtlasMarker) => void;
   onHover?: (id: string | null) => void;
 }) {
-  const [canRender3d, setCanRender3d] = useState<boolean | null>(null);
-  const [sceneFailed, setSceneFailed] = useState(false);
-
-  useEffect(() => {
-    // Defer the state update out of the effect body so React can commit the
-    // accessible SVG view first and swap in WebGPU without a hydration mismatch.
-    queueMicrotask(() => setCanRender3d(supports3d()));
-  }, []);
-
-  const focusBox = useMemo<[number, number, number, number] | null>(() => {
-    if (!features || features.features.length === 0) return null;
-    const focus = focusId
-      ? features.features.find((feature) => feature.properties.id === focusId)
-      : null;
-    if (focus) {
-      const [west, south, east, north] = featureBbox(focus);
-      const padding = 1.2 * Math.max(east - west, north - south) + 0.004;
-      return [west - padding, south - padding, east + padding, north + padding];
-    }
-    return collectionBbox(features);
-  }, [features, focusId]);
-
-  const sceneMarkers = useMemo(
-    () =>
-      markers.map((marker) => {
-        if (marker.kind === "cluster") {
-          return {
-            id: marker.id,
-            longitude: marker.longitude,
-            latitude: marker.latitude,
-            color: MAP_UI_COLORS.primary,
-            weight: 1 + Math.min(1.2, Math.log10(marker.count + 1) * 0.35),
-          };
-        }
-        return {
-          id: marker.id,
-          longitude: marker.longitude,
-          latitude: marker.latitude,
-          color: markerColor(marker.facilityType),
-          weight: 1,
-        };
-      }),
-    [markers],
-  );
-
-  const sceneActive = mode === "3d" && canRender3d === true && !sceneFailed;
-  const sceneMounted =
-    (mode === "3d" || keepScene) && canRender3d === true && !sceneFailed;
-
   return (
-    <>
-      {sceneMounted ? (
-        <div className={sceneActive ? "absolute inset-0" : "hidden"} aria-hidden="true">
-          <AtlasScene
-            features={features}
-            context={context}
-            selectedId={selectedId}
-            focusBox={focusBox}
-            resetSignal={resetSignal}
-            markers={sceneMarkers}
-            showMarkers={showMarkers}
-            selectedFacilityId={selectedFacilityId}
-            highlightId={highlightId}
-            onSelect={onSelect}
-            onMarker={(id: string) => {
-              const marker = markers.find((item) => item.id === id);
-              if (marker) onMarker?.(marker);
-            }}
-            onHover={onHover}
-            onError={() => setSceneFailed(true)}
-          />
-        </div>
-      ) : null}
-
-      {sceneActive ? null : (
-        <AtlasPlanMap
-          features={features}
-          selectedId={selectedId}
-          focusId={focusId}
-          selectedFacilityId={selectedFacilityId}
-          highlightId={highlightId}
-          markers={markers}
-          showMarkers={showMarkers}
-          areaName={areaName}
-          onSelect={onSelect}
-          onMarker={onMarker}
-          onHover={onHover}
-        />
-      )}
-    </>
+    <AtlasPlanMap
+      features={features}
+      selectedId={selectedId}
+      focusId={focusId}
+      selectedFacilityId={selectedFacilityId}
+      highlightId={highlightId}
+      markers={markers}
+      showMarkers={showMarkers}
+      areaName={areaName}
+      onSelect={onSelect}
+      onMarker={onMarker}
+      onHover={onHover}
+    />
   );
 }
 
@@ -226,6 +124,37 @@ function AtlasPlanMap({
     };
   }, [features, focusId]);
 
+  // Zoom transition between framings, like the old 3D camera: when the
+  // projection refits (drill-down or barangay focus), animate the whole plan
+  // from the previous framing to the new one over 650ms with the same ease.
+  // Projected coordinates are a similarity transform of each other (both
+  // projections share the Mercator centre), so a CSS transform on the group
+  // reproduces the camera move without regenerating paths per frame.
+  const viewportRef = useRef<SVGGElement>(null);
+  const prevProjectionRef = useRef<{ scale: number; translate: [number, number] } | null>(null);
+  useEffect(() => {
+    const g = viewportRef.current;
+    if (!g || !projection) return;
+    const next = { scale: projection.scale(), translate: projection.translate() as [number, number] };
+    const prev = prevProjectionRef.current;
+    prevProjectionRef.current = next;
+    if (!prev) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      g.style.transform = "";
+      return;
+    }
+    const s = prev.scale / next.scale;
+    const tx = prev.translate[0] - s * next.translate[0];
+    const ty = prev.translate[1] - s * next.translate[1];
+    if (Math.abs(s - 1) < 0.001 && Math.abs(tx) < 0.5 && Math.abs(ty) < 0.5) return;
+    g.style.transition = "none";
+    g.style.transformOrigin = "0 0";
+    g.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+    void g.getBoundingClientRect();
+    g.style.transition = "transform 650ms cubic-bezier(0.22, 0.61, 0.36, 1)";
+    g.style.transform = "";
+  }, [projection]);
+
   const projectedMarkers = useMemo(() => {
     if (!projection || !showMarkers) return [];
     return markers
@@ -269,6 +198,7 @@ function AtlasPlanMap({
           </filter>
         </defs>
 
+        <g ref={viewportRef}>
         <g className="atlas-shapes">
           {paths.map((item, index) => {
             const selected = item.id === selectedId;
@@ -394,6 +324,7 @@ function AtlasPlanMap({
             </g>
           );
         })}
+        </g>
       </svg>
 
       {hoveredName ? (

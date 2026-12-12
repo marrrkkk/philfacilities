@@ -7,12 +7,11 @@ import type { AtlasMarker, AtlasView } from "@/lib/atlas";
 import { AtlasMap } from "./atlas-map";
 import { SatelliteMap } from "./satellite-map";
 
-type MapProps = ComponentProps<typeof AtlasMap>;
 type SatelliteProps = ComponentProps<typeof SatelliteMap>;
 type Props = {
   view: AtlasView;
-  features: MapProps["features"];
-  context: MapProps["context"];
+  features: ComponentProps<typeof AtlasMap>["features"];
+  context: SatelliteProps["context"];
   selectedId: string | null;
   focusId: string | null;
   selectedFacilityId: string | null;
@@ -24,7 +23,6 @@ type Props = {
   geoLoading: boolean;
   areaName: string;
   focusBounds: SatelliteProps["bounds"];
-  hasOpened3d: boolean;
   onSelectArea: (id: string) => void;
   onMarker: (marker: AtlasMarker) => void;
   onHover: (id: string | null) => void;
@@ -34,7 +32,7 @@ type Props = {
 export function AtlasMapLayer({
   view, features, context, selectedId, focusId, selectedFacilityId,
   highlightId, markers, displayMarkers, resetSignal, showMarkers, geoLoading, areaName,
-  focusBounds, hasOpened3d, onSelectArea, onMarker, onHover, onViewportChange,
+  focusBounds, onSelectArea, onMarker, onHover, onViewportChange,
 }: Props) {
   return (
     <>
@@ -56,15 +54,11 @@ export function AtlasMapLayer({
       ) : (
         <AtlasMap
           features={features}
-          context={context}
           selectedId={selectedId}
           focusId={focusId}
           selectedFacilityId={selectedFacilityId}
           highlightId={highlightId}
           markers={markers}
-          mode={view}
-          keepScene={hasOpened3d}
-          resetSignal={resetSignal}
           showMarkers={showMarkers}
           areaName={areaName}
           // While the next collection loads, the previous shapes stay visible.

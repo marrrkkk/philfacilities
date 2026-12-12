@@ -343,10 +343,10 @@ export function AtlasDetailsPanel({
             ) : null}
             <button
               type="button"
-              onClick={() => onChangeView(view === "satellite" ? "3d" : "satellite")}
+              onClick={() => onChangeView(view === "satellite" ? "2d" : "satellite")}
               className="mt-2 inline-flex items-center gap-1 font-ui text-xs font-bold text-primary underline underline-offset-2 hover:text-blue-dark"
             >
-              {view === "satellite" ? "Open the 3D atlas" : "Open satellite imagery"}
+              {view === "satellite" ? "Open the 2D atlas" : "Open satellite imagery"}
               <ArrowUpRight aria-hidden="true" className="size-3.5" />
             </button>
           </div>

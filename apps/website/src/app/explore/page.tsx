@@ -15,7 +15,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Sear
     const value = firstSearchParam(raw[key]);
     if (value) params.set(key, value);
   }
-  if (!params.has("view")) params.set("view", "3d");
+  if (!params.has("view")) params.set("view", "2d");
   const search = params.toString();
   redirect(`/map${search ? `?${search}` : ""}`);
 }
