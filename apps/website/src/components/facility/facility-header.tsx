@@ -1,10 +1,8 @@
-import { MapPin } from "lucide-react";
-
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import type { FacilityDetail } from "@/lib/api";
-import { formatDateTime, INCLUSION_CLASS_LABELS, titleCase } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 
 export function FacilityHeader({ facility }: { facility: FacilityDetail }) {
   const geography = facility.geography;
@@ -21,33 +19,23 @@ export function FacilityHeader({ facility }: { facility: FacilityDetail }) {
         ]}
       />
 
-      <header className="border-b border-border pb-8">
-        <div className="flex flex-wrap gap-1.5">
-          <Badge tone={facility.facility_type === "school" ? "default" : "outline"}>
-            {titleCase(facility.facility_type)}
-          </Badge>
-          {facility.facility_subtype ? <Badge tone="muted">{facility.facility_subtype}</Badge> : null}
-          <Badge tone={facility.inclusion_class === "GOVERNMENT_FACILITY" ? "default" : "outline"}>
-            {INCLUSION_CLASS_LABELS[facility.inclusion_class] ?? titleCase(facility.inclusion_class)}
-          </Badge>
-          <Badge tone="muted">{titleCase(facility.ownership_type)}</Badge>
-          {facility.is_synthetic ? <Badge tone="sun">Synthetic demo record</Badge> : null}
-        </div>
-        <h1 className="mt-3 max-w-4xl font-display text-4xl font-extrabold leading-[1.02] tracking-tight sm:text-5xl">
-          {facility.display_name}
-        </h1>
-        <p className="mt-3 flex items-start gap-2 font-sans text-base text-muted-foreground">
-          <MapPin aria-hidden="true" className="mt-1 size-4 shrink-0 text-primary" />
-          <span>
-            {facility.location.address_text ?? "Address not supplied"} ·{" "}
-            {place || "Administrative geography not linked"}
-          </span>
+      <header className="pb-[30px]">
+        {facility.is_synthetic ? (
+          <div className="mb-[15px]">
+            <Badge tone="sun" className="text-[14px] leading-[20px]">
+              Synthetic demo record
+            </Badge>
+          </div>
+        ) : null}
+        <h1 className="mb-[15px] max-w-4xl">{facility.display_name}</h1>
+        <p className="mb-[15px] font-sans text-[19px] leading-[25px] text-[#484949]">
+          {facility.location.address_text ?? "Address not supplied"} ·{" "}
+          {place || "Administrative geography not linked"}
         </p>
-        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 font-ui text-xs text-muted-foreground">
-          <span>Canonical ID: <code>{facility.id}</code></span>
-          <span>Record created {formatDateTime(facility.created_at)}</span>
-          <span>Canonical record updated {formatDateTime(facility.updated_at)}</span>
-        </div>
+        <p className="mb-0 font-sans text-base leading-[20px] text-[#484949]">
+          Canonical ID: <code>{facility.id}</code> · Record created {formatDateTime(facility.created_at)}{" "}
+          · Canonical record updated {formatDateTime(facility.updated_at)}
+        </p>
       </header>
 
       {facility.is_synthetic ? (

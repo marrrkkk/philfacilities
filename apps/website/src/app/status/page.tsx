@@ -35,7 +35,7 @@ export default async function StatusPage() {
   return (
     <div className="container-page py-10">
       <Breadcrumbs items={[{ label: "Status" }]} />
-      <p className="eyebrow rule-label text-primary">Measured status</p>
+      <p className="eyebrow">Measured status</p>
       <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
         Service and data status
       </h1>

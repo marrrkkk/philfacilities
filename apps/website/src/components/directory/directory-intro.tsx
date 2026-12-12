@@ -26,11 +26,11 @@ export function DirectoryIntro({
   if (browsing) {
     return (
       <header className="max-w-3xl">
-        <p className="eyebrow text-primary">Facility directory</p>
+        <p className="eyebrow mb-[5px]">Facility directory</p>
         <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
           Browse facilities
         </h1>
-        <p className="mt-2 font-sans text-base leading-relaxed text-muted-foreground">
+        <p className="mb-0 mt-[10px] max-w-2xl font-sans text-[19px] leading-[25px]">
           Search by name, place, or agency identifier, then narrow the results with the filters
           below. Coverage figures are hidden while you search.
         </p>
@@ -39,15 +39,15 @@ export function DirectoryIntro({
   }
 
   return (
-    <section aria-labelledby="directory-title" className="max-w-4xl">
-      <p className="eyebrow text-primary">Open facility registry</p>
+    <section aria-labelledby="directory-title">
+      <p className="eyebrow mb-[5px]">Open facility registry</p>
       <h1
         id="directory-title"
         className="mt-2 font-display text-4xl font-extrabold tracking-tight sm:text-5xl"
       >
         Public facility data you can search, verify and reuse
       </h1>
-      <p className="mt-3 max-w-2xl font-sans text-base leading-relaxed text-muted-foreground">
+      <p className="mb-0 mt-[10px] max-w-2xl font-sans text-[19px] leading-[25px]">
         Canonical, source-linked records for Philippine schools, health facilities, government
         offices, and community venues. Every record keeps its agency identifier and publication
         decision.

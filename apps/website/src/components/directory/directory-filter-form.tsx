@@ -1,6 +1,5 @@
 "use client";
 
-import { SlidersHorizontal } from "lucide-react";
 import { type FormEvent, type ReactNode } from "react";
 
 import {
@@ -50,9 +49,8 @@ export function DirectoryFilterSummary({ keys }: { keys: string[] }) {
   const count = keys.filter((key) => Boolean(activeParams[key])).length;
   return (
     <>
-      <SlidersHorizontal aria-hidden="true" className="size-4" />
       More filters
-      {count > 0 ? <span className="font-normal text-muted-foreground">({count} active)</span> : null}
+      {count > 0 ? <span className="text-[#484949]"> ({count} active)</span> : null}
     </>
   );
 }
@@ -61,11 +59,11 @@ export function DirectoryFilterActions() {
   const { isSearching, resetFilters } = useDirectorySearch();
 
   return (
-    <div className="flex items-end gap-2">
+    <div className="flex items-start gap-[15px] pt-[30px]">
       <button
         type="submit"
         disabled={isSearching}
-        className={cn(buttonVariants({ variant: "blue" }), "flex-1")}
+        className={cn(buttonVariants({ variant: "outline" }), "flex-1")}
       >
         Apply filters
       </button>
@@ -73,7 +71,7 @@ export function DirectoryFilterActions() {
         type="button"
         disabled={isSearching}
         onClick={resetFilters}
-        className={cn(buttonVariants({ variant: "outline" }))}
+        className={cn(buttonVariants({ variant: "link" }), "mt-[7px]")}
       >
         Reset
       </button>

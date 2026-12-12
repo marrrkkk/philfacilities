@@ -14,14 +14,14 @@ export function LocationGeography({ facility }: { facility: FacilityDetail }) {
       title="Location and geography"
       description="Coordinates are shown only with their source precision. A barangay centroid is an area reference, not a building pin."
     >
-      <dl>
+      <dl className="grid gap-x-[60px] lg:grid-cols-2">
         <DataRow label="Address (source text)">
           {facility.location.address_text ?? "Not supplied"}
         </DataRow>
         <DataRow label="Barangay">
           {geography.barangay_name ?? "Unknown"}
           {geography.barangay_code ? (
-            <span className="ml-2 font-mono text-xs text-muted-foreground">PSGC {geography.barangay_code}</span>
+            <span className="ml-[10px] font-sans text-base leading-[20px] text-[#484949]">PSGC <code>{geography.barangay_code}</code></span>
           ) : null}
         </DataRow>
         <DataRow label="Municipality / city">{geography.municipality_name ?? "Unknown"}</DataRow>
@@ -29,12 +29,12 @@ export function LocationGeography({ facility }: { facility: FacilityDetail }) {
         <DataRow label="Region">{geography.region_name ?? "Unknown"}</DataRow>
         <DataRow label="PSGC release">{geography.psgc_release ?? "No linked release"}</DataRow>
         <DataRow label="Location precision">
-          <span className="font-ui text-sm font-bold">{PRECISION_LABELS[precision] ?? precision}</span>
-          <p className="mt-1 text-muted-foreground">
+          <span className="font-sans font-bold">{PRECISION_LABELS[precision] ?? precision}</span>
+          <p className="mb-0 mt-[5px] font-sans text-base leading-[20px] text-[#484949]">
             {PRECISION_DESCRIPTIONS[precision] ?? PRECISION_DESCRIPTIONS.unknown}
           </p>
           {facility.location.method ? (
-            <p className="mt-1 text-xs text-muted-foreground">Method: {facility.location.method}</p>
+            <p className="mb-0 mt-[5px] font-sans text-base leading-[20px] text-[#484949]">Method: {facility.location.method}</p>
           ) : null}
         </DataRow>
         <DataRow label="Raw coordinates">
@@ -42,7 +42,7 @@ export function LocationGeography({ facility }: { facility: FacilityDetail }) {
         </DataRow>
       </dl>
 
-      <div className="mt-5">
+      <div className="mt-[20px]">
         {showMap && latitude != null && longitude != null ? (
           <LocationMap
             latitude={latitude}

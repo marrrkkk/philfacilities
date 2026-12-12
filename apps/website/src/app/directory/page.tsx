@@ -9,7 +9,7 @@ import {
 } from "@/components/directory/directory-filter-form";
 import { DirectoryIntro } from "@/components/directory/directory-intro";
 import {
-  DirectoryStatsStrip,
+  DirectoryStatsStripFallback,
   type DirectoryStats,
 } from "@/components/directory/directory-stats-strip";
 import { DirectoryResults } from "@/components/directory/directory-results";
@@ -335,7 +335,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
           filtered={browsing}
           coverage={
             browsing ? undefined : (
-              <Suspense fallback={<DirectoryStatsStrip stats={stats} />}>
+              <Suspense fallback={<DirectoryStatsStripFallback />}>
                 <DirectoryCoverage
                   publishedFallback={stats.published}
                   datasets={stats.datasets}
@@ -346,18 +346,15 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
           }
         />
 
-        <section
-          aria-label="Search and filter facilities"
-          className="mt-6 border border-border bg-secondary p-4 sm:p-5"
-        >
+        <section aria-label="Search and filter facilities" className="mt-[30px]">
           <DirectorySearchBar />
           {/* An empty action keeps the deployed basePath for the no-JS fallback;
               with JS the form submits through the search context instead. */}
-          <DirectoryFilterForm className="mt-4">
+          <DirectoryFilterForm className="mt-[20px]">
             {q ? <input type="hidden" name="q" value={q} /> : null}
             {ignoreIntent ? <input type="hidden" name="ignore_intent" value={ignoreIntent} /> : null}
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-x-[30px] gap-y-[15px] sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <Label htmlFor="filter-type">Category</Label>
                 <Select id="filter-type" name="type" defaultValue={type}>
@@ -391,14 +388,14 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
             </div>
 
             <details
-              className="mt-4 border-t border-border pt-3"
+              className="mt-[20px] border-t border-[#cecece] pt-[15px]"
               open={advancedCount > 0}
             >
-              <summary className="flex cursor-pointer items-center gap-2 font-ui text-sm font-bold text-primary">
+              <summary className="cursor-pointer font-sans text-[19px] leading-[25px] text-[#1a65a6] underline">
                 <DirectoryFilterSummary keys={ADVANCED_FILTER_KEYS} />
               </summary>
 
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-[15px] grid gap-x-[30px] gap-y-[15px] sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                   <Label htmlFor="filter-subtype">Subtype</Label>
                   <Select id="filter-subtype" name="subtype" defaultValue={subtype}>

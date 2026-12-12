@@ -18,7 +18,7 @@ export function UtilityProfile({ utility }: { utility: Utility }) {
       title="Power plant profile"
       description="DOE registry values. Capacity is the source's reported rating, not verified current output. Registry presence does not imply that the plant is operating."
     >
-      <dl>
+      <dl className="grid gap-x-[60px] lg:grid-cols-2">
         <DataRow label="DOE facility code">{utility.doe_facility_code ?? "Not supplied"}</DataRow>
         <DataRow label="Resource type">{utility.resource_type ?? "Unknown"}</DataRow>
         <DataRow label="Technology">{utility.technology_type ?? "Unknown"}</DataRow>

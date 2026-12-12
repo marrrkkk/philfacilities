@@ -9,30 +9,30 @@ function Licenses({ licenses }: { licenses: LicenseOut[] }) {
       description="Licensing data is separate from PhilHealth accreditation and from real-time operating status."
     >
       {licenses.length > 0 ? (
-        <div className="table-scroll border border-border" role="region" aria-label="Licenses" tabIndex={0}>
-          <table className="w-full min-w-[38rem] border-collapse text-left font-sans text-sm">
-            <thead className="bg-secondary font-ui text-xs uppercase tracking-wide text-muted-foreground">
+        <div className="table-scroll" role="region" aria-label="Licenses" tabIndex={0}>
+          <table className="w-full min-w-[38rem]">
+            <thead>
               <tr>
-                <th className="border-b border-border p-3">Authority</th>
-                <th className="border-b border-border p-3">License number</th>
-                <th className="border-b border-border p-3">Source status</th>
-                <th className="border-b border-border p-3">Valid until</th>
+                <th scope="col">Authority</th>
+                <th scope="col">License number</th>
+                <th scope="col">Source status</th>
+                <th scope="col">Valid until</th>
               </tr>
             </thead>
             <tbody>
               {licenses.map((license) => (
                 <tr key={license.id}>
-                  <td className="border-b border-border p-3">{license.issuing_authority}</td>
-                  <td className="border-b border-border p-3">{license.license_number ?? "Unknown"}</td>
-                  <td className="border-b border-border p-3">{license.source_status ?? "Unknown"}</td>
-                  <td className="border-b border-border p-3">{formatDate(license.valid_until)}</td>
+                  <td >{license.issuing_authority}</td>
+                  <td >{license.license_number ?? "Unknown"}</td>
+                  <td >{license.source_status ?? "Unknown"}</td>
+                  <td >{formatDate(license.valid_until)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       ) : (
-        <p className="font-sans text-sm text-muted-foreground">
+        <p className="mb-0 font-sans text-[19px] leading-[25px] text-[#484949]">
           No license records are published for this facility.
         </p>
       )}
@@ -47,36 +47,36 @@ function Accreditations({ accreditations }: { accreditations: AccreditationOut[]
       description="Accreditation is a dated, authority-specific record. It is not the same claim as a DOH license or current operating availability."
     >
       {accreditations.length > 0 ? (
-        <div className="table-scroll border border-border" role="region" aria-label="PhilHealth accreditation" tabIndex={0}>
-          <table className="w-full min-w-[44rem] border-collapse text-left font-sans text-sm">
-            <thead className="bg-secondary font-ui text-xs uppercase tracking-wide text-muted-foreground">
+        <div className="table-scroll" role="region" aria-label="PhilHealth accreditation" tabIndex={0}>
+          <table className="w-full min-w-[44rem]">
+            <thead>
               <tr>
-                <th className="border-b border-border p-3">Authority</th>
-                <th className="border-b border-border p-3">Category</th>
-                <th className="border-b border-border p-3">Beds</th>
-                <th className="border-b border-border p-3">Source as of</th>
-                <th className="border-b border-border p-3">Valid until</th>
-                <th className="border-b border-border p-3">PDF reference</th>
+                <th scope="col">Authority</th>
+                <th scope="col">Category</th>
+                <th scope="col">Beds</th>
+                <th scope="col">Source as of</th>
+                <th scope="col">Valid until</th>
+                <th scope="col">PDF reference</th>
               </tr>
             </thead>
             <tbody>
               {accreditations.map((row) => (
                 <tr key={row.id}>
-                  <td className="border-b border-border p-3">{row.authority}</td>
-                  <td className="border-b border-border p-3">{row.accreditation_category ?? row.provider_category}</td>
-                  <td className="border-b border-border p-3">
+                  <td >{row.authority}</td>
+                  <td >{row.accreditation_category ?? row.provider_category}</td>
+                  <td >
                     {row.bed_count !== null ? formatNumber(row.bed_count) : "Unknown"}
                   </td>
-                  <td className="border-b border-border p-3">{formatDate(row.source_as_of)}</td>
-                  <td className="border-b border-border p-3">{formatDate(row.valid_until)}</td>
-                  <td className="border-b border-border p-3 font-mono text-xs">{row.page_reference ?? "—"}</td>
+                  <td >{formatDate(row.source_as_of)}</td>
+                  <td >{formatDate(row.valid_until)}</td>
+                  <td><code>{row.page_reference ?? "—"}</code></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       ) : (
-        <p className="font-sans text-sm text-muted-foreground">
+        <p className="mb-0 font-sans text-[19px] leading-[25px] text-[#484949]">
           No PhilHealth accreditation record is linked to this facility.
         </p>
       )}
@@ -92,7 +92,7 @@ export function HealthProfile({ health }: { health: HealthDetailResponse }) {
         title="Health facility profile"
         description="Registry category and capacity are source values. Do not infer real-time service availability from registry presence."
       >
-        <dl>
+        <dl className="grid gap-x-[60px] lg:grid-cols-2">
           <DataRow label="DOH NHFR ID">{details?.doh_facility_id ?? "Not supplied"}</DataRow>
           <DataRow label="Facility major type">{details?.facility_major_type ?? "Unknown"}</DataRow>
           <DataRow label="Facility type">{details?.facility_type_detail ?? "Unknown"}</DataRow>

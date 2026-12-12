@@ -28,7 +28,7 @@ export function SchoolProfile({
       title="School profile"
       description="School characteristics are source observations tied to a school year. They are not a live operational status."
     >
-      <dl>
+      <dl className="grid gap-x-[60px] lg:grid-cols-2">
         <DataRow label="DepEd school ID">
           {ownDepedId ? (
             ownDepedId
@@ -36,7 +36,6 @@ export function SchoolProfile({
             <>
               <span className="text-muted-foreground">Inherited from </span>
               <Link
-                className="font-medium text-primary underline-offset-4 hover:underline"
                 href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
               >
                 {facility.parent.display_name}
@@ -46,7 +45,7 @@ export function SchoolProfile({
           ) : facility.parent ? (
             <>
               Unknown
-              <span className="ml-2 text-xs text-muted-foreground">
+              <span className="ml-[10px] font-sans text-base leading-[20px] text-[#484949]">
                 No DepEd school ID is recorded for this facility or its parent.
               </span>
             </>
@@ -60,7 +59,6 @@ export function SchoolProfile({
           <DataRow label="CHED HEI code">
             <span className="text-muted-foreground">Inherited from </span>
             <Link
-              className="font-medium text-primary underline-offset-4 hover:underline"
               href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
             >
               {facility.parent.display_name}
@@ -81,7 +79,7 @@ export function SchoolProfile({
         </DataRow>
       </dl>
       {hasInheritedSchoolIds ? (
-        <p className="mt-4 text-sm text-muted-foreground">
+        <p className="mb-0 mt-[15px] font-sans text-[19px] leading-[25px] text-[#484949]">
           Inherited identifiers belong to the parent facility and are shown for
           context. They are not assertions about this child.
         </p>

@@ -3,9 +3,7 @@
 import { useMemo, useState } from "react";
 import { Check, Copy, ExternalLink, Search } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
 import { API_ENDPOINT_FAMILIES, type ApiEndpoint } from "@/lib/api/api-endpoints";
 import { cn } from "@/lib/utils";
@@ -84,7 +82,7 @@ export function ApiReference({
   const example = selected ? `curl "${base}${selected.example ?? selected.path}"` : "";
 
   return (
-    <div className="mt-5 grid min-w-0 gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+    <div className="mt-[20px] grid min-w-0 gap-x-[30px] gap-y-[20px] lg:grid-cols-[1.05fr_0.95fr]">
       <div className="min-w-0">
         <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
           <div>
@@ -120,44 +118,44 @@ export function ApiReference({
             </Select>
           </div>
         </div>
-        <p aria-live="polite" className="mt-3 font-ui text-xs text-muted-foreground">
+        <p aria-live="polite" className="mb-0 mt-[15px] font-sans text-base leading-[20px] text-[#484949]">
           {filtered.length} of {endpoints.length} endpoints
         </p>
 
-        <div className="mt-3 max-h-[28rem] overflow-y-auto overscroll-contain border border-border bg-white sm:max-h-[34rem]">
+        <div className="mt-[15px] max-h-[28rem] overflow-y-auto overscroll-contain sm:max-h-[34rem]">
           {grouped.length === 0 ? (
-            <p className="p-4 font-sans text-sm text-muted-foreground">
+            <p className="border-b border-[#cecece] py-[15px] font-sans text-[19px] leading-[25px]">
               No endpoints match the current filters.
             </p>
           ) : (
             grouped.map((group) => (
               <div key={group.name}>
-                <h3 className="sticky top-0 z-10 border-b border-border bg-secondary px-4 py-2 font-ui text-xs font-bold uppercase tracking-[0.08em] text-foreground">
+                <h3 className="sticky top-0 z-10 bg-white py-[10px] font-sans text-[19px] font-bold leading-[25px]">
                   {group.name}
                 </h3>
-                <ul>
+                <ul className="m-0 p-0">
                   {group.items.map((endpoint) => {
                     const active = selected?.path === endpoint.path;
                     return (
-                      <li key={endpoint.path} className="border-b border-border last:border-b-0">
+                      <li key={endpoint.path} className="list-none border-b border-[#cecece]">
                         <button
                           type="button"
                           aria-pressed={active}
                           onClick={() => setSelectedPath(endpoint.path)}
                           className={cn(
-                            "block w-full p-3 text-left hover:bg-secondary",
-                            active && "bg-atlas-soft",
+                            "block w-full p-[10px] text-left hover:bg-[#f4f8fb]",
+                            active && "bg-[#f4f8fb] shadow-[inset_5px_0_0_#1d70b8]",
                           )}
                         >
-                          <span className="flex items-start gap-3">
-                            <Badge tone="muted" className="mt-0.5 shrink-0">
+                          <span className="flex items-start gap-[15px]">
+                            <span className="w-10 shrink-0 pt-[2px] font-sans text-base font-bold leading-[20px] text-[#1a65a6]">
                               GET
-                            </Badge>
+                            </span>
                             <span className="min-w-0">
-                              <code className="block break-all font-mono text-xs leading-relaxed text-foreground">
+                              <code className="block break-all font-mono text-base leading-[20px]">
                                 {endpoint.path}
                               </code>
-                              <span className="mt-1 block font-sans text-xs leading-relaxed text-muted-foreground">
+                              <span className="mt-[5px] block font-sans text-base leading-[20px] text-[#484949]">
                                 {endpoint.description}
                               </span>
                             </span>
@@ -173,61 +171,55 @@ export function ApiReference({
         </div>
       </div>
 
-      <Card className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-        <CardHeader className="border-b border-border">
-          <CardTitle className="break-all font-mono text-sm leading-relaxed">
-            {selected?.path ?? "No endpoint selected"}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {selected ? (
-            <>
-              <p className="font-sans text-sm leading-relaxed text-muted-foreground">
-                {selected.description}
-              </p>
-              <p className="eyebrow mt-5">Example request</p>
-              <pre
-                className="mt-2 max-w-full overflow-x-auto border border-border bg-secondary p-3 font-mono text-xs leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                role="region"
-                aria-label="Example request"
-                tabIndex={0}
-              >
-                <code>{example}</code>
-              </pre>
-              <div className="mt-3 flex flex-wrap gap-3">
-                <CopyButton value={example} label="Copy curl" />
-                {selected.example ? (
-                  <a
-                    href={`${base}${selected.example}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={cn(buttonVariants({ variant: "outline" }))}
-                  >
-                    Open request
-                    <ExternalLink aria-hidden="true" />
-                  </a>
-                ) : null}
+      <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+        <h3 className="mb-[15px] break-all font-mono text-[19px] font-bold leading-[25px]">
+          {selected?.path ?? "No endpoint selected"}
+        </h3>
+        {selected ? (
+          <>
+            <p className="mb-0 font-sans text-[19px] leading-[25px]">{selected.description}</p>
+            <p className="eyebrow mb-[10px] mt-[20px]">Example request</p>
+            <pre
+              className="m-0 max-w-full overflow-x-auto border-l-[10px] border-[#cecece] bg-[#f3f3f3] p-[15px] font-mono text-base leading-[25px] text-[#0b0c0c]"
+              role="region"
+              aria-label="Example request"
+              tabIndex={0}
+            >
+              <code>{example}</code>
+            </pre>
+            <div className="mt-[15px] flex flex-wrap items-center gap-[15px]">
+              <CopyButton value={example} label="Copy curl" />
+              {selected.example ? (
                 <a
-                  href={`${base}/docs`}
+                  href={`${base}${selected.example}`}
                   target="_blank"
                   rel="noreferrer"
-                  className={cn(buttonVariants({ variant: "link" }))}
+                  className={cn(buttonVariants({ variant: "outline" }))}
                 >
-                  Parameters in interactive docs
+                  Open request
+                  <ExternalLink aria-hidden="true" className="size-4" />
                 </a>
-              </div>
-              <p className="mt-4 border-t border-border pt-4 font-sans text-xs leading-relaxed text-muted-foreground">
-                Paths with braces need an id, code, or query value. Every response applies the same
-                publication gate as the directory.
-              </p>
-            </>
-          ) : (
-            <p className="font-sans text-sm text-muted-foreground">
-              Choose an endpoint from the list to see its example request.
+              ) : null}
+              <a
+                href={`${base}/docs`}
+                target="_blank"
+                rel="noreferrer"
+                className="font-sans text-[19px] leading-[25px]"
+              >
+                Parameters in interactive docs
+              </a>
+            </div>
+            <p className="mb-0 mt-[15px] border-t border-[#cecece] pt-[15px] font-sans text-base leading-[20px] text-[#484949]">
+              Paths with braces need an id, code, or query value. Every response applies the same
+              publication gate as the directory.
             </p>
-          )}
-        </CardContent>
-      </Card>
+          </>
+        ) : (
+          <p className="mb-0 font-sans text-[19px] leading-[25px]">
+            Choose an endpoint from the list to see its example request.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

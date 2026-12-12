@@ -81,7 +81,7 @@ export default async function SourcesPage() {
   return (
     <div className="container-page py-10">
       <Breadcrumbs items={[{ label: "Sources" }]} />
-      <p className="eyebrow rule-label text-primary">Source register</p>
+      <p className="eyebrow">Source register</p>
       <h1 className="mt-4 max-w-3xl font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
         Agencies, releases, access paths, and rights.
       </h1>
