@@ -141,11 +141,16 @@ jobs:
         env:
           API_BASE_URL: https://philfacilities-api-f4c4b7a4d35d.herokuapp.com
 
+      - name: Package Cloudflare Worker bundle
+        run: |
+          cd apps/website/.cloudflare/output
+          zip -q -r "$GITHUB_WORKSPACE/cloudflare-worker-output.zip" .
+
       - name: Upload Cloudflare Worker bundle
         uses: actions/upload-artifact@v4
         with:
           name: cloudflare-worker-output
-          path: apps/website/.cloudflare/output
+          path: cloudflare-worker-output.zip
           retention-days: 7
           if-no-files-found: error
 
