@@ -216,7 +216,7 @@ Record these in any launch review:
 | Item | Value |
 |---|---|
 | Heroku app | `philfacilities-api` (region `us`, stack `heroku-26`) |
-| API URL | `https://philfacilities-api-f4c4b7a4d35d.herokuapp.com` |
+| API URL | `https://api.philapi.org` (Heroku app `philfacilities-api`) |
 | Cloudflare Worker | `philfacilities-web` (deployed with `cf deploy`) |
 | Web URL | `https://philapi.org` |
 
@@ -231,7 +231,10 @@ Verified 2026-11-22: `/healthz` and `/mcp/readyz` return `ok`, the web page
 renders with the nonce CSP, and `/v1/statistics` reports 229 274 published
 facilities. The web app moved from Vercel to the Cloudflare Worker on
 2026-12-13; `https://philapi.org/facilities` renders with the nonce CSP and
-the same-origin `/facilities/api/*` proxy returns API JSON. The initial `Source monitoring` run published the approved sources
+the same-origin `/facilities/api/*` proxy returns API JSON. The API moved to
+`https://api.philapi.org` the same day, and the hosted projection was
+refreshed to 248,411 public facilities (release
+`public-20261212T204216Z`). The initial `Source monitoring` run published the approved sources
 but exited non-zero: several PhilHealth loaders hit `ForeignKeyViolation` or
 duplicate `release_facility_snapshot` errors, and one due-source check could not
 reach Geofabrik. Those are data/ingestion signals, not deployment failures;
