@@ -2,7 +2,7 @@
 
 > **Audience**: Developers building against the API, and agents answering questions with it.
 > **Purpose**: Explain how to consume the public `/v1` API: where it lives, what it returns, and how to read it correctly.
-> **Machine contract**: [`packages/api-client/openapi.json`](../packages/api-client/openapi.json) (generated from the FastAPI app); generated TypeScript client in `packages/api-client/src/schema.ts`. Interactive Scalar reference at `/docs`, rendered from that same contract; raw contract at `/openapi.json`.
+> **Machine contract**: [`packages/api-client/openapi.json`](../packages/api-client/openapi.json) (generated from the FastAPI app); generated TypeScript client in `packages/api-client/src/schema.ts`. Interactive reference lives in the website at `/facilities/api/docs`, rendered from that same contract; raw contract at `/openapi.json`. The API itself serves no docs UI.
 > **See also**: [Data dictionary](data-dictionary.md) for every field · [Data policy](data-policy.md) for why records may be absent · [MCP](mcp.md) for the AI-client adapter
 
 The API is a standalone product. The web app, bulk exports, MCP server, and third-party clients consume the same `/v1` contract. **The `/v1` contract is read-only**, versioned under `/v1`, and requires **no key** for public read endpoints. The only write surface is the opt-in correction intake endpoint described in [§12](#12-correction-intake-opt-in-outside-v1); it sits outside `/v1` and never changes public data on its own.
