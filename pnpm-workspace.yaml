@@ -7,3 +7,5 @@ minimumReleaseAgeExclude:
   - playwright@1.65.1
 overrides:
   "minimatch@>=7.0.0 <11.0.1": "11.0.1"
+allowBuilds:
+  workerd: true

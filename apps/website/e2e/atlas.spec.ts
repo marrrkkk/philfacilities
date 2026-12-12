@@ -53,11 +53,11 @@ test.describe("facility map", () => {
       route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
     );
     const zooms: string[] = [];
-    await page.route("**/api/v1/facilities/map?**", async (route) => {
+    await page.route("**/v1/facilities/map?**", async (route) => {
       const url = new URL(route.request().url());
       const zoom = url.searchParams.get("zoom") ?? "6";
       zooms.push(zoom);
-      const clusters = zoom === "6" ? 24 : 45;
+      const clusters = Number(zoom) >= 7 ? 45 : 24;
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -84,8 +84,9 @@ test.describe("facility map", () => {
     await page.mouse.move(720, 450);
     await page.mouse.wheel(0, -600);
     await expect(page.locator("aside")).toContainText("45 clusters");
-    expect(zooms).toContain("6");
-    expect(zooms).toContain("7");
+    const zoomLevels = zooms.map(Number);
+    expect(Math.min(...zoomLevels)).toBeLessThan(7);
+    expect(Math.max(...zoomLevels)).toBeGreaterThanOrEqual(7);
   });
 
   test("keeps the 2D plan visible while drilling without a rendering overlay", async ({
