@@ -53,6 +53,7 @@ export function AtlasMapLayer({
         />
       ) : (
         <AtlasMap
+          resetSignal={resetSignal}
           features={features}
           selectedId={selectedId}
           focusId={focusId}

@@ -30,6 +30,7 @@ export function AtlasMap({
   markers = [],
   showMarkers,
   areaName,
+  resetSignal = 0,
   onSelect,
   onMarker,
   onHover,
@@ -42,12 +43,14 @@ export function AtlasMap({
   markers?: AtlasMarker[];
   showMarkers: boolean;
   areaName: string;
+  resetSignal?: number;
   onSelect?: (id: string) => void;
   onMarker?: (marker: AtlasMarker) => void;
   onHover?: (id: string | null) => void;
 }) {
   return (
     <AtlasPlanMap
+      resetSignal={resetSignal}
       features={features}
       selectedId={selectedId}
       focusId={focusId}
@@ -72,6 +75,7 @@ function AtlasPlanMap({
   markers = [],
   showMarkers,
   areaName,
+  resetSignal = 0,
   onSelect,
   onMarker,
   onHover,
@@ -84,6 +88,7 @@ function AtlasPlanMap({
   markers?: AtlasMarker[];
   showMarkers: boolean;
   areaName: string;
+  resetSignal?: number;
   onSelect?: (id: string) => void;
   onMarker?: (marker: AtlasMarker) => void;
   onHover?: (id: string | null) => void;
@@ -124,36 +129,299 @@ function AtlasPlanMap({
     };
   }, [features, focusId]);
 
-  // Zoom transition between framings, like the old 3D camera: when the
-  // projection refits (drill-down or barangay focus), animate the whole plan
-  // from the previous framing to the new one over 650ms with the same ease.
-  // Projected coordinates are a similarity transform of each other (both
-  // projections share the Mercator centre), so a CSS transform on the group
-  // reproduces the camera move without regenerating paths per frame.
+  // Pan/zoom like the satellite map, composed with the drill zoom
+  // transition. The user view (drag/wheel/pinch/keys) is a similarity
+  // transform applied to the projected plan; a drill-down or reset animates
+  // a second transform from the previous framing to identity over 650ms
+  // with the old 3D camera's ease. Both compose into one CSS transform on
+  // the group, so paths are never regenerated per frame.
+  type Affine = { s: number; tx: number; ty: number };
+  const IDENTITY: Affine = { s: 1, tx: 0, ty: 0 };
+  const clampScale = (s: number) => Math.min(24, Math.max(1, s));
+  const clampBase = (b: Affine): Affine => ({
+    s: clampScale(b.s),
+    tx: Math.min(700, Math.max(-(b.s * MAP_WIDTH - 100), b.tx)),
+    ty: Math.min(900, Math.max(-(b.s * MAP_HEIGHT - 100), b.ty)),
+  });
+  // cubic-bezier(0.22, 0.61, 0.36, 1) solved for x -> y.
+  const ease650 = (t: number): number => {
+    const x1 = 0.22, y1 = 0.61, x2 = 0.36, y2 = 1;
+    let lo = 0, hi = 1, u = t;
+    for (let i = 0; i < 8; i++) {
+      const cx = 3 * (1 - u) * (1 - u) * u * x1 + 3 * (1 - u) * u * u * x2 + u * u * u;
+      const dx = cx < t ? (lo = u) : (hi = u);
+      void dx;
+      u = (lo + hi) / 2;
+    }
+    return 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u;
+  };
   const viewportRef = useRef<SVGGElement>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const baseRef = useRef<Affine>({ ...IDENTITY });
+  const animRef = useRef<{ from: Affine; start: number; raf: number } | null>(null);
   const prevProjectionRef = useRef<{ scale: number; translate: [number, number] } | null>(null);
-  useEffect(() => {
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const gestureRef = useRef<
+    | { mode: "pan"; startX: number; startY: number; base: Affine; moved: boolean }
+    | { mode: "pinch"; startDist: number; base: Affine; anchor: { x: number; y: number } }
+    | null
+  >(null);
+  const suppressClickRef = useRef(false);
+
+  function currentAnim(anim: { from: Affine; start: number }): Affine {
+    const t = Math.min(1, (performance.now() - anim.start) / 650);
+    const e = ease650(t);
+    return {
+      s: anim.from.s + (1 - anim.from.s) * e,
+      tx: anim.from.tx * (1 - e),
+      ty: anim.from.ty * (1 - e),
+    };
+  }
+  function applyTransform() {
     const g = viewportRef.current;
-    if (!g || !projection) return;
+    if (!g) return;
+    const base = baseRef.current;
+    const anim = animRef.current ? currentAnim(animRef.current) : IDENTITY;
+    const s = anim.s * base.s;
+    const tx = anim.tx + anim.s * base.tx;
+    const ty = anim.ty + anim.s * base.ty;
+    g.style.transformOrigin = "0 0";
+    g.style.transform = s === 1 && tx === 0 && ty === 0 ? "" : `translate(${tx}px, ${ty}px) scale(${s})`;
+  }
+  function cancelAnim(bake = true) {
+    const anim = animRef.current;
+    if (!anim) return;
+    cancelAnimationFrame(anim.raf);
+    if (bake) {
+      const a = currentAnim(anim);
+      const base = baseRef.current;
+      baseRef.current = clampBase({
+        s: a.s * base.s,
+        tx: a.tx + a.s * base.tx,
+        ty: a.ty + a.s * base.ty,
+      });
+    }
+    animRef.current = null;
+  }
+  function startAnim(from: Affine) {
+    cancelAnim(false);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      applyTransform();
+      return;
+    }
+    const anim = { from, start: performance.now(), raf: 0 };
+    animRef.current = anim;
+    const step = (now: number) => {
+      if (animRef.current !== anim) return;
+      if (now - anim.start >= 650) {
+        animRef.current = null;
+        applyTransform();
+        return;
+      }
+      applyTransform();
+      anim.raf = requestAnimationFrame(step);
+    };
+    anim.raf = requestAnimationFrame(step);
+  }
+  function svgPoint(clientX: number, clientY: number) {
+    const svg = viewportRef.current?.ownerSVGElement;
+    if (!svg) return null;
+    const rect = svg.getBoundingClientRect();
+    const scale = Math.min(rect.width / MAP_WIDTH, rect.height / MAP_HEIGHT);
+    if (scale <= 0) return null;
+    const ox = (rect.width - MAP_WIDTH * scale) / 2;
+    const oy = (rect.height - MAP_HEIGHT * scale) / 2;
+    return { x: (clientX - rect.left - ox) / scale, y: (clientY - rect.top - oy) / scale, scale };
+  }
+  function zoomAt(svgPt: { x: number; y: number }, factor: number) {
+    cancelAnim(true);
+    const base = baseRef.current;
+    const px = (svgPt.x - base.tx) / base.s;
+    const py = (svgPt.y - base.ty) / base.s;
+    const s = clampScale(base.s * factor);
+    baseRef.current = clampBase({ s, tx: svgPt.x - s * px, ty: svgPt.y - s * py });
+    applyTransform();
+  }
+
+  // Drill/focus framing change: reset the user view and animate from the
+  // previous projection's framing (similarity transform between the two
+  // Mercator fits) to identity, like the old 3D camera move.
+  useEffect(() => {
+    if (!projection) return;
     const next = { scale: projection.scale(), translate: projection.translate() as [number, number] };
     const prev = prevProjectionRef.current;
     prevProjectionRef.current = next;
-    if (!prev) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      g.style.transform = "";
+    cancelAnim(false);
+    baseRef.current = { ...IDENTITY };
+    if (!prev) {
+      applyTransform();
       return;
     }
     const s = prev.scale / next.scale;
-    const tx = prev.translate[0] - s * next.translate[0];
-    const ty = prev.translate[1] - s * next.translate[1];
-    if (Math.abs(s - 1) < 0.001 && Math.abs(tx) < 0.5 && Math.abs(ty) < 0.5) return;
-    g.style.transition = "none";
-    g.style.transformOrigin = "0 0";
-    g.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
-    void g.getBoundingClientRect();
-    g.style.transition = "transform 650ms cubic-bezier(0.22, 0.61, 0.36, 1)";
-    g.style.transform = "";
+    startAnim({
+      s,
+      tx: prev.translate[0] - s * next.translate[0],
+      ty: prev.translate[1] - s * next.translate[1],
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projection]);
+
+  // Reset-view button: animate the user view back to the fitted framing.
+  const seenResetRef = useRef(resetSignal);
+  useEffect(() => {
+    if (seenResetRef.current === resetSignal) return;
+    seenResetRef.current = resetSignal;
+    const from = { ...baseRef.current };
+    baseRef.current = { ...IDENTITY };
+    if (from.s !== 1 || from.tx !== 0 || from.ty !== 0) startAnim(from);
+    else applyTransform();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetSignal]);
+
+  // Wheel zoom needs a non-passive listener to prevent page scroll.
+  useEffect(() => {
+    const el = surfaceRef.current;
+    if (!el) return;
+    function onWheel(event: WheelEvent) {
+      event.preventDefault();
+      const pt = svgPoint(event.clientX, event.clientY);
+      if (!pt) return;
+      zoomAt(pt, Math.exp(-event.deltaY * 0.0011));
+    }
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    cancelAnim(true);
+    const pt = svgPoint(event.clientX, event.clientY);
+    if (!pt) return;
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    // Capture is taken lazily once a drag actually starts (in onPointerMove):
+    // capturing on pointerdown would retarget the click away from the
+    // shape/marker under the cursor and break selection.
+    surfaceRef.current!.style.cursor = "grabbing";
+    if (pointersRef.current.size === 1) {
+      gestureRef.current = {
+        mode: "pan",
+        startX: event.clientX,
+        startY: event.clientY,
+        base: { ...baseRef.current },
+        moved: false,
+      };
+    } else if (pointersRef.current.size >= 2) {
+      suppressClickRef.current = true;
+      try {
+        surfaceRef.current?.setPointerCapture(event.pointerId);
+      } catch {
+        // Synthetic events have no active pointer; capture is best-effort.
+      }
+      const [first, second] = [...pointersRef.current.values()];
+      const mid = svgPoint((first!.x + second!.x) / 2, (first!.y + second!.y) / 2);
+      if (mid) {
+        const base = baseRef.current;
+        gestureRef.current = {
+          mode: "pinch",
+          startDist: Math.max(1, Math.hypot(second!.x - first!.x, second!.y - first!.y)),
+          base: { ...base },
+          anchor: { x: (mid.x - base.tx) / base.s, y: (mid.y - base.ty) / base.s },
+        };
+      }
+    }
+  }
+  function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (!pointersRef.current.has(event.pointerId)) return;
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const gesture = gestureRef.current;
+    if (!gesture) return;
+    if (gesture.mode === "pinch" && pointersRef.current.size >= 2) {
+      const [first, second] = [...pointersRef.current.values()];
+      const dist = Math.max(1, Math.hypot(second!.x - first!.x, second!.y - first!.y));
+      const mid = svgPoint((first!.x + second!.x) / 2, (first!.y + second!.y) / 2);
+      if (!mid) return;
+      const s = clampScale(gesture.base.s * (dist / gesture.startDist));
+      baseRef.current = clampBase({ s, tx: mid.x - s * gesture.anchor.x, ty: mid.y - s * gesture.anchor.y });
+      applyTransform();
+      return;
+    }
+    if (gesture.mode === "pan") {
+      const pt = svgPoint(event.clientX, event.clientY);
+      if (!pt) return;
+      const dx = (event.clientX - gesture.startX) / pt.scale;
+      const dy = (event.clientY - gesture.startY) / pt.scale;
+      if (Math.abs(event.clientX - gesture.startX) + Math.abs(event.clientY - gesture.startY) > 5) {
+        if (!gesture.moved) {
+          gesture.moved = true;
+          try {
+            surfaceRef.current?.setPointerCapture(event.pointerId);
+          } catch {
+            // Synthetic events have no active pointer; capture is best-effort.
+          }
+        }
+      }
+      baseRef.current = clampBase({
+        s: gesture.base.s,
+        tx: gesture.base.tx + dx,
+        ty: gesture.base.ty + dy,
+      });
+      applyTransform();
+    }
+  }
+  function endPointer(event: React.PointerEvent<HTMLDivElement>, cancelled: boolean) {
+    const gesture = gestureRef.current;
+    pointersRef.current.delete(event.pointerId);
+    try {
+      if (surfaceRef.current?.hasPointerCapture(event.pointerId)) {
+        surfaceRef.current.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // See above: capture is best-effort for synthetic events.
+    }
+    if (!cancelled && gesture?.mode === "pan" && gesture.moved) {
+      suppressClickRef.current = true;
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
+    }
+    if (pointersRef.current.size === 1) {
+      const [remaining] = [...pointersRef.current.values()];
+      gestureRef.current = {
+        mode: "pan",
+        startX: remaining!.x,
+        startY: remaining!.y,
+        base: { ...baseRef.current },
+        moved: true,
+      };
+    } else if (pointersRef.current.size === 0) {
+      gestureRef.current = null;
+      if (surfaceRef.current) surfaceRef.current.style.cursor = "";
+    }
+  }
+  function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const step = event.shiftKey ? 220 : 90;
+    const rectScale = viewportRef.current?.ownerSVGElement?.getBoundingClientRect();
+    const pxPerUnit = rectScale ? Math.min(rectScale.width / MAP_WIDTH, rectScale.height / MAP_HEIGHT) : 1;
+    const pan = step / pxPerUnit;
+    if (event.key.startsWith("Arrow")) {
+      event.preventDefault();
+      cancelAnim(true);
+      const base = baseRef.current;
+      baseRef.current = clampBase({
+        ...base,
+        tx: base.tx + (event.key === "ArrowRight" ? -pan : event.key === "ArrowLeft" ? pan : 0),
+        ty: base.ty + (event.key === "ArrowDown" ? -pan : event.key === "ArrowUp" ? pan : 0),
+      });
+      applyTransform();
+    } else if (event.key === "+" || event.key === "=") {
+      event.preventDefault();
+      zoomAt({ x: MAP_WIDTH / 2, y: MAP_HEIGHT / 2 }, Math.SQRT2);
+    } else if (event.key === "-" || event.key === "_") {
+      event.preventDefault();
+      zoomAt({ x: MAP_WIDTH / 2, y: MAP_HEIGHT / 2 }, 1 / Math.SQRT2);
+    }
+  }
 
   const projectedMarkers = useMemo(() => {
     if (!projection || !showMarkers) return [];
@@ -174,9 +442,20 @@ function AtlasPlanMap({
 
   return (
     <div
-      className="absolute inset-0 select-none overflow-hidden"
+      ref={surfaceRef}
+      tabIndex={0}
+      className="absolute inset-0 cursor-grab touch-none select-none overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-primary active:cursor-grabbing"
       role="region"
-      aria-label={`${areaName} atlas`}
+      aria-label={`${areaName} atlas. Drag to pan, scroll or pinch to zoom, arrow keys pan, plus and minus zoom.`}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={(e) => endPointer(e, false)}
+      onPointerCancel={(e) => endPointer(e, true)}
+      onKeyDown={onKeyDown}
+      onDoubleClick={(e) => {
+        const pt = svgPoint(e.clientX, e.clientY);
+        if (pt) zoomAt(pt, 1.5);
+      }}
     >
       <svg
         viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
@@ -253,7 +532,13 @@ function AtlasPlanMap({
                       }
                     : undefined
                 }
-                onClick={interactive ? () => onSelect?.(item.id) : undefined}
+                onClick={
+                  interactive
+                    ? () => {
+                        if (!suppressClickRef.current) onSelect?.(item.id);
+                      }
+                    : undefined
+                }
                 onKeyDown={
                   interactive
                     ? (event) => {
@@ -277,7 +562,9 @@ function AtlasPlanMap({
                 key={marker.id}
                 transform={`translate(${x} ${y})`}
                 className="atlas-marker cursor-pointer"
-                onClick={() => onMarker?.(marker)}
+                onClick={() => {
+                  if (!suppressClickRef.current) onMarker?.(marker);
+                }}
               >
                 <circle r={radius + 3} fill={MAP_UI_COLORS.primary} opacity={0.14} />
                 <circle r={radius} fill={MAP_UI_COLORS.primary} stroke={MAP_UI_COLORS.white} strokeWidth={1.6} />
@@ -303,7 +590,9 @@ function AtlasPlanMap({
               key={marker.id}
               transform={`translate(${x} ${y})`}
               className="atlas-marker cursor-pointer"
-              onClick={() => onMarker?.(marker)}
+              onClick={() => {
+                if (!suppressClickRef.current) onMarker?.(marker);
+              }}
             >
               {pulse && (
                 <circle
