@@ -1,5 +1,24 @@
 @import "tailwindcss";
 
+/* GDS Transport, self-hosted from GOV.UK Frontend 6.6.0 (MIT package; font files
+   are Crown copyright under the Open Government Licence). Regular text uses the
+   "light" cut exactly as GOV.UK Frontend maps it; bold uses the bold cut. */
+@font-face {
+  font-family: "GDS Transport";
+  font-style: normal;
+  font-weight: 400;
+  font-display: fallback;
+  src: url("/facilities/fonts/light-94a07e06a1-v2.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "GDS Transport";
+  font-style: normal;
+  font-weight: 700;
+  font-display: fallback;
+  src: url("/facilities/fonts/bold-b542beb274-v2.woff2") format("woff2");
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -57,101 +76,123 @@
   --color-map-ocean: var(--map-ocean);
   --color-map-ocean-deep: var(--map-ocean-deep);
   --color-gold-soft: var(--gold-soft);
-  --font-sans: var(--font-archivo), Arial, sans-serif;
-  --font-display: var(--font-inter-tight), Arial, sans-serif;
-  --font-ui: var(--font-inter), Arial, sans-serif;
+  --font-sans: "GDS Transport", arial, sans-serif;
+  --font-display: "GDS Transport", arial, sans-serif;
+  --font-ui: "GDS Transport", arial, sans-serif;
   --radius-sm: 0px;
   --radius-md: 0px;
   --radius-lg: 0px;
   --radius-xl: 0px;
-  /* The reference switches to its mobile menu at 1024px and below. */
+  /* Header navigation breakpoint: logo + links fit on one row above this
+     width; below it the Menu toggle replaces the list. */
   --breakpoint-nav: 64.0625rem;
 }
 
+/* GOV.UK Frontend functional colours plus the refreshed web palette. Palette
+   names from the previous theme are kept so existing component classes inherit
+   the GOV.UK values without a second source of truth. */
 :root {
   --background: #ffffff;
-  --foreground: #0a0a0a;
+  --foreground: #0b0c0c;
   --card: #ffffff;
-  --card-foreground: #0a0a0a;
-  --primary: #0038a8;
+  --card-foreground: #0b0c0c;
+  --primary: #1a65a6;
   --primary-foreground: #ffffff;
-  --primary-hover: #002b82;
-  --secondary: #f4f7fc;
-  --secondary-foreground: #0a0a0a;
-  --muted: #f4f7fc;
-  --muted-foreground: #5a5a58;
-  --accent: #fcd116;
-  --accent-foreground: #0a0a0a;
-  --destructive: #b42318;
-  --border: #d1d8e6;
-  --input: #d1d8e6;
-  --ring: #ffcf4a;
-  --header-background: #00226e;
-  --ink: #0a0a0a;
-  --sun: #fcd116;
-  --blue: #0038a8;
-  --blue-dark: #002b82;
-  --selection: #e8f1ff;
-  --atlas-soft: #eef4ff;
-  --atlas-bg: #eef3fb;
-  --atlas-edge: #dfe9f8;
-  --atlas-hover: #f8faff;
-  --slate-ink: #3f4756;
-  --slate-alt: #3f434a;
-  --slate-dim: #6e6e6b;
-  --warning: #9a6700;
-  --warning-ink: #6b4a00;
-  --warning-bg: #fff8e1;
-  --warning-soft: #fffbe8;
-  --note-ink: #3d2b00;
-  --danger-bg: #fdf0ef;
-  --danger-ink: #8f1c13;
-  --danger-deep: #5c110b;
-  --success: #1f6b3a;
-  --success-soft: #eaf5ee;
-  --success-ink: #123d22;
-  --marker-blue: #1c64f2;
-  --marker-soft: #8fb4fb;
-  --line-soft: #e2e7f0;
-  --line-mid: #c3ccdd;
-  --line-strong: #b8c2d4;
-  --surface-soft: #f9fbff;
-  --surface-alt: #f4f8ff;
-  --surface-muted: #e6ebf4;
-  --surface-line: #e8edf6;
-  --surface-skeleton: #dfe6f2;
-  --surface-ink: #9aa3b2;
-  --surface-mid: #8a919e;
-  --map-ocean: #0b1c2c;
-  --map-ocean-deep: #0a1a2b;
-  --gold-soft: #ffe066;
-  --header-height: 68px;
-  --section-py: 60px;
-}
-
-@media (max-width: 29.99rem) {
-  :root {
-    --header-height: 60px;
-    --section-py: 50.64px;
-  }
+  --primary-hover: #0f385c;
+  --secondary: #f3f3f3;
+  --secondary-foreground: #0b0c0c;
+  --muted: #f3f3f3;
+  --muted-foreground: #484949;
+  --accent: #d2e2f1;
+  --accent-foreground: #0b0c0c;
+  --destructive: #0f385c;
+  --border: #cecece;
+  --input: #0b0c0c;
+  --ring: #1d70b8;
+  --header-background: #1d70b8;
+  --ink: #0b0c0c;
+  --sun: #1d70b8;
+  --blue: #1d70b8;
+  --blue-dark: #0f385c;
+  --selection: #d2e2f1;
+  --atlas-soft: #d2e2f1;
+  --atlas-bg: #f4f8fb;
+  --atlas-edge: #d2e2f1;
+  --atlas-hover: #f4f8fb;
+  --slate-ink: #0b0c0c;
+  --slate-alt: #0b0c0c;
+  --slate-dim: #484949;
+  --warning: #1a65a6;
+  --warning-ink: #0f385c;
+  --warning-bg: #d2e2f1;
+  --warning-soft: #fffdf2;
+  --note-ink: #0b0c0c;
+  --danger-bg: #d2e2f1;
+  --danger-ink: #0f385c;
+  --danger-deep: #0b2a45;
+  --success: #1d70b8;
+  --success-soft: #f4f8fb;
+  --success-ink: #0f385c;
+  --marker-blue: #1d70b8;
+  --marker-soft: #8eb8dc;
+  --line-soft: #f3f3f3;
+  --line-mid: #cecece;
+  --line-strong: #b1b4b6;
+  --surface-soft: #f4f8fb;
+  --surface-alt: #f4f8fb;
+  --surface-muted: #f3f3f3;
+  --surface-line: #cecece;
+  --surface-skeleton: #cecece;
+  --surface-ink: #858686;
+  --surface-mid: #505050;
+  --map-ocean: #0f385c;
+  --map-ocean-deep: #0b2a45;
+  --gold-soft: #d2e2f1;
+  /* GOV.UK header logo block: 16px top / 12px bottom padding around the mark. */
+  --header-height: 60px;
+  --section-py: 40px;
 }
 
 @layer base {
   * {
     border-color: var(--border);
+    /* Minimal scrollbars everywhere (page, tables, panels, lists). */
+    scrollbar-width: thin;
+    scrollbar-color: #8eb8dc transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #8eb8dc;
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #1d70b8;
   }
 
   html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    /* template-background: the <html> element carries GOV.UK blue tint-95. */
+    background: #f4f8fb;
   }
 
   body {
     background: var(--background);
     color: var(--foreground);
-    font-family: var(--font-archivo), Arial, sans-serif;
-    font-size: 16px;
-    line-height: 1.55;
+    font-family: "GDS Transport", arial, sans-serif;
+    /* Type scale point 19. */
+    font-size: 19px;
+    line-height: 25px;
     text-rendering: optimizeLegibility;
   }
 
@@ -159,8 +200,7 @@
   h2,
   h3,
   h4 {
-    font-family: var(--font-inter-tight), Arial, sans-serif;
-    letter-spacing: -0.02em;
+    font-family: "GDS Transport", arial, sans-serif;
     text-wrap: balance;
   }
 
@@ -173,13 +213,48 @@
     color: var(--ink);
   }
 
+  /* GOV.UK focused-text state for links and buttons: brand-blue fill, white text,
+     3px transparent outline, double shadow. Form controls override this with
+     the focused-form-input state below and in the input primitives. */
   :focus-visible {
-    outline: 3px solid var(--ring);
-    outline-offset: 3px;
+    outline: 3px solid transparent;
+    outline-offset: 0;
+    color: #ffffff;
+    background-color: #1d70b8;
+    box-shadow:
+      0 -2px #1d70b8,
+      0 4px #0b0c0c;
+    text-decoration: none;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid #1d70b8;
+    outline-offset: 0;
+    color: inherit;
+    background-color: #ffffff;
+    box-shadow: inset 0 0 0 2px #0b0c0c;
   }
 
   a {
-    text-underline-offset: 0.2em;
+    color: #1a65a6;
+    text-decoration: underline;
+    text-decoration-thickness: max(1px, 0.0625rem);
+    text-underline-offset: 0.1578em;
+  }
+
+  a:visited {
+    color: #54319f;
+  }
+
+  a:hover {
+    color: #0f385c;
+    text-decoration-thickness: 3px;
+  }
+
+  a:active {
+    color: #0b0c0c;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -194,35 +269,49 @@
   }
 }
 
+/* Unlayered on purpose: focused links/buttons must switch to white text on
+   the blue focus fill even when a text-colour utility is present. Form
+   controls keep their inherited colour (white fill, inset shadow). */
+a:focus-visible,
+button:focus-visible {
+  color: #ffffff;
+}
+
+/* Unlayered on purpose: GOV.UK headings are bold with no tight tracking, and
+   page titles use the heading-xl scale. These must win over the legacy
+   tracking/weight/size utilities still attached to page markup. */
+h1 {
+  font-size: 32px;
+  line-height: 35px;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+
+@media (min-width: 40.0625rem) {
+  h1 {
+    font-size: 48px;
+    line-height: 50px;
+  }
+}
+
+h2,
+h3,
+h4 {
+  font-weight: 700;
+  letter-spacing: normal;
+}
+
 @layer components {
-  .shadow-sun {
-    box-shadow: 6px 6px 0 0 var(--sun);
-  }
-
-  /* Hard offset shadows are part of the measured reference treatment. Keep the
-     literals here so components use named utilities instead of ad-hoc rgba(). */
-  .shadow-hard {
-    box-shadow: 4px 4px 0 0 rgba(0, 56, 168, 0.18);
-  }
-
-  .shadow-hard-sm {
-    box-shadow: 3px 3px 0 0 rgba(0, 56, 168, 0.18);
-  }
-
-  .shadow-hard-lg {
-    box-shadow: 6px 6px 0 0 rgba(0, 56, 168, 0.12);
-  }
-
-  .shadow-hard-panel {
-    box-shadow: 8px 8px 0 0 rgba(0, 56, 168, 0.12);
-  }
-
-  .shadow-warning {
-    box-shadow: 4px 4px 0 0 rgba(154, 103, 0, 0.2);
-  }
-
+  /* GOV.UK is flat: the only shadows in the system are the 2px button edge and
+     the focus double-shadow. Legacy hard-shadow utilities resolve to none. */
+  .shadow-sun,
+  .shadow-hard,
+  .shadow-hard-sm,
+  .shadow-hard-lg,
+  .shadow-hard-panel,
+  .shadow-warning,
   .shadow-danger {
-    box-shadow: 4px 4px 0 0 rgba(180, 35, 24, 0.18);
+    box-shadow: none;
   }
 
   .atlas-backdrop {
@@ -234,35 +323,41 @@
     );
   }
 
+  /* GOV.UK width container, widened: GOV.UK Frontend's default page width is
+     1020px but allows wider when content requires it. PhilFacilities is a
+     data-dense registry (wide tables, side-by-side panels), so the container
+     runs to 1440px with the same GOV.UK side margins: 15px on small screens,
+     30px from the tablet breakpoint. */
   .container-page {
     width: 100%;
     margin-inline: auto;
-    padding-inline: clamp(1.25rem, 6vw, 7.5rem);
-    max-width: 96rem;
+    padding-inline: 15px;
+    max-width: 1440px;
   }
 
+  @media (min-width: 40.0625rem) {
+    .container-page {
+      padding-inline: 30px;
+    }
+  }
+
+  /* GOV.UK caption (eyebrow equivalent): point 19, secondary text, sentence case. */
   .eyebrow {
-    font-family: var(--font-inter), Arial, sans-serif;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    line-height: 1.2;
+    font-family: "GDS Transport", arial, sans-serif;
+    font-size: 19px;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    line-height: 25px;
+    color: #484949;
   }
 
   .rule-label {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
+    display: block;
   }
 
   .rule-label::before {
-    content: "";
-    display: inline-block;
-    width: 2rem;
-    height: 2px;
-    background: currentColor;
-    opacity: 0.7;
+    content: none;
   }
 
   .link-underline {
@@ -275,8 +370,13 @@
   }
 
   .table-scroll:focus-visible {
-    outline: 2px solid #0038a8;
-    outline-offset: 2px;
+    /* GOV.UK focused-box state. */
+    outline: 3px solid transparent;
+    box-shadow:
+      0 0 0 4px #1d70b8,
+      0 0 0 8px #0b0c0c;
+    background-color: #ffffff;
+    color: inherit;
   }
 
   .map-canvas {
@@ -285,32 +385,63 @@
   }
 
   .maplibregl-ctrl-attrib {
-    font-family: var(--font-ui), Arial, sans-serif;
+    font-family: "GDS Transport", arial, sans-serif;
     font-size: 11px;
   }
 
   .maplibregl-ctrl-attrib a {
-    color: #00226e !important;
+    color: #1a65a6 !important;
     text-decoration: underline !important;
   }
 }
 
-.skip-link {
-  position: fixed;
-  top: 0.75rem;
-  left: 0.75rem;
-  z-index: 100;
-  transform: translateY(-160%);
-  background: var(--sun);
-  color: var(--ink);
-  border: 2px solid var(--ink);
-  padding: 0.5rem 0.875rem;
-  font-family: var(--font-ui), Arial, sans-serif;
+/* GOV.UK table: point 19 text, bold headers, 1px row rules, no cell boxes.
+   Unlayered so it wins over the legacy dense cell utilities inside the
+   scrollable table regions used across data pages. */
+.table-scroll table th,
+.table-scroll table td {
+  padding: 10px 20px 10px 0;
+  border-bottom: 1px solid #cecece;
+  font-size: 19px;
+  line-height: 25px;
+  text-align: left;
+  vertical-align: top;
+  background-color: transparent;
+}
+
+.table-scroll table th {
   font-weight: 700;
 }
 
+.table-scroll table {
+  border-collapse: collapse;
+}
+
+.skip-link {
+  /* GOV.UK skip link: off-screen until focused, then the yellow focused-text
+     state with a 15px inline padding. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .skip-link:focus {
-  transform: translateY(0);
+  position: static;
+  width: auto;
+  height: auto;
+  padding: 10px 15px;
+  font-family: "GDS Transport", arial, sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  color: #ffffff;
+  background-color: #1d70b8;
+  box-shadow:
+    0 -2px #1d70b8,
+    0 4px #0b0c0c;
+  text-decoration: none;
 }
 
 /* ------------------------------------------------------------------ */
@@ -336,7 +467,7 @@
 }
 
 .atlas-map-svg {
-  filter: drop-shadow(0 24px 18px rgba(0, 34, 110, 0.22));
+  filter: drop-shadow(0 24px 18px rgba(15, 56, 92, 0.22));
 }
 
 .atlas-shape {
