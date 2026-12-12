@@ -122,7 +122,7 @@ A release that does not parse or validate remains a `failed` run and is quaranti
 > global lookups and slim source evidence into a scratch database, dumps it with
 > a manifest, and a GitHub workflow installs it. Assertions, raw payloads,
 > internal rows and change history stay in the authoritative database. See
-> [Hosting](operations/hosting-heroku-vercel.md#free-tier-quota-constraint-important).
+> [Hosting](operations/hosting-heroku-cloudflare.md#free-tier-quota-constraint-important).
 
 ### Raw layer
 

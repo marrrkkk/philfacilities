@@ -103,18 +103,15 @@ def test_openapi_contains_the_public_read_contract(openapi_client):
     assert facility_summary["location"]["$ref"].endswith("LocationOut")
 
 
-def test_interactive_docs_render_the_openapi_contract(openapi_client):
-    docs = openapi_client.get("/docs")
-    assert docs.status_code == 200
-    assert "scalar" in docs.text.lower()
-    assert "/openapi.json" in docs.text
-    assert "#0038a8" in docs.text  # design-system primary token
-    assert "#2b2b2b" in docs.text  # dark-mode code surface
-    assert "--scalar-radius: 0px" in docs.text
-    assert ".light-mode.light-mode" in docs.text  # outranks Scalar's own theme CSS
-    assert ".scalar-code-block" in docs.text
-    assert "forceDarkModeState" not in docs.text
-    assert "/docs" not in openapi_client.get("/openapi.json").json()["paths"]
+def test_openapi_contract_is_served_for_the_docs_site(openapi_client):
+    # Interactive docs live on the website (/api/docs); the API itself only
+    # serves the OpenAPI document they render and mounts no docs page.
+    document_response = openapi_client.get("/openapi.json")
+    assert document_response.status_code == 200
+    document = document_response.json()
+    assert "/v1/facilities" in document["paths"]
+    assert "/docs" not in document["paths"]
+    assert openapi_client.get("/docs").status_code == 404
 
 
 def test_openapi_is_read_only_except_the_intake_route(openapi_client):

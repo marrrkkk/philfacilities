@@ -36,7 +36,9 @@ test.describe("correction intake (flag off)", () => {
     test.skip(FLAG_ON, "run with the intake flag unset to test the disabled state");
 
     await page.goto(route("/about#corrections"));
-    await expect(page.getByText("Correction intake is not yet public.")).toBeVisible();
+    await expect(
+      page.getByText("Correction intake is not enabled in this deployment"),
+    ).toBeVisible();
     await expect(page.getByRole("heading", { name: "Suggest a correction" })).toHaveCount(0);
     // The informational route stays reachable even when intake is disabled.
     await expect(page).toHaveURL(/#corrections$/);

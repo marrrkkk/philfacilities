@@ -7,6 +7,9 @@ export default defineConfig([
   ...nextTypeScript,
   globalIgnores([
     ".next/**",
+    ".cloudflare/**",
+    ".vinext/**",
+    "dist/**",
     "node_modules/**",
     "playwright-report/**",
     "test-results/**",

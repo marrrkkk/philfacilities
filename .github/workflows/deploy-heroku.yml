@@ -1,8 +1,10 @@
 name: Deploy to Heroku
 
-# GitHub main is the single source of truth for deployments. Vercel deploys
-# through its Git integration; this workflow does the same for the API on
-# Heroku. Do not deploy either service from a local checkout.
+# GitHub main is the single source of truth for deployments. The web app
+# deploys to Cloudflare Workers from the bundle built by the CI web job
+# (see docs/operations/hosting-heroku-cloudflare.md §4); this workflow does
+# the same for the API on Heroku. Do not deploy either service from a local
+# checkout.
 
 on:
   push:

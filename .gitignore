@@ -25,7 +25,6 @@ apps/website/public/vendor/maplibre-gl/
 target/
 **/target/
 *.rs.bk
-.vercel
 
 # Ignore all local environment files, but keep the committed example.
 .env*

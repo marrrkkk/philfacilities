@@ -149,7 +149,8 @@ def table_columns(conn: psycopg.Connection, table: str) -> list[str]:
     schema, name = table.split(".", 1)
     rows = conn.execute(
         """SELECT column_name FROM information_schema.columns
-           WHERE table_schema = %s AND table_name = %s ORDER BY ordinal_position""",
+           WHERE table_schema = %s AND table_name = %s AND is_generated = 'NEVER'
+           ORDER BY ordinal_position""",
         (schema, name),
     ).fetchall()
     return [row[0] for row in rows]

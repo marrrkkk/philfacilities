@@ -34,6 +34,10 @@ def main() -> int:
             target = unquote(target.split("#", 1)[0])
             if not target:
                 continue
+            # Generated local reports live under var/ (gitignored) and are
+            # referenced by planning docs; they need not exist in CI.
+            if (path.parent / target).resolve().is_relative_to(ROOT / "var"):
+                continue
             checked += 1
             if not (path.parent / target).exists():
                 missing.append((path.relative_to(ROOT), target))
