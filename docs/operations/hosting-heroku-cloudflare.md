@@ -126,11 +126,14 @@ Deploy the bundle built by the CI `web` job (it uploads the
 `cloudflare-worker-output` artifact):
 
 ```bash
-gh run download <ci-run-id> --name cloudflare-worker-output \
-  --dir apps/website/.cloudflare/output
+gh run download <ci-run-id> --name cloudflare-worker-output
+unzip -o cloudflare-worker-output.zip -d apps/website/.cloudflare/output
 cd apps/website
 cf deploy --prebuilt --mode production
 ```
+
+(On PowerShell, use `Expand-Archive cloudflare-worker-output.zip
+apps/website/.cloudflare/output -Force` instead of `unzip`.)
 
 A local `pnpm --filter @philfacilities/website deploy:vinext` works too
 when `cf` is signed in (`cf auth login`); it rebuilds and deploys in one
