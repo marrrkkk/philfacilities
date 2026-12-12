@@ -12,7 +12,6 @@ import { FacilityCard } from "@/components/directory/facility-card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { FacilitySummary } from "@/lib/api";
 import {
   formatDate,
@@ -208,16 +207,7 @@ export function DirectoryResults({
       </p>
 
       <div className="mt-5" aria-busy={isSearching}>
-        {isSearching ? (
-          <div role="status" aria-label="Loading results" aria-live="polite">
-            <p className="font-ui text-sm font-semibold text-primary">Loading facilities…</p>
-            <div className="mt-4 space-y-3">
-              {[0, 1, 2].map((index) => (
-                <Skeleton key={index} className="h-28 w-full" />
-              ))}
-            </div>
-          </div>
-        ) : error ? (
+        {error && !result ? (
           <Alert tone="danger">
             <AlertTitle>The directory could not be loaded</AlertTitle>
             <AlertDescription>
@@ -227,6 +217,11 @@ export function DirectoryResults({
           </Alert>
         ) : result && result.items.length > 0 ? (
           <>
+            {isSearching && (
+              <p role="status" className="mb-3 font-ui text-sm font-semibold text-primary">
+                Updating results…
+              </p>
+            )}
             <div className="border-t border-border">
               {result.items.map((facility) => (
                 <FacilityCard key={facility.id} facility={facility} highlight={highlightTerms} />
@@ -245,6 +240,10 @@ export function DirectoryResults({
               params={currentParams}
             />
           </>
+        ) : isSearching ? (
+          <p role="status" className="font-ui text-sm font-semibold text-primary">
+            Loading facilities…
+          </p>
         ) : (
           <EmptyState title="No published records match these filters">
             Try a broader search, clear the ownership or precision filter, or{" "}

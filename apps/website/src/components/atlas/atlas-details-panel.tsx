@@ -278,15 +278,13 @@ export function AtlasDetailsPanel({
 
             {facilities.length === 0 ? (
               facilitiesLoading ? (
-                <div
+                <p
                   role="status"
                   aria-label="Loading facility list"
-                  className="mt-2 space-y-2 border border-border bg-secondary p-3"
+                  className="mt-2 border border-border bg-secondary p-3 font-ui text-xs text-muted-foreground"
                 >
-                  <div className="h-3 w-3/4 animate-pulse bg-surface-skeleton" />
-                  <div className="h-3 w-1/2 animate-pulse bg-surface-skeleton" />
-                  <div className="h-3 w-2/3 animate-pulse bg-surface-skeleton" />
-                </div>
+                  Loading facility list…
+                </p>
               ) : (
                 <p className="mt-2 border border-border bg-secondary p-3 font-ui text-xs text-muted-foreground">
                   No published facilities are recorded for this area yet.
