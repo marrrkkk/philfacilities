@@ -8,7 +8,7 @@ const SCHOOL_SEARCH =
 const SCHOOL_NAME =
   process.env.PHILFACILITIES_E2E_SCHOOL_NAME ?? "Mulanay Central Elementary School";
 const SCHOOL_SLUG =
-  process.env.PHILFACILITIES_E2E_SCHOOL_SLUG ?? "mulanay-central-elementary-school-osm";
+  process.env.PHILFACILITIES_E2E_SCHOOL_SLUG ?? "mulanay-central-elementary-school";
 const PROVINCE_CODE = process.env.PHILFACILITIES_E2E_PROVINCE_CODE ?? "0405600000";
 const FILTER_SCHOOL_SEARCH =
   process.env.PHILFACILITIES_E2E_FILTER_SCHOOL_SEARCH ?? "Bantug na Munti Primary School";
@@ -85,11 +85,7 @@ async function readHeaderState(page: Page) {
     const headerBar = header?.firstElementChild;
     const nav = document.querySelector('nav[aria-label="Main navigation"]');
     const menu = header?.querySelector("button[aria-controls]");
-    const browse = [...document.querySelectorAll("header a")].find(
-      (element) => element.textContent?.trim() === "Browse facilities",
-    );
     return {
-      browseDisplay: browse ? getComputedStyle(browse).display : null,
       headerBackground: header ? getComputedStyle(header).backgroundColor : null,
       headerBarHeight: headerBar?.getBoundingClientRect().height,
       menuDisplay: menu ? getComputedStyle(menu).display : null,
@@ -106,13 +102,15 @@ async function gotoHydrated(page: Page, path: string) {
 }
 
 async function expectMeasuredFocusRing(locator: Locator) {
-  // The navigation links use `transition-colors`, which animates
-  // `outline-color`; a single computed-style read can catch a blended colour
-  // mid-transition. Auto-retrying CSS assertions wait for the final value.
+  // Focused-text state in the product palette (blue + neutrals): 3px
+  // transparent outline, brand-blue fill, white text, double shadow
+  // (blue over black).
   await expect(locator).toHaveCSS("outline-style", "solid");
   await expect(locator).toHaveCSS("outline-width", "3px");
-  await expect(locator).toHaveCSS("outline-color", "rgb(255, 207, 74)");
-  await expect(locator).toHaveCSS("outline-offset", "3px");
+  await expect(locator).toHaveCSS("outline-color", "rgba(0, 0, 0, 0)");
+  await expect(locator).toHaveCSS("outline-offset", "0px");
+  await expect(locator).toHaveCSS("background-color", "rgb(29, 112, 184)");
+  await expect(locator).toHaveCSS("color", "rgb(255, 255, 255)");
 }
 
 test.describe("directory", () => {
@@ -691,7 +689,7 @@ test.describe("methodology", () => {
     } else {
       await page.getByRole("button", { name: "Menu" }).click();
       await page
-        .getByRole("navigation", { name: "Mobile navigation" })
+        .getByRole("navigation", { name: "Main navigation" })
         .getByRole("link", { name: "Methodology" })
         .click();
     }
@@ -785,6 +783,7 @@ test.describe("keyboard access", () => {
     test.skip(testInfo.project.name !== "desktop-chromium", "desktop navigation focus test");
 
     await page.goto(route("/"));
+    // Skip link, header wordmark, then the Directory link.
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
@@ -812,12 +811,14 @@ test.describe("design tokens", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(route("/"));
 
+    // Single blue header bar: brand blue, logo padding 16px/12px around the
+    // 31px wordmark. Logo + links fit one row above 1024px; below it the
+    // Menu toggle replaces the list so the bar never wraps taller.
     const desktop = await readHeaderState(page);
-    expect(desktop.headerBarHeight).toBe(68);
-    expect(desktop.headerBackground).toBe("rgba(0, 34, 110, 0.94)");
+    expect(desktop.headerBarHeight).toBe(59);
+    expect(desktop.headerBackground).toBe("rgb(29, 112, 184)");
     expect(desktop.navDisplay).not.toBe("none");
     expect(desktop.menuDisplay).toBe("none");
-    expect(desktop.browseDisplay).not.toBe("none");
 
     const fonts = await page.evaluate(() => {
       const heading = document.querySelector("h1");
@@ -825,51 +826,53 @@ test.describe("design tokens", () => {
       return {
         bodyFont: bodyStyle.fontFamily,
         headingFont: heading ? getComputedStyle(heading).fontFamily : null,
+        headingSize: heading ? getComputedStyle(heading).fontSize : null,
       };
     });
-    expect(fonts.bodyFont).toContain("Archivo");
-    expect(fonts.headingFont).toContain("Inter");
+    expect(fonts.bodyFont).toContain("GDS Transport");
+    expect(fonts.headingFont).toContain("GDS Transport");
+    // GOV.UK heading-xl at desktop: point 48.
+    expect(fonts.headingSize).toBe("48px");
 
-    const browse = page.getByRole("link", { name: "Browse facilities" });
+    const browse = page.getByRole("link", { name: "Browse the directory" });
     const button = await browse.evaluate((element) => {
       const style = getComputedStyle(element);
       return {
         background: style.backgroundColor,
         height: element.getBoundingClientRect().height,
         radius: style.borderRadius,
+        shadow: style.boxShadow,
       };
     });
-    expect(button.height).toBe(40);
-    expect(button.background).toBe("rgb(252, 209, 22)");
+    // Button: brand blue #1d70b8, 2px shade-50 bottom shadow, square.
+    expect(button.height).toBe(38);
+    expect(button.background).toBe("rgb(29, 112, 184)");
     expect(button.radius).toBe("0px");
+    expect(button.shadow).toContain("rgb(15, 56, 92)");
 
     await page.setViewportSize({ width: 390, height: 844 });
     const mobile = await readHeaderState(page);
-    expect(mobile.headerBarHeight).toBe(60);
+    expect(mobile.headerBarHeight).toBe(59);
     expect(mobile.navDisplay).toBe("none");
     expect(mobile.menuDisplay).not.toBe("none");
-    expect(mobile.browseDisplay).toBe("none");
 
     await page.setViewportSize({ width: 768, height: 1024 });
     const tablet = await readHeaderState(page);
-    expect(tablet.headerBarHeight).toBe(68);
+    expect(tablet.headerBarHeight).toBe(59);
     expect(tablet.navDisplay).toBe("none");
     expect(tablet.menuDisplay).not.toBe("none");
-    expect(tablet.browseDisplay).toBe("none");
 
     await page.setViewportSize({ width: 1024, height: 768 });
     const referenceBreakpoint = await readHeaderState(page);
-    expect(referenceBreakpoint.headerBarHeight).toBe(68);
+    expect(referenceBreakpoint.headerBarHeight).toBe(59);
     expect(referenceBreakpoint.navDisplay).toBe("none");
     expect(referenceBreakpoint.menuDisplay).not.toBe("none");
-    expect(referenceBreakpoint.browseDisplay).toBe("none");
 
     await page.setViewportSize({ width: 1025, height: 768 });
     const narrowDesktop = await readHeaderState(page);
-    expect(narrowDesktop.headerBarHeight).toBe(68);
+    expect(narrowDesktop.headerBarHeight).toBe(59);
     expect(narrowDesktop.navDisplay).not.toBe("none");
     expect(narrowDesktop.menuDisplay).toBe("none");
-    expect(narrowDesktop.browseDisplay).not.toBe("none");
   });
 });
 
@@ -885,7 +888,7 @@ test.describe("navigation", () => {
     await menu.focus();
     await page.keyboard.press("Enter");
 
-    const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
     await expect(nav).toBeVisible();
     const directory = nav.getByRole("link", { name: "Directory" });
     await expect(directory).toBeVisible();

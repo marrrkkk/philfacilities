@@ -11,7 +11,7 @@ test.describe("MCP guide", () => {
     } else {
       await page.getByRole("button", { name: "Menu" }).click();
       await page
-        .getByRole("navigation", { name: "Mobile navigation" })
+        .getByRole("navigation", { name: "Main navigation" })
         .getByRole("link", { name: "MCP" })
         .click();
     }

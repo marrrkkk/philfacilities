@@ -29,10 +29,11 @@ redirects to `/facilities` at the edge.
 | `/methodology` | Public, illustrated explanation of the nine-stage pipeline, validation, identity, rights, geography, delivery, replay, and how to audit a record |
 | `/sources` | Agency/source register and freshness state |
 | `/api` | API reference: base URL, quick start, searchable endpoint catalogue, and contract rules |
+| `/api/docs` | Interactive API docs in the website design system: searchable endpoint explorer loaded from `/openapi.json`, with parameters, curl examples and live send-request responses via the same-origin proxy. The API serves no docs UI of its own |
 | `/mcp` | MCP guide: read-only AI access, client setup, curated tools, reading rules, and configuration |
 | `/about` | Mission, governance, contribution, and correction routes |
 | `/status` | Service and ingestion status measured from the API |
-| `/error`, `/not-found`, `/loading` | Shared error, 404, and loading states |
+| `/error`, `/not-found` | Shared error and 404 states. There are deliberately no route `loading.tsx` skeletons: navigation keeps the current page until the next is ready, GOV.UK-style |
 
 Route files live in `apps/website/src/app/`; reusable components in `apps/website/src/components/`.
 
@@ -66,7 +67,7 @@ browser → facility-profile map → MapLibre → OpenStreetMap tiles
 - A record without coordinates still appears in text search, labelled rather than hidden.
 - Each result shows compact registry identifiers from `source_refs` (e.g. `CHED 04131`, `DepEd 427036`, `OSM way/156623883`) so same-named facilities stay distinguishable.
 - A linked child also shows a "Part of" link to its parent. The parent and child remain separate directory results; the link never expands the parent's identifiers into the child's own registry line.
-- In-place searches never navigate: the Search button shows a spinner and “Searching…”, and the results area shows labelled skeleton rows in place of stale cards. Route-level `loading.tsx` files are reserved for server navigations (directory and data catalogue) and are not triggered by a client-side search.
+- In-place searches never navigate: the Search button shows a spinner and “Searching…”, and the results area shows labelled skeleton rows in place of stale cards. Route navigations have no skeleton screens: there are no route-level `loading.tsx` files, so the current page stays in place until the next page is ready, and `Link` prefetch (production) makes repeat navigations feel instant.
 - Queries use the relevance path (`sort=relevance`), so exact names and typo-tolerant matches outrank partial ones. Detected intent (category words, unambiguous region/province/municipality names) is applied by the API and shown as removable chips; `ignore_intent` in the URL records removed chips. Ambiguous matches and barangay-level place names appear as dashed suggestion chips and are never applied silently.
 - A "Did you mean" banner offers a corrected query from public data only; clicking it re-runs the search. The search box also exposes an accessible typeahead listbox (`combobox`/`listbox`, arrow/Enter/Escape, `aria-live`) backed by `/v1/search/suggest`. Suggestions wait 140ms after the last keystroke, reuse up to 40 recent query results, and are cancelled on submit, filter, or reset so stale requests cannot overwrite newer state. Matched terms in result names are highlighted client-side after ranking; no `ts_headline` rescan runs across all candidates.
 - Geography options load hierarchically (region → province → municipality → barangay); a bookmarked child code resolves directly. Barangays are loaded only for the selected city/municipality.
@@ -218,14 +219,14 @@ When `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED=true`, the profile also mounts an op
 
 ## 7. Styling and components
 
-- Global tokens and base styles: `apps/website/src/app/globals.css`.
-- UI primitives: `apps/website/src/components/ui/`.
-- Use `container-page`, `eyebrow`, `rule-label`, and token utilities rather than new hardcoded palettes.
-- Keep square corners (`--radius-*: 0`) and borders/rules instead of drop shadows.
-- The global header is `SiteHeader`; do not replace it with a dashboard sidebar.
-- New interactive primitives must keep accessible behavior (focus, labels, Escape, focus return).
+- Global tokens and base styles: `apps/website/src/app/globals.css`. The theme is the GOV.UK Design System (GDS Transport self-hosted in `public/fonts/`, GOV.UK Frontend functional colours, widened 1440px width container, yellow focus states) translated onto the existing token names.
+- UI primitives: `apps/website/src/components/ui/`, styled as GOV.UK button/tag/input/notification-banner equivalents over shadcn structure.
+- Use `container-page`, `eyebrow` (GOV.UK caption), and token utilities rather than new hardcoded palettes.
+- Keep square corners (`--radius-*: 0`) and borders/rules instead of drop shadows; the only shadows are the GOV.UK button edge and focus states.
+- The global header is `SiteHeader` (single blue bar: PF wordmark left, white nav items right, phase banner below); do not replace it with a dashboard sidebar.
+- New interactive primitives must keep accessible behavior (GOV.UK focus states, labels, Escape, focus return).
 
-See [Design system](design-system.md) for measured values and the change procedure. The 2026-12-03 [component audit](operations/evidence/2026-12-03-web-component-audit/README.md) records the current component boundaries and colour/vocabulary ownership.
+See [Design system](design-system.md) for measured values and the change procedure. The 2026-12-03 [component audit](operations/evidence/2026-12-03-web-component-audit/README.md) records the previous theme's component boundaries and colour/vocabulary ownership.
 
 ## 8. Security and rendering constraints
 
@@ -237,7 +238,7 @@ See [Design system](design-system.md) for measured values and the change procedu
 
 ## 9. Accessibility and responsiveness
 
-Target WCAG 2.2 AA: skip link, landmarks, meaningful headings, page titles; visible `3px` focus ring with `3px` offset; mobile menu with `aria-expanded`/`aria-controls`, Escape to close, and focus return; keyboard-operable map filters and selection; no colour-only status; `prefers-reduced-motion` respected. Check layouts at 390, 768, 1024, 1440, and 1920 px.
+Target WCAG 2.2 AA using GOV.UK Frontend focus states: focused text (yellow fill, black text, double shadow) for links/buttons, inset-shadow focus for form controls, double-ring focus for scrollable table regions; skip link, landmarks, meaningful headings, page titles; service-navigation menu with `aria-expanded`/`aria-controls`, Escape to close, and focus return; keyboard-operable map filters and selection; no colour-only status; `prefers-reduced-motion` respected. Check layouts at 390, 768, 1024, 1440, and 1920 px.
 
 The E2E suite asserts the hydration marker (`<html data-hydrated="true">`) before typing into controlled inputs. Keep it; it prevents flaky tests.
 
