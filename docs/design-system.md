@@ -1,130 +1,144 @@
 # Design system
 
-> **Reference**: https://fellowship.bettergov.ph/
-> **Audit evidence**: [`design-audit/reference-measurements.md`](design-audit/reference-measurements.md), `design-audit/reference/`, `design-audit/implementation/`
+> **Reference**: https://design-system.service.gov.uk/ and GOV.UK Frontend 6.6.0 source (`alphagov/govuk-frontend`, MIT)
 > **Implementation**: `apps/website/src/app/globals.css`, `apps/website/src/components/`
 > **See also**: [Web app](web.md) · [Contributing](contributing.md)
 
-PhilFacilities borrows the fellowship reference's **visual language**: type, colour, geometry, header treatment, focus states; and not its campaign graphics, fellowship information architecture, or assets. The product layout is a task-oriented directory, map, and facility profile. The directory's two-state layout (landing coverage strip and "Recently updated" list; browse counts with a compact filter panel) is measured separately from the BetterGov open-data portal in [`design-audit/reference-measurements.md`](design-audit/reference-measurements.md) §10.
+PhilFacilities uses the **GOV.UK Design System** visual language — layout, type, colour, components, focus states and motion — converted to shadcn/ui primitives styled with Tailwind. GOV.UK Frontend classes are never copied into markup; the values are translated into the existing token names in `globals.css`.
+
+PhilFacilities is not a GOV.UK service and is not hosted on a gov.uk domain. Per GOV.UK guidance for services outside the GOV.UK proposition, it uses the **generic header** pattern (its own PF mark and wordmark, no crown, no GOV.UK logotype) and says so in the phase banner. The product layout stays a task-oriented directory, map and facility profile; wide data surfaces (map, tables) exceed the 1020px content width where the task requires it.
 
 ## 1. Mandatory rule
 
-Before production UI work, inspect the live reference in a real browser and record measurements in `docs/design-audit/reference-measurements.md`. Do not guess tokens from memory, screenshots, or search snippets.
-
-If the reference cannot be inspected, either ask for screenshots or a supplied measurement sheet, or continue only with a clearly marked temporary neutral theme. The completed audit measured fonts, colours, type scale, header geometry, button states, movement, and responsive menu behavior; re-measure before assuming a value is still current.
+Before production UI work that depends on a GOV.UK value, inspect the live reference or the GOV.UK Frontend source and record the value here. Do not guess tokens from memory or screenshots. The current values were measured from GOV.UK Frontend 6.6.0 SCSS (`dist/govuk/`) and computed styles on design-system.service.gov.uk.
 
 ## 2. Fonts
 
-| Role | Family | Token | Implementation |
-|---|---|---|---|
-| Display / headings | Inter Tight | `--font-display` | `next/font/google`, self-hosted at build |
-| Body / long copy | Archivo | `--font-sans` | `next/font/google`, self-hosted at build |
-| UI / labels / buttons | Inter | `--font-ui` | `next/font/google`, self-hosted at build |
+| Role | Family | Implementation |
+|---|---|---|
+| Everything | GDS Transport | `@font-face` in `app/globals.css`; woff2 files self-hosted in `apps/website/public/fonts/` from the `govuk-frontend` npm package |
 
-All three are SIL Open Font License, loaded through `next/font` with `display: swap`, not hotlinked from the reference.
+Regular text maps to the font's light cut and bold to the bold cut, exactly as GOV.UK Frontend's `helpers/_font-faces--internal.scss` does (`font-display: fallback`). The font files are Crown copyright under the Open Government Licence v3.0; the package code is MIT. Fallback stack is `arial, sans-serif`, matching GOV.UK Frontend.
 
 ## 3. Colour tokens
 
-Implemented in `apps/website/src/app/globals.css`.
+Implemented in `apps/website/src/app/globals.css` from GOV.UK Frontend functional colours and the refreshed web palette. Legacy token names are kept so existing component classes inherit GOV.UK values.
 
-| Token | Value | Use |
+| Token | Value | GOV.UK meaning |
 |---|---|---|
-| `--background` | `#ffffff` | Page and card paper |
-| `--foreground` | `#0a0a0a` | Primary text and ink surfaces |
-| `--primary` | `#0038a8` | Primary blue action and links |
-| `--primary-hover` | `#002b82` | Hover state |
-| `--secondary` / `--muted` | `#f4f7fc` | Wash surfaces |
-| `--muted-foreground` | `#5a5a58` | Secondary text |
-| `--accent` / `--sun` | `#fcd116` | Primary CTA, tags, emphasis |
-| `--border` / `--input` | `#d1d8e6` | Rules, borders, inputs |
-| `--ring` | `#ffcf4a` | Focus ring, `3px` offset `3px` |
-| `--header-background` | `#00226e` | Sticky header |
-| `--destructive` | `#b42318` | Errors and destructive state |
-| `--selection` | `#e8f1ff` | Text selection |
+| `--background` | `#ffffff` | body background |
+| `--foreground` / `--ink` | `#0b0c0c` | text |
+| `--primary` | `#1a65a6` | link (blue shade-10) |
+| `--primary-hover` | `#0f385c` | link hover (blue shade-50) |
+| `--blue` / `--header-background` | `#1d70b8` | brand |
+| `--blue-dark` | `#0f385c` | brand shade-50 |
+| `--secondary` / `--muted` | `#f3f3f3` | black tint-95 surface |
+| `--muted-foreground` | `#484949` | secondary text (black tint-25) |
+| `--accent` | `#d2e2f1` | pale-blue highlight (blue tint-80) |
+| `--sun` / `--ring` | `#1d70b8` | brand blue (focus, tags) |
+| `--border` / `--line-mid` | `#cecece` | border (black tint-80) |
+| `--input` | `#0b0c0c` | input border |
+| `--destructive` | `#ca3535` | error (red) |
+| `--success` | `#1d70b8` | success / default button (brand blue) |
+| `--surface-soft` | `#f4f8fb` | surface / template background (blue tint-95) |
+| `--selection` | `#d2e2f1` | blue tint-80 |
 
-The header renders at `rgba(0,34,110,0.94)` with a `1px` bottom rule; ink sections use `#0a0a0a` with white text. Do not introduce a second palette.
+Visited links are `#54319f` (purple). Do not introduce a second palette.
 
-The interactive API reference at `/docs` mirrors these tokens in `apps/api/philfacilities_api/scalar_theme.py`; light and dark modes, square corners, the `#ffcf4a` focus ring, and code-block surfaces with an accessible syntax palette. Dark mode uses ink surfaces with sun-yellow actions and a lightened blue for links. Update that file in the same change when a token changes.
+The interactive API docs live in the website at `/api/docs` and use these same tokens directly. Map/atlas canvas colours live in `apps/website/src/lib/atlas-colors.ts` and follow the same palette.
 
 ## 4. Typography
 
-Measured scale (abridged; full viewport table in the audit):
+GOV.UK type scale (large screens ≥641px / small screens), GDS Transport:
 
-| Element | 1440px | 390px | Notes |
+| Style | Large | Small | Use |
 |---|---|---|---|
-| Hero `h1` | 151.2 / 130.03, 800 | 52.65 / 45.28, 800 | Reference uses fluid `clamp()`; PF caps page titles at 32–56px |
-| Section `h2` | 106.56 / 98.04, 800 | 48 / 44.16 | Inter Tight |
-| Card `h3` | 23.04 / 24.88, 700 | 20 / 21.6 | Inter Tight |
-| Lede | 21.6 / 32.4, 400 | 16 / 24 | Archivo |
-| Body | 16 / 24.8, 400 | 16 / 24.8 | Archivo |
-| Eyebrow | 12.24 / 14.69, 700 | 11 / 13.2 | Inter, uppercase, rule |
-| Nav link | 15 / 15, 600 | 17 / 17 in mobile menu | Inter |
-| Button | 15 / 18, 700 | 15 / 18 | Inter |
-| Tag | 12.24 / 12.24, 700 | 11 / 11 | Inter |
+| heading-xl | 48 / 50 bold | 32 / 35 bold | `h1` page titles (set globally in `globals.css`) |
+| heading-l | 36 / 40 bold | 27 / 30 bold | section headings |
+| heading-m | 24 / 30 bold | 21 / 25 bold | card and panel titles |
+| heading-s | 19 / 25 bold | 19 / 25 bold | sub-headings |
+| body-l | 24 / 30 | 21 / 25 | lead paragraphs |
+| body | 19 / 25 | 19 / 25 | default body text (`body` in `globals.css`) |
+| body-s | 16 / 20 | 16 / 20 | small text, captions |
+| caption | 19 / 25 secondary text | same | `.eyebrow` equivalent |
 
-Headings use `font-display` with tight tracking (`-0.02em`) and balanced wrapping; body copy uses `font-sans`, 16px minimum, 1.55 line height; labels/buttons/navigation use `font-ui`. Muted text `#5a5a58` is for secondary information at ≥16px. Do not reproduce the reference's 151px editorial hero in a dense directory screen.
+Headings are bold with normal letter-spacing. Do not use a second display face or tight tracking.
 
-## 5. Geometry
+## 5. Geometry and layout
 
 | Token / element | Value |
 |---|---|
-| Radius | `0` for buttons, tags, cards, inputs (`--radius-*: 0`) |
-| Header height | `68px`; `60px` below 480px |
-| Horizontal padding | `clamp(1.25rem, 6vw, 7.5rem)` |
-| Button height / padding / border | `40px` / `0 16px` / `1px solid` |
-| Content max width | `96rem` via `.container-page` |
-| Section vertical padding | `60px`; `50.64px` on small screens |
-| Mobile menu row | `52px`, ruled |
+| Content width | 1440px (`.container-page`: 15px side margins, 30px from 641px). GOV.UK's default is 1020px; PhilFacilities widens it because the directory, tables and profile panels need the room |
+| Main wrapper | 20px vertical padding on small screens, 40px from 641px |
+| Radius | `0` everywhere except tags (`1px`) |
+| Button | point 19 regular, padding 8px top / 7px bottom / 10px sides, 2px transparent border, `0 2px 0` shade shadow; pressed shifts down 2px |
+| Input / select | 40px tall, 2px black border, 5px padding |
+| Header block | brand blue, 16px top / 12px bottom logo padding, 31px wordmark |
+| Footer | tint-95 surface, 10px brand-blue top border, 40px top / 25px bottom padding |
+| Breakpoints | tablet 641px, desktop 769px; header navigation collapses to a Menu toggle below 1025px (logo + 7 links needs the row) |
 
-Keep square corners and 1px rules; do not round controls into default shadcn pills. Panels use rules, not soft shadows.
+Two-thirds / two-thirds-and-one-third columns are the default text layouts. Keep square corners and 1px rules; the only shadows are the button edge and the focus double-shadow.
 
-## 6. Header and navigation
+## 6. Header and footer
 
-`apps/website/src/components/layout/site-header.tsx` reproduces the reference header treatment with PhilFacilities labels: sticky full-width deep-blue header at 94% opacity with a 1px bottom rule; original PF mark and wordmark (never BetterGov/Fellowship marks); desktop links Directory, Map, Data & Sources, API, About; active link with sun-yellow underline; primary "Browse facilities" action in sun yellow. Desktop links/actions hide at 1024px and below, replaced by a 40px ghost Menu button; the mobile menu is a full-width panel with 52px ruled rows, trailing arrows, and a primary action. Menu changes to Close, `aria-expanded`/`aria-controls` are set, Escape closes and returns focus.
+`apps/website/src/components/layout/site-header.tsx` is a single brand-blue bar in the GOV.UK refreshed-header style: original PF mark and wordmark at left, white navigation items at right on the same row (Directory, Map, Data & Sources, Methodology, API, MCP, About; active item underlined with a 5px white rule, left rule on small screens). It sticks to the top on scroll. Below 1025px a bold Menu toggle with `aria-expanded`/`aria-controls` collapses the list; Escape closes and returns focus. A phase banner (`phase-banner.tsx`) sits under the header on every page.
+
+`site-footer.tsx` follows the GOV.UK footer: blue top rule, tint-95 surface, ruled group headings, default link styling, licence meta row.
 
 Do not replace the global header with a dashboard sidebar. A directory filter sidebar is a page-level control, not global navigation.
 
 ## 7. Components
 
-Use shadcn/ui primitives for accessible behavior, then apply the measured visual system. Local primitives live in `apps/website/src/components/ui/`.
+shadcn/ui primitives in `apps/website/src/components/ui/` keep accessible behaviour, then apply GOV.UK visuals:
 
-| Component | Rule |
-|---|---|
-| Button | 40px high, square, 1px border, Inter 15/700; variants primary sun, blue, outline/ghost, link |
-| Input / Select | Square, 1px `#d1d8e6` border, visible `--ring` focus |
-| Badge / tag | Square, restrained semantic colour; never colour alone to convey quality |
-| Card | White surface, 1px rule, no drop shadow |
-| Alert | Left rule or square border, explicit title and description |
-| Table | Wash header, 1px row rules, horizontally scrollable region with keyboard focus |
-| Breadcrumbs | Text links, current page not linked |
-| Map panel | Map canvas with a separate accessible result list |
+| Component | GOV.UK equivalent | Rule |
+|---|---|---|
+| Button | Button | Blue default (`#1d70b8`, hover `#16548a`, shadow `#0f385c`); `blue` = same brand blue, `outline` = secondary grey, `destructive` = dark-blue shade, `light` = inverse white; blue focus |
+| Input / Select / Label | Text input / Select / Label | 40px, 2px black border, point 19; label regular (not uppercase) |
+| Badge | Tag | Uppercase point 19, shade-50 on tint-80 per tone, 1px radius, no border |
+| Card | Panel | White, 1px `#cecece` rule, no shadow; title heading-m |
+| Alert | Notification banner / Inset text / Error summary | info/success = 5px banner border, warning = inset text, danger = error summary with `role="alert"` |
+| Breadcrumbs / BackLink / Pagination | Breadcrumbs / Back link / Pagination | 14px breadcrumbs with `›`; back link 16px; pagination top-ruled point 19 |
+| PhaseBanner | Phase banner | Yellow tag + one status line under the header |
+| Table regions (`.table-scroll`) | Table | Point 19 cells, bold headers, 1px row rules, keyboard-focusable scroll region |
+| DataRow (`facility-doc.tsx`) | Summary list | Label/value rows with bottom rules at point 19 |
 
-Do not use default shadcn styling where it diverges from the reference, especially radius, shadows, and control height.
+Do not use default shadcn styling where it diverges from GOV.UK, especially radius, shadows, control height and uppercase labels.
 
 ## 8. Motion
 
-Easing `cubic-bezier(.16, 1, .3, 1)`. Use only subtle hover/focus transitions; the reference's marketing entrance animations are not part of the product shell. `prefers-reduced-motion: reduce` disables animation globally.
+GOV.UK interfaces are almost static: buttons shift 2px when pressed, details/accordion markers rotate, and nothing animates on page load. Keep transitions to those states plus the atlas scene's own (facility-map) animation, and keep the global `prefers-reduced-motion: reduce` kill-switch.
 
 ## 9. Accessibility
 
-WCAG 2.2 AA target. Global focus ring `3px solid #ffcf4a`, offset `3px`, visible on paper and ink. Skip link on focus; keyboard-operable header and menu with Escape and focus return; labelled form controls and meaningful `aria-hidden` icons; text alternative for map results; no colour-only precision/quality/status. White on `#00226e`/`#0038a8` and near-black on `#fcd116` pass AA for normal text.
+WCAG 2.2 AA target, following GOV.UK Frontend focus states:
+
+- Links/buttons: focused-text in the product palette — 3px transparent outline, `#1d70b8` fill, white text, shadow `0 -2px #1d70b8, 0 4px #0b0c0c`, no underline. (GOV.UK uses yellow here; PhilFacilities restricts hues to blue + neutrals, so the fill is brand blue with white text — still AA and never colour-alone.)
+- Inputs/selects/textareas: `govuk-focused-form-input` shape — 3px `#1d70b8` outline, inset 2px black shadow.
+- Scrollable table regions: `govuk-focused-box` shape — blue/black double ring.
+- Skip link appears on focus as the blue focused-text state and moves focus to `#main-content`.
+- Keyboard-operable header menu with Escape and focus return; labelled controls; `aria-hidden` decorative icons; text alternative for map results; no colour-only precision/quality/status.
+- Link colours: `#1a65a6` default, `#54319f` visited, `#0f385c` hover (3px underline), black active — underlined by default so links never rely on colour alone.
+
+Contrast: white on `#1d70b8`, black on `#d2e2f1`, and `#1a65a6` on white all pass AA for normal text. The palette contains no green, red or yellow hues; meaning is never carried by colour alone (labels, borders and text differ too).
 
 ## 10. Deliberate deviations
 
-| Reference | PhilFacilities | Reason |
+| GOV.UK pattern | PhilFacilities | Reason |
 |---|---|---|
-| Editorial full-bleed hero at 151px | Page titles 32–56px, compact hero | Directory/map task must fit above the fold |
-| Fellowship labels and CTAs | Directory, Map, Data & Sources, API, About | Product information architecture |
-| BetterGov/Fellowship marks | Original PF mark and wordmark | Trademark and asset boundary |
-| Long-scroll campaign sections | Application shell, split views, tables | Task-oriented data product |
-| Decorative rays/grids | Restrained blue field on hero/map only | Keep data legible |
+| GOV.UK header (crown + logotype) | Generic header with PF mark/wordmark | Not hosted on a gov.uk domain; GOV.UK guidance forbids the GOV.UK header elsewhere |
+| Phase banner "Beta" tag | "Open data" tag + independence line | No UK-government service phases exist to advertise |
+| 1020px content width | 1440px container everywhere; map/atlas stays full-bleed | GOV.UK allows a wider container than the 1020px default when content requires it; the data-dense directory, tables and profiles were cramped at 1020px |
+| GOV.UK footer crest/copyright | Licence meta text | No Crown copyright applies to this service |
+| Serif-free marketing sections | Task pages keep dense data tables at point 19 inside scroll regions | Data legibility; tables remain keyboard-scrollable |
+
+The previous BetterGov-measured theme is preserved as dated evidence under [`docs/design-audit/`](design-audit/); it no longer describes the implementation.
 
 ## 11. Changing the design
 
-1. Re-inspect the reference at 1440, 1024, 768, and 390px if the change depends on a reference value.
-2. Record new measurements and evidence in `docs/design-audit/reference-measurements.md`.
-3. Change tokens in `apps/website/src/app/globals.css`, not ad hoc component colours.
-4. Update the relevant primitive or layout.
-5. Run `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm --filter @philfacilities/website test:e2e`, `capture:responsive`, and `check:responsive`.
+1. Re-inspect the GOV.UK reference or Frontend source if the change depends on a value.
+2. Change tokens in `apps/website/src/app/globals.css` (and `atlas-colors.ts` if it uses the value), not ad hoc component colours.
+3. Update the relevant primitive or layout.
+4. Run `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm --filter @philfacilities/website test:e2e`, `capture:responsive`, and `check:responsive`.
 
-The E2E suite checks the measured focus ring, header geometry, mobile navigation, accessibility, CSP, and precision labels. A visual change that breaks those assertions is not complete.
+The E2E suite checks the GOV.UK focus state, header geometry, GDS Transport stack, button shadow, mobile navigation, accessibility, CSP, and precision labels. A visual change that breaks those assertions is not complete.

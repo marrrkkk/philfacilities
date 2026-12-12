@@ -52,7 +52,13 @@ export function titleCase(value: string | null | undefined): string {
   if (!value) return "Unknown";
   return value
     .replaceAll("_", " ")
-    .replace(/\b\w/g, (character) => character.toUpperCase());
+    .split(" ")
+    .map((word) =>
+      word.length > 1 && word === word.toUpperCase()
+        ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+        : word.replace(/\b\w/g, (character) => character.toUpperCase()),
+    )
+    .join(" ");
 }
 
 export const PRECISION_LABELS: Record<string, string> = {
