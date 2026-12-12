@@ -22,7 +22,7 @@ concurrency:
 env:
   HEROKU_APP: philfacilities-api
   HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
-  API_URL: https://philfacilities-api-f4c4b7a4d35d.herokuapp.com
+  API_URL: https://api.philapi.org
   PGBIN: /usr/lib/postgresql/18/bin
 
 jobs:

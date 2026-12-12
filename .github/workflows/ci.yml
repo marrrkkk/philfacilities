@@ -139,7 +139,7 @@ jobs:
       - name: Cloudflare Worker bundle (vinext)
         run: pnpm --filter @philfacilities/website build:vinext
         env:
-          API_BASE_URL: https://philfacilities-api-f4c4b7a4d35d.herokuapp.com
+          API_BASE_URL: https://api.philapi.org
 
       - name: Package Cloudflare Worker bundle
         run: |
