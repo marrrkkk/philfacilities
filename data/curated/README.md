@@ -261,3 +261,71 @@ University point from `ownership=unknown` to `government`, citing CHED's
 official HEI directory classification as a chartered state university. It is
 deliberately a single low-risk attribute correction, not a campus or identity
 change.
+
+`corrections/2026-12-11-popular-facilities.jsonl` (45 records,
+`corr-2026-0002`–`corr-2026-0046`) fills unknown classification and location
+fields for 11 popular OSM facilities researched in the browser on 2026-12-11
+against Wikipedia and official pages: University of the Philippines Diliman,
+Ateneo de Manila University, De La Salle University Manila, Far Eastern
+University, Silliman University, the three central National Museums
+(Fine Arts, Anthropology, Natural History: `OTHER_MUSEUM` → `NATIONAL_MUSEUM`),
+the National Library of the Philippines, Philippine General Hospital, and
+Philippine Heart Center. Location records fill only the municipality PSGC
+(and, for Far Eastern University, the stated Sampaloc address and postal code
+1015); existing coordinates are preserved. Two deliberate limits: the Ateneo
+OSM point sits in Makati while its Wikipedia main campus is in Quezon City,
+so no Ateneo location was changed; and Philippine Heart Center records only
+the broad `GOVERNMENT_UNSPECIFIED` class because its official site returned a
+Cloudflare challenge that was not bypassed, so GOCC status is unverified.
+Ownership records in this batch carry a single `role:data-maintainer`
+reviewer (the pilot precedent); a maintainer second review is advised before
+treating the batch as fully reviewed.
+
+`corrections/2026-12-11-popular-facilities-batch2.jsonl` (62 records,
+`corr-2026-0047`–`corr-2026-0108`) continues the same browser-researched
+enrichment for 16 more popular OSM facilities: Polytechnic University of the
+Philippines, Adamson University, Central Philippine University, University of
+Cebu, Xavier University – Ateneo de Cagayan, Mapúa University Makati (also
+`OTHER_SCHOOL` → `HIGHER_EDUCATION_INSTITUTION`), Mindanao State University,
+Laguna State Polytechnic University (Santa Cruz), both University of San
+Carlos campuses in Cebu City, Jose R. Reyes Memorial Medical Center, National
+Kidney and Transplant Institute, Lung Center of the Philippines, Ayala Museum
+(also `OTHER_MUSEUM` → `PRIVATE_MUSEUM`), Ninoy Aquino International Airport,
+and Mactan–Cebu International Airport. Airport ownership records state only
+the government authority owner (`GOVERNMENT_UNSPECIFIED`) with the private
+operator recorded separately (`PRIVATE_CORPORATE`); NAIA gets no PSGC because
+it spans Pasay and Parañaque. Diliman Doctors Hospital was researched but
+skipped: it has no Wikipedia article to cite.
+
+Bulk passes run against the local database on 2026-12-11 after the curated
+batches (reports in `var/reports/2026-12-11-*.json`): `fill-location-psgc`
+resolved 152,557 missing PSGC codes from source evidence (locations with
+coordinates but no PSGC fell from 137,759 to 16,490), and
+`refine-health-ownership` applied the NHFR sub-classification to 26,940
+health facilities. `fuse-attributes --apply` materialised the derived fusion
+layer (single-source/agreed/conflict rows retained) but filled only 16
+canonical fields: the remaining unknown ownership values are genuinely
+conflicted or unstated in sources and stay unknown by design.
+Not run: `fill-locations-from-osm` and the subtype normalisers crash with
+`MemoryError` when applying (they load the full facility graph as ORM
+objects; dry runs report 867 location fills, 123 school-subtype clears, and
+34 health-subtype clears respectively), and `fill-location-psgc-from-map`
+needs an OSM boundary import with no preserved PBF in `var/raw/`.
+
+Deterministic bulk curated matches (`2026-12-11-bulk-ched-*.jsonl`,
+`2026-12-11-bulk-nhfr-*.jsonl`, `2026-12-11-bulk-mapaaralan-*.jsonl`;
+132,147 records in 2,000-record chunks, `corr-2026-0109` onward) fill
+still-unknown canonical fields from preserved source directories by exact
+normalized name plus municipality PSGC, unique candidate only: CHED HEIDA
+types for 852 HEIs, DOH NHFR ownership/subtype/zip for matched health
+facilities (adapter mappings reused verbatim), and DepEd MaPaaralan 2019
+rows for 35,888 schools (every MaPaaralan operator is a DepEd division, so
+matched schools fill government / `NATIONAL_GOVERNMENT`). Conflicting
+proposals for the same attribute are dropped, ambiguous matches (931
+MaPaaralan, 234 NHFR, 6 CHED) are skipped, and subtype fills only replace
+generic `OTHER_*` values because a curated record cannot express a null
+observed subtype. Each chunk was applied as its own deterministic curated
+release; reapplying any chunk is a noop. The `auto-merge-duplicates` dry
+run was interrupted by repeated server/Docker restarts during the bulk
+apply and was not completed, so duplicate OSM rows were not consolidated
+in this batch.

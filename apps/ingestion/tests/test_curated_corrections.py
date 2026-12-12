@@ -367,6 +367,8 @@ def test_location_demotes_old_current(db_session, tmp_path: Path) -> None:
     path = _write(tmp_path, record)
     try:
         apply_curated(db_session, path, apply=True)
+        # Reapplying a location correction is a noop, not an observed mismatch.
+        assert apply_curated(db_session, path, apply=True)["noops"] == 1
         db_session.refresh(old_location)
         assert old_location.is_current is False
         assert old_location.valid_to is not None

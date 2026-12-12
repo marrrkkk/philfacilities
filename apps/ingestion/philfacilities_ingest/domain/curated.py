@@ -654,6 +654,17 @@ def _plan_record(session: Session, record: CorrectionRecord) -> PlannedCorrectio
             observed_matches = current is None
         else:
             observed_matches = _observed_location_matches(current, observed)
+        # A replay (current already equals the proposed value) is a noop, as in
+        # the scalar branches above; checking observed first would fail closed
+        # on every reapply of a location correction.
+        if _proposed_location_matches(current, proposed):
+            return PlannedCorrection(
+                record=record,
+                facility=facility,
+                noop=True,
+                current_location=current,
+                proposed_location=proposed,
+            )
         if not observed_matches:
             raise CuratedError(
                 OBSERVED_MISMATCH,
@@ -666,7 +677,7 @@ def _plan_record(session: Session, record: CorrectionRecord) -> PlannedCorrectio
         return PlannedCorrection(
             record=record,
             facility=facility,
-            noop=_proposed_location_matches(current, proposed),
+            noop=False,
             current_location=current,
             proposed_location=proposed,
         )
