@@ -135,9 +135,13 @@ When adding a filter: add it to the API query builder first with an API test; th
   barangay — the whole plan zooms from the previous framing to the new one
   over a time-based 650 ms ease (`cubic-bezier(0.22, 0.61, 0.36, 1)`, the
   timing the removed 3D camera used), applied as a CSS transform on the
-  shapes/markers group so paths are not regenerated per frame. Reduced-motion
-  users get the new framing instantly. The decorative marker pulse runs
-  briefly after the marker set changes and then settles to a static ring.
+  shapes/markers group so paths are not regenerated per frame. The plan also
+  pans and zooms like satellite: drag to pan (clicks after a drag are
+  suppressed), wheel/pinch/double-click to zoom around the cursor, arrow
+  keys to pan and `+`/`-` to zoom when the map is focused, and the Reset view
+  button returns to the fitted framing. Reduced-motion users get new
+  framings instantly. The decorative marker pulse runs briefly after the
+  marker set changes and then settles to a static ring.
 - Drill transitions have no blank state: the previous collection stays on screen
   until the next boundary file arrives, the child-area list updates immediately
   from the index, and no full-screen "Rendering…" overlay or facility spinner
