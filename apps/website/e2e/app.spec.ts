@@ -223,7 +223,7 @@ test.describe("directory", () => {
     page,
   }) => {
     await gotoHydrated(page, "/directory");
-    await page.locator("#site-search").fill("Mulanay");
+    await page.locator("#site-search").fill(SCHOOL_SEARCH);
     await page.getByRole("button", { name: "Search" }).click();
     await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
 
@@ -243,10 +243,10 @@ test.describe("directory", () => {
       .toBe("school");
     await expect
       .poll(() => new URL(page.url()).searchParams.get("q"))
-      .toBe("Mulanay");
+      .toBe(SCHOOL_SEARCH);
 
     await page.reload();
-    await expect(page.locator("#site-search")).toHaveValue("Mulanay");
+    await expect(page.locator("#site-search")).toHaveValue(SCHOOL_SEARCH);
     await expect(page.locator("#filter-type")).toHaveValue("school");
     await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
     await expect(page.getByText("Published facilities", { exact: true })).toHaveCount(0);
