@@ -1,7 +1,7 @@
 # Web app
 
 > **Implementation**: `apps/website/`
-> **Stack**: Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui primitives, MapLibre GL JS (facility profiles), Three.js atlas
+> **Stack**: Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui primitives, MapLibre GL JS (facility profiles)
 > **Data source**: the public API only, through `packages/api-client`
 > **See also**: [Public API](api.md) · [Design system](design-system.md) · [Data dictionary](data-dictionary.md)
 
@@ -20,7 +20,7 @@ redirects to `/facilities` at the edge.
 |---|---|
 | `/` | Landing page with search, measured coverage, entry points, and provenance explanation |
 | `/directory` | Searchable, filterable facility list with cursor pagination and a map link |
-| `/map` | Three-mode facility map: 3D (default), accessible 2D plan, and satellite imagery, with atlas region/province drill-down, filters, and facility markers |
+| `/map` | Two-mode facility map: accessible 2D plan (default) and satellite imagery, with atlas drill-down, filters, and facility markers |
 | `/explore` | Redirects to `/map`, preserving the drill state and mode |
 | `/facilities/[id]` | Canonical profile: classification, location, typed details, source evidence, assertions, history, warnings |
 | `/data` | Dataset catalogue with release, rights, publication, and quality state |
@@ -52,7 +52,7 @@ Route files live in `apps/website/src/app/`; reusable components in `apps/websit
 ```text
 browser → Next.js server component → lib/api.ts → API_BASE_URL → FastAPI /v1
 browser → /facilities/api/* → Next.js rewrite → API_BASE_URL → FastAPI /v1
-browser → 3D/2D/satellite map → /facilities/api/v1/facilities/map → FastAPI /v1
+browser → 2D/satellite map → /facilities/api/v1/facilities/map → FastAPI /v1
 browser → facility-profile map → MapLibre → OpenStreetMap tiles
 ```
 
@@ -78,16 +78,17 @@ When adding a filter: add it to the API query builder first with an API test; th
 ## 4. Map
 
 `apps/website/src/app/map/page.tsx` renders the client component
-`components/atlas/facility-atlas.tsx`. The 3D/2D drawing lives in
-`components/atlas/atlas-map.tsx`, `atlas-scene.tsx`, and `atlas-three.ts`;
-satellite imagery is rendered by `components/atlas/satellite-map.tsx`.
+`components/atlas/facility-atlas.tsx`. The 2D drawing lives in
+`components/atlas/atlas-map.tsx`; satellite imagery is rendered by
+`components/atlas/satellite-map.tsx`. (The Three.js 3D scene was removed;
+2D is the default presentation.)
 
-- `/map` has three modes, selected with `components/map/map-mode-switch.tsx`:
-  **3D** (default), **2D** (accessible SVG plan), and **Satellite** (real
-  imagery under the atlas boundaries). The URL records the mode as
-  `view=3d|2d|satellite`; 3D is omitted from generated links because it is the
-  default. `/explore` redirects to `/map` and preserves `r`, `p`, `m`, `b`, and
-  `view`, so older atlas links keep working.
+- `/map` has two modes, selected with `components/map/map-mode-switch.tsx`:
+  **2D** (default, accessible SVG plan) and **Satellite** (real imagery under
+  the atlas boundaries). The URL records the mode as `view=satellite` only;
+  2D is omitted from generated links because it is the default, and a legacy
+  `view=3d` is ignored. `/explore` redirects to `/map` and preserves `r`, `p`,
+  `m`, `b`, and `view`, so older atlas links keep working.
 - Satellite mode is not MapLibre. `satellite-map.tsx` draws Esri World Imagery
   raster tiles to a canvas, then overlays the current atlas boundaries,
   hover/selection states, and facility markers. Drag pans, wheel or pinch
@@ -105,13 +106,13 @@ satellite imagery is rendered by `components/atlas/satellite-map.tsx`.
   retries transient failures. The selected area's bounds frame the first
   request, so the initial fit does not trigger a second tile or marker request.
 - The area selector, breadcrumbs, child-area list, category totals, and recent
-  facilities are shared by all three modes. Directory links open satellite mode
+  facilities are shared by both modes. Directory links open satellite mode
   (`view=satellite`) and carry their filters; `/map` shows those filters as
   removable chips and forwards them to the map, list, and category queries.
   Clearing the chips removes only the facility filters, not the area selection.
 - Viewport queries to `/v1/facilities/map` abort stale requests. Points are
   returned up to 500; above that the server returns count clusters, so wide
-  views always draw markers. The 3D/2D request starts as soon as the national
+  views always draw markers. The 2D request starts as soon as the national
   bounds are known instead of waiting for the atlas index; deep links still
   wait for the index because the selected area's bounds come from it. Satellite
   mode requests markers for the current
@@ -126,29 +127,17 @@ satellite imagery is rendered by `components/atlas/satellite-map.tsx`.
   mapped area and recent facility remains reachable without reading the canvas.
   The map must remain usable if satellite tiles fail.
 
-### 3D and 2D atlas
+### 2D plan
 
 - `atlas-map.tsx` owns the accessible SVG plan view (Mercator projection,
   staggered shape fade-in, hover/focus labels, facility markers and count
-  clusters); when 3D is selected it mounts the Three.js scene in
-  `atlas-three.ts` / `atlas-scene.tsx`. Left-drag and one-finger drag pan
-  across the map plane; right-drag orbits/tilts; scroll or pinch zooms. The
-  scene uses `WebGPURenderer`, with three.js selecting a WebGL 2 backend
-  automatically when no WebGPU adapter is available; the active backend is
-  exposed as `data-atlas-backend` for diagnostics. The renderer caps device
-  pixel ratio, pauses when the map is off-screen, and only redraws when the
-  camera, data, or selection changes. The decorative marker pulse runs briefly
-  after the marker set changes and then settles to a static ring, so an idle
-  map stops rendering instead of forcing a continuous 60 fps loop. Camera
-  framing is time-based (650 ms) rather than a fixed fraction per frame, so a
-  slow device settles the transition in the same wall-clock time instead of
-  rendering for many seconds. The 3D scene stays mounted while the 2D plan is
-  shown, hidden from layout and paused by its intersection observer; switching
-  back is instant and keeps the camera, and only satellite (which replaces the
-  atlas with imagery) tears the scene down. Tessellated boundary geometry is
-  cached by collection, so revisiting an area does not rebuild every polygon.
-  Reduced-motion users get a static ring and no rise animation. If neither
-  backend initializes, the component falls back to the SVG plan view.
+  clusters). When the framing changes — drilling into an area or focusing a
+  barangay — the whole plan zooms from the previous framing to the new one
+  over a time-based 650 ms ease (`cubic-bezier(0.22, 0.61, 0.36, 1)`, the
+  timing the removed 3D camera used), applied as a CSS transform on the
+  shapes/markers group so paths are not regenerated per frame. Reduced-motion
+  users get the new framing instantly. The decorative marker pulse runs
+  briefly after the marker set changes and then settles to a static ring.
 - Drill transitions have no blank state: the previous collection stays on screen
   until the next boundary file arrives, the child-area list updates immediately
   from the index, and no full-screen "Rendering…" overlay or facility spinner
@@ -176,7 +165,7 @@ satellite imagery is rendered by `components/atlas/satellite-map.tsx`.
   category or area from an assumption. If a hand-written `b` is not in the
   loaded municipality, the client clears it without discarding the parent link.
 - `e2e/atlas.spec.ts` covers the five-level drill-down, barangay selection and
-  reset, marker selection, all three modes, satellite tile failure, and the
+  reset, marker selection, both modes, satellite tile failure, and the
   390 px mobile layout.
 
 ### Basemaps
@@ -253,7 +242,7 @@ pnpm --filter @philfacilities/website capture:responsive
 pnpm --filter @philfacilities/website check:responsive
 ```
 
-`apps/website/e2e/app.spec.ts` covers search, filters, profiles, map mode switching, satellite tile failure, directory filters on the map, mobile navigation, accessibility (axe), CSP nonce, the same-origin API proxy, the root redirect, keyboard focus, responsive capture, and precision labels. `e2e/atlas.spec.ts` covers the `/map` drill-down, drill transitions without a rendering overlay, marker selection, 3D/2D/satellite modes, cluster division on zoom, reset, and mobile layout. E2E defaults to the real local database; CI overrides fixture names/IDs for its synthetic demo. The 2026-12-03 [performance pass](operations/evidence/2026-12-03-web-performance/README.md) records the before/after measurements for streaming coverage, typeahead, satellite tiles, and the school-profile request reduction.
+`apps/website/e2e/app.spec.ts` covers search, filters, profiles, map mode switching, satellite tile failure, directory filters on the map, mobile navigation, accessibility (axe), CSP nonce, the same-origin API proxy, the root redirect, keyboard focus, responsive capture, and precision labels. `e2e/atlas.spec.ts` covers the `/map` drill-down, drill transitions without a rendering overlay, marker selection, 2D/satellite modes, cluster division on zoom, reset, and mobile layout. E2E defaults to the real local database; CI overrides fixture names/IDs for its synthetic demo. The 2026-12-03 [performance pass](operations/evidence/2026-12-03-web-performance/README.md) records the before/after measurements for streaming coverage, typeahead, satellite tiles, and the school-profile request reduction.
 
 ## 11. Environment
 
