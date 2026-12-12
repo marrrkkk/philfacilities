@@ -13,21 +13,20 @@ export function RecordHistory({ changes }: { changes: ChangeListResponse | null 
       description="Only measured changes to the PhilFacilities record are shown. Source agency updates are represented by new releases, not this timeline."
     >
       {events.length > 0 ? (
-        <ol className="border-l-2 border-border pl-5">
+        <ol className="m-0 list-none p-0">
           {events.map((event: ChangeEvent) => (
-            <li key={event.id} className="relative pb-6 last:pb-0">
-              <span aria-hidden="true" className="absolute -left-[1.7rem] top-1.5 size-3 border-2 border-white bg-primary" />
-              <p className="font-ui text-sm font-bold">{titleCase(event.change_type)}</p>
-              <p className="mt-1 font-sans text-xs text-muted-foreground">
+            <li key={event.id} className="border-b border-[#cecece] py-[15px] last:border-b-0">
+              <p className="mb-0 font-sans text-[19px] font-bold leading-[25px]">{titleCase(event.change_type)}</p>
+              <p className="mb-0 mt-[5px] font-sans text-base leading-[20px] text-[#484949]">
                 {formatDateTime(event.changed_at)} · {event.changed_by}
               </p>
               {event.attribute_name ? (
-                <p className="mt-1 font-sans text-sm">
+                <p className="mb-0 mt-[5px] font-sans text-[19px] leading-[25px]">
                   {event.attribute_name}: {JSON.stringify(event.old_value)} →{" "}
                   {JSON.stringify(event.new_value)}
                 </p>
               ) : (
-                <pre className="mt-2 overflow-x-auto border border-border bg-secondary p-2 font-mono text-xs" tabIndex={0} aria-label="Change event value">
+                <pre className="mb-0 mt-[10px] overflow-x-auto border-l-[10px] border-[#cecece] bg-[#f3f3f3] p-[15px] font-mono text-base leading-[25px]" tabIndex={0} aria-label="Change event value">
                   {JSON.stringify(event.new_value, null, 2)}
                 </pre>
               )}
@@ -35,7 +34,7 @@ export function RecordHistory({ changes }: { changes: ChangeListResponse | null 
           ))}
         </ol>
       ) : (
-        <p className="font-sans text-sm text-muted-foreground">No history events are available for this record.</p>
+        <p className="mb-0 font-sans text-[19px] leading-[25px] text-[#484949]">No history events are available for this record.</p>
       )}
     </Section>
   );

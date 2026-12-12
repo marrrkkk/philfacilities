@@ -13,50 +13,50 @@ export function SourceClaims({ assertions }: { assertions: AttributeAssertionOut
     >
       {assertions.length > 0 ? (
         <>
-          <div className="table-scroll border border-border" role="region" aria-label="Field-level source claims" tabIndex={0}>
-            <table className="w-full min-w-[52rem] border-collapse text-left font-sans text-sm">
-              <thead className="bg-secondary font-ui text-xs uppercase tracking-wide text-muted-foreground">
+          <div className="table-scroll" role="region" aria-label="Field-level source claims" tabIndex={0}>
+            <table className="w-full min-w-[52rem]">
+              <thead>
                 <tr>
-                  <th className="border-b border-border p-3">Field</th>
-                  <th className="border-b border-border p-3">Claimed value</th>
-                  <th className="border-b border-border p-3">Source</th>
-                  <th className="border-b border-border p-3">Record / release</th>
-                  <th className="border-b border-border p-3">Asserted</th>
+                  <th scope="col">Field</th>
+                  <th scope="col">Claimed value</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">Record / release</th>
+                  <th scope="col">Asserted</th>
                 </tr>
               </thead>
               <tbody>
                 {assertions.slice(0, ASSERTION_PREVIEW_LIMIT).map((claim) => (
                   <tr key={claim.id}>
-                    <td className="border-b border-border p-3 font-mono text-xs">
+                    <td className="font-mono">
                       {claim.attribute}
                       {claim.source_field && claim.source_field !== claim.attribute ? (
-                        <span className="mt-1 block text-muted-foreground">source field: {claim.source_field}</span>
+                        <span className="mt-[5px] block font-sans text-base leading-[20px] text-[#484949]">source field: {claim.source_field}</span>
                       ) : null}
                     </td>
-                    <td className="border-b border-border p-3">{claim.normalized_value ?? claim.raw_value ?? "Unknown"}</td>
-                    <td className="border-b border-border p-3">
-                      <span className="font-ui text-sm font-bold">{claim.source.agency}</span>
-                      <span className="mt-1 block text-xs text-muted-foreground">{claim.source.dataset}</span>
+                    <td >{claim.normalized_value ?? claim.raw_value ?? "Unknown"}</td>
+                    <td >
+                      <span className="font-sans font-bold">{claim.source.agency}</span>
+                      <span className="mt-[5px] block font-sans text-base leading-[20px] text-[#484949]">{claim.source.dataset}</span>
                     </td>
-                    <td className="border-b border-border p-3 text-xs">
+                    <td >
                       <code>{claim.source.source_record_id}</code>
-                      <span className="mt-1 block text-muted-foreground">{claim.source.release_label}</span>
+                      <span className="mt-[5px] block font-sans text-base leading-[20px] text-[#484949]">{claim.source.release_label}</span>
                     </td>
-                    <td className="border-b border-border p-3 text-xs">{formatDateTime(claim.asserted_at)}</td>
+                    <td >{formatDateTime(claim.asserted_at)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           {assertions.length > ASSERTION_PREVIEW_LIMIT ? (
-            <p className="mt-3 font-sans text-xs text-muted-foreground">
+            <p className="mb-0 mt-[15px] font-sans text-base leading-[20px] text-[#484949]">
               Showing {ASSERTION_PREVIEW_LIMIT} of {assertions.length} loaded claims. Use the API assertions
               endpoint with an attribute filter for the full set.
             </p>
           ) : null}
         </>
       ) : (
-        <p className="font-sans text-sm text-muted-foreground">
+        <p className="mb-0 font-sans text-[19px] leading-[25px] text-[#484949]">
           No field-level claims are published for this record. The source table below still
           lists the linked source records.
         </p>

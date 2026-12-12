@@ -35,12 +35,12 @@ export function QualityWarnings({
           ))}
         </ul>
       ) : (
-        <p className="font-sans text-sm text-muted-foreground">
+        <p className="mb-0 font-sans text-[19px] leading-[25px] text-[#484949]">
           No record-level quality warnings are open for this facility. This does not prove the
           source is complete.
         </p>
       )}
-      <dl className="mt-4">
+      <dl className="mt-[20px]">
         <DataRow label="Identity status">{titleCase(facility.quality.identity_status)}</DataRow>
         <DataRow label="Location precision">
           {PRECISION_LABELS[facility.quality.location_precision] ?? facility.quality.location_precision}

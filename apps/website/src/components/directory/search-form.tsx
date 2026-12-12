@@ -63,7 +63,7 @@ export function SearchForm({
             </Select>
           </>
         ) : null}
-        <Button type="submit" variant="blue" className="h-12 shrink-0 px-5">
+        <Button type="submit" variant="primary" className="h-12 shrink-0 px-5">
           <Search aria-hidden="true" />
           Search
         </Button>

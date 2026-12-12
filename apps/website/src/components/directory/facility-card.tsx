@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowUpRight, MapPin } from "lucide-react";
 
 import type { FacilitySummary } from "@/lib/api";
 
@@ -62,28 +61,28 @@ export function FacilityCard({
     .filter((entry, index, all) => all.findIndex((item) => item.label === entry.label) === index);
 
   return (
-    <article className="group border-b border-border bg-white">
-      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
+    <article className="group border-b border-[#cecece]">
+      <div className="flex flex-col gap-[15px] py-[20px] sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="mb-2 flex flex-wrap gap-1.5">
-            <Badge tone={facility.facility_type === "school" ? "default" : "outline"}>
+            <Badge tone={facility.facility_type === "school" ? "default" : "outline"} className="text-[14px] leading-[20px]">
               {categoryLabel}
             </Badge>
             {facility.facility_subtype ? (
-              <Badge tone="muted">{subtypeLabel ?? facility.facility_subtype}</Badge>
+              <Badge tone="muted" className="text-[14px] leading-[20px]">{subtypeLabel ?? facility.facility_subtype}</Badge>
             ) : null}
-            <Badge tone={facility.inclusion_class === "GOVERNMENT_FACILITY" ? "default" : "outline"}>
+            <Badge tone={facility.inclusion_class === "GOVERNMENT_FACILITY" ? "default" : "outline"} className="text-[14px] leading-[20px]">
               {inclusionLabel}
             </Badge>
-            <Badge tone="muted">{titleCase(facility.ownership_type)}</Badge>
-            {facility.is_synthetic ? <Badge tone="sun">Synthetic demo</Badge> : null}
+            <Badge tone="muted" className="text-[14px] leading-[20px]">{titleCase(facility.ownership_type)}</Badge>
+            {facility.is_synthetic ? <Badge tone="sun" className="text-[14px] leading-[20px]">Synthetic demo</Badge> : null}
           </div>
           {(facility.functions ?? []).length > 0 ? (
-            <p className="mb-2 font-ui text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="mb-[10px] font-sans text-base leading-[20px] text-[#484949]">
               {(facility.functions ?? []).map((value) => titleCase(value)).join(" · ")}
             </p>
           ) : null}
-          <h3 className="font-display text-2xl font-bold leading-tight">
+          <h3 className="font-sans text-[24px] font-bold leading-[30px]">
             <Link
               href={`/facilities/${facility.slug ?? facility.id}`}
               className="no-underline hover:underline hover:decoration-2 hover:underline-offset-4"
@@ -92,7 +91,7 @@ export function FacilityCard({
             </Link>
           </h3>
           {facility.parent ? (
-            <p className="mt-1 font-sans text-sm text-muted-foreground">
+            <p className="mb-0 mt-[5px] font-sans text-base leading-[20px] text-[#484949]">
               Part of{" "}
               <Link
                 href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
@@ -102,9 +101,8 @@ export function FacilityCard({
               </Link>
             </p>
           ) : null}
-          <div className="mt-3 grid gap-2 font-sans text-sm text-muted-foreground">
-            <p className="flex items-start gap-2">
-              <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+          <div className="mt-[10px] grid gap-[10px] font-sans text-base leading-[20px] text-[#484949]">
+            <p className="m-0">
               <span>
                 {place ? `${place} · ` : "Geography not linked · "}
                 {latitude != null && longitude != null
@@ -113,8 +111,8 @@ export function FacilityCard({
               </span>
             </p>
             {registryRefs.length > 0 ? (
-              <p className="font-ui text-xs">
-                <span className="font-semibold uppercase tracking-wide">Registry ID:</span>{" "}
+              <p className="m-0 font-sans text-base leading-[20px]">
+                <span className="font-bold text-[#0b0c0c]">Registry ID:</span>{" "}
                 {registryRefs.map(({ ref, label }, index) => (
                   <span key={`${ref.dataset_slug}:${ref.source_record_id}`}>
                     {index > 0 ? " · " : ""}
@@ -133,11 +131,10 @@ export function FacilityCard({
         </div>
         <Link
           href={`/facilities/${facility.slug ?? facility.id}`}
-          className="inline-flex shrink-0 items-center gap-1 font-ui text-sm font-bold text-primary no-underline hover:underline"
+          className="shrink-0 font-sans text-base leading-[20px]"
           aria-label={`View profile for ${facility.display_name}`}
         >
           View profile
-          <ArrowUpRight aria-hidden="true" className="size-4" />
         </Link>
       </div>
     </article>

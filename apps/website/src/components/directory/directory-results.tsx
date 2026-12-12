@@ -36,10 +36,10 @@ function RecentFacilityRow({ facility }: { facility: FacilitySummary }) {
     INCLUSION_CLASS_LABELS[facility.inclusion_class] ?? titleCase(facility.inclusion_class);
 
   return (
-    <article className="border-b border-border py-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-8">
+    <article className="border-b border-[#cecece] py-[20px]">
+      <div className="flex flex-col gap-[15px] sm:flex-row sm:items-start sm:justify-between sm:gap-[30px]">
         <div className="min-w-0">
-          <h3 className="font-display text-xl font-bold leading-tight">
+          <h3 className="font-sans text-[24px] font-bold leading-[30px]">
             <Link
               href={`/facilities/${facility.slug ?? facility.id}`}
               className="no-underline hover:underline hover:decoration-2 hover:underline-offset-4"
@@ -48,29 +48,25 @@ function RecentFacilityRow({ facility }: { facility: FacilitySummary }) {
             </Link>
           </h3>
           {facility.parent ? (
-            <p className="mt-1 font-sans text-sm text-muted-foreground">
+            <p className="mb-0 mt-[5px] font-sans text-base leading-[20px] text-[#484949]">
               Part of{" "}
-              <Link
-                href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
-                className="font-medium text-primary underline-offset-4 hover:underline"
-              >
+              <Link href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}>
                 {facility.parent.display_name}
               </Link>
             </p>
           ) : null}
-          <p className="mt-1 font-sans text-sm leading-relaxed text-muted-foreground">
+          <p className="mb-0 mt-[5px] font-sans text-base leading-[20px] text-[#484949]">
             {titleCase(facility.facility_type)} · {inclusion}
             {place ? ` · ${place}` : " · Geography not linked"}
             {facility.source_refs?.length ? ` · ${formatSourceRef(facility.source_refs[0])}` : ""}
           </p>
-          <p className="mt-1 font-ui text-xs text-muted-foreground">
-            {agency ? titleCase(agency) : "Unattributed source"} /{" "}
-            {titleCase(facility.facility_type)}
+          <p className="mb-0 mt-[5px] font-sans text-base leading-[20px] text-[#484949]">
+            {agency ? titleCase(agency) : "Unattributed source"} / {titleCase(facility.facility_type)}
           </p>
         </div>
-        <div className="shrink-0 font-ui text-xs text-muted-foreground sm:text-right">
-          <p>Updated {formatDate(facility.updated_at)}</p>
-          <p className="mt-1">{formatNumber(facility.source_count)} source records</p>
+        <div className="shrink-0 font-sans text-base leading-[20px] text-[#484949] sm:text-right">
+          <p className="m-0">Updated {formatDate(facility.updated_at)}</p>
+          <p className="mb-0 mt-[5px]">{formatNumber(facility.source_count)} source records</p>
         </div>
       </div>
     </article>
@@ -93,7 +89,7 @@ export function DirectoryResults({
   // A client-side search never re-renders the server component, so filterParams
   // still holds the landing sort ("updated"). Use the live response's sort for
   // links: a relevance cursor must never be paired with sort=updated.
-  const currentParams = {
+  const currentParams: DirectoryFilterParams = {
     ...filterParams,
     sort: result?.sort ?? filterParams.sort,
     q: query || undefined,
@@ -103,8 +99,8 @@ export function DirectoryResults({
     // The filterable map presentation is the satellite mode; 3D remains the
     // default when someone opens /map directly.
     view: "satellite",
-    // The map only shows records with coordinates, so a "no coordinates"
-    // directory result cannot produce a useful mapped subset.
+    // The map only shows records with coordinates as markers, so a
+    // "no coordinates" directory result cannot produce a useful mapped subset.
     has_coordinates: filterParams.has_coordinates === "true" ? "true" : undefined,
   };
   const filters = query ? [`Search: ${query}`, ...activeFilters] : activeFilters;
@@ -115,18 +111,18 @@ export function DirectoryResults({
   if (!browsing) {
     return (
       <section aria-labelledby="recent-heading" className="mt-6">
-        <div className="flex flex-col gap-3 border-b border-foreground pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-[15px] border-b border-[#0b0c0c] pb-[15px] sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="eyebrow text-primary">Latest published records</p>
-            <h2 id="recent-heading" className="mt-1 font-display text-3xl font-extrabold tracking-tight">
+            <p className="eyebrow mb-[5px]">Latest published records</p>
+            <h2 id="recent-heading" className="mb-[10px] font-sans text-[36px] font-bold leading-[40px]">
               Recently updated
             </h2>
-            <p className="mt-1 font-sans text-sm text-muted-foreground">
+            <p className="mb-0 font-sans text-[19px] leading-[25px]">
               The newest published records in the canonical registry.
             </p>
           </div>
-          <Link href="/data" className="inline-flex items-center gap-1 font-ui text-sm font-bold text-primary no-underline hover:underline">
-            Browse all datasets <span aria-hidden="true">→</span>
+          <Link href="/data" className="font-sans text-[19px] leading-[25px]">
+            Browse all datasets
           </Link>
         </div>
         {error ? (
@@ -141,7 +137,7 @@ export function DirectoryResults({
             {recentItems.slice(0, 6).map((facility) => (
               <RecentFacilityRow key={facility.id} facility={facility} />
             ))}
-            <p className="mt-4 font-sans text-xs text-muted-foreground">
+            <p className="mb-0 mt-[15px] font-sans text-base leading-[20px] text-[#484949]">
               An empty search result is not evidence that a facility does not exist; it means no
               matching source record is published here.
             </p>

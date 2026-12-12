@@ -1,7 +1,4 @@
-import { ArrowRight, BarChart3, Database, Download, FileCheck2, GitBranch, Layers, LockKeyhole, Search, ShieldCheck } from "lucide-react";
-
 import { DocSection, Note } from "@/components/methodology/methodology-doc";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   connectorCards,
   evidenceLabels,
@@ -11,18 +8,14 @@ import {
   sourceStages,
 } from "@/lib/methodology";
 
-const stageIcons = [Search, Download, Database, FileCheck2, ShieldCheck, Layers, GitBranch, LockKeyhole, BarChart3];
-
 function CopyCards({ cards }: { cards: { title: string; body: string }[] }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-x-[30px] gap-y-[20px] sm:grid-cols-2">
       {cards.map((card) => (
-        <Card key={card.title}>
-          <CardContent>
-            <p className="font-ui text-sm font-bold">{card.title}</p>
-            <p className="mt-2 font-sans text-sm leading-relaxed text-muted-foreground">{card.body}</p>
-          </CardContent>
-        </Card>
+        <div key={card.title}>
+          <h3 className="mb-[10px] font-sans text-[19px] font-bold leading-[25px]">{card.title}</h3>
+          <p className="mb-0 font-sans text-[19px] leading-[25px]">{card.body}</p>
+        </div>
       ))}
     </div>
   );
@@ -34,52 +27,37 @@ export function PipelineSection() {
       id="pipeline"
       number={1}
       title="The steps, in order"
-      lede="A file goes through nine stages before it reaches the directory. Each one has a specific check, and none of them decides on its own that a record may be published."
+      lede="A file goes through nine stages before it reaches the directory. Each stage has one check. No stage on its own grants permission to publish."
     >
-      <div className="border border-border bg-secondary p-4">
-        <p className="eyebrow text-muted-foreground">Where the data goes</p>
-        <ol className="mt-3 flex flex-wrap items-center gap-2">
+      <div>
+        <h3 className="mb-[10px] font-sans text-[19px] font-bold leading-[25px]">Where the data goes</h3>
+        <p className="mb-[10px] font-sans text-[19px] leading-[25px]">
           {layerFlow.map((layer, index) => (
-            <li key={layer} className="flex items-center gap-2">
-              <span className="border border-primary bg-white px-2 py-1 font-ui text-[11px] font-bold uppercase tracking-wide text-primary">
-                {layer}
-              </span>
-              {index < layerFlow.length - 1 ? <ArrowRight aria-hidden="true" className="size-3 text-muted-foreground" /> : null}
-            </li>
+            <span key={layer}>
+              {index > 0 ? <span aria-hidden="true"> → </span> : null}
+              {layer}
+            </span>
           ))}
-        </ol>
-        <p className="mt-3 font-sans text-xs leading-relaxed text-muted-foreground">
-          The site, the map, the downloads and the MCP server all read from that API. None of
-          them writes to the database behind it.
+        </p>
+        <p className="mb-0 font-sans text-base leading-[20px] text-[#484949]">
+          The site, the map, the downloads and the MCP server all read from that API. None of them
+          writes to the database behind it.
         </p>
       </div>
 
-      <ol className="space-y-4">
-        {pipelineStages.map((stage, index) => {
-          const Icon = stageIcons[index];
-          return (
-            <li key={stage.number}>
-              <Card>
-                <CardHeader className="flex flex-row items-start gap-4">
-                  <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center border border-primary font-ui text-xs font-bold text-primary">
-                    {stage.number}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <CardTitle className="text-xl">{stage.title}</CardTitle>
-                    <p className="mt-1 font-sans text-sm text-muted-foreground">{stage.summary}</p>
-                  </div>
-                  <Icon aria-hidden="true" className="size-5 shrink-0 text-primary" />
-                </CardHeader>
-                <CardContent>
-                  <p className="font-sans text-sm leading-relaxed text-slate-alt">{stage.detail}</p>
-                  <p className="mt-3 border-l-2 border-accent pl-3 font-ui text-xs font-bold leading-relaxed text-foreground">
-                    Guardrail: {stage.guardrail}
-                  </p>
-                </CardContent>
-              </Card>
-            </li>
-          );
-        })}
+      <ol className="m-0 space-y-[30px] p-0">
+        {pipelineStages.map((stage) => (
+          <li key={stage.number} className="list-none">
+            <h3 className="mb-[10px] font-sans text-[24px] font-bold leading-[30px]">
+              {stage.number}. {stage.title}
+            </h3>
+            <p className="mb-[10px] font-sans text-[19px] font-bold leading-[25px]">{stage.summary}</p>
+            <p className="mb-[15px] font-sans text-[19px] leading-[25px]">{stage.detail}</p>
+            <p className="mb-0 border-l-[10px] border-[#cecece] pl-[15px] font-sans text-[19px] leading-[25px]">
+              <strong>Guardrail:</strong> {stage.guardrail}
+            </p>
+          </li>
+        ))}
       </ol>
     </DocSection>
   );
@@ -91,51 +69,45 @@ export function DiscoverySection() {
       id="discovery"
       number={2}
       title="Finding sources"
-      lede="We write down what we actually saw: the file, the page, the access barrier, the rights finding. Keeping those separate makes it clear later why we used a dataset, trimmed it or left it alone."
+      lede="The register records what was checked: the file or page, the access barrier, and the rights finding. Keeping those facts separate shows why a dataset was used, trimmed or left alone."
     >
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle>Evidence grades</CardTitle></CardHeader>
-          <CardContent className="space-y-2 font-sans text-xs leading-relaxed text-muted-foreground">
+      <div className="grid gap-x-[30px] gap-y-[30px] lg:grid-cols-2">
+        <div>
+          <h3 className="mb-[15px] font-sans text-[24px] font-bold leading-[30px]">Evidence grades</h3>
+          <dl className="m-0">
             {evidenceLabels.map((item) => (
-              <p key={item.term}>
-                <strong className="font-ui text-foreground">{item.term}:</strong> {item.value}
-              </p>
+              <div
+                key={item.term}
+                className="flex flex-wrap gap-x-[20px] gap-y-[5px] border-b border-[#cecece] py-[10px]"
+              >
+                <dt className="w-full font-sans text-[19px] font-bold leading-[25px] sm:w-1/3">{item.term}</dt>
+                <dd className="m-0 min-w-0 flex-1 font-sans text-[19px] leading-[25px]">{item.value}</dd>
+              </div>
             ))}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>One step at a time</CardTitle></CardHeader>
-          <CardContent>
-            <ol className="flex flex-wrap gap-1.5">
-              {sourceStages.map((stage, index) => (
-                <li key={stage} className="border border-border bg-secondary px-2 py-1 font-mono text-[10px] font-bold text-primary">
-                  {String(index + 1).padStart(2, "0")} {stage}
-                </li>
-              ))}
-            </ol>
-            <p className="mt-4 font-sans text-sm leading-relaxed text-muted-foreground">
-              Blockers are tracked separately: ACCESS_BLOCKED, HUMAN_DOWNLOAD_REQUIRED,
-              FOI_REQUIRED, AGREEMENT_REQUIRED, RIGHTS_UNKNOWN, PARTIAL_COVERAGE and
-              STALE_SOURCE. A homepage that loads says nothing about whether its data
-              endpoint works.
-            </p>
-            <div className="mt-4 border-t border-border pt-3">
-              <p className="font-ui text-xs font-bold uppercase tracking-wide">Source roles</p>
-              <p className="mt-2 font-sans text-sm leading-relaxed text-muted-foreground">
-                Facility of record, official directory, project or inventory, GIS layer,
-                enrichment source, or a custodian we have not checked yet. If an agency lists
-                a private clinic, it stays private. The publisher is not the owner unless the
-                source says so.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+          </dl>
+        </div>
+        <div>
+          <h3 className="mb-[15px] font-sans text-[24px] font-bold leading-[30px]">One step at a time</h3>
+          <p className="mb-[10px] font-sans text-[19px] leading-[25px]">
+            A source moves through nine states: {sourceStages.join(" → ")}. It does not skip steps.
+          </p>
+          <p className="mb-[10px] font-sans text-[19px] leading-[25px]">
+            Blockers are tracked separately: ACCESS_BLOCKED, HUMAN_DOWNLOAD_REQUIRED, FOI_REQUIRED,
+            AGREEMENT_REQUIRED, RIGHTS_UNKNOWN, PARTIAL_COVERAGE and STALE_SOURCE. A homepage that
+            loads says nothing about whether its data endpoint works.
+          </p>
+          <h4 className="mb-[10px] font-sans text-[19px] font-bold leading-[25px]">Source roles</h4>
+          <p className="mb-0 font-sans text-[19px] leading-[25px]">
+            Facility of record, official directory, project or inventory, GIS layer, enrichment
+            source, or a custodian not yet checked. If an agency lists a private clinic, it stays
+            private. The publisher is not the owner unless the source says so.
+          </p>
+        </div>
       </div>
       <Note title="Blocked sources stay on the list">
-        If a source is skipped, we keep it in the register with the reason and the official
-        route someone else can use. We check it again on a schedule. We do not pretend a
-        login wall or a CAPTCHA is an open download.
+        If a source is skipped, it stays in the register with the reason and the official route
+        someone else can use. It is checked again on a schedule. A login wall or a CAPTCHA is not
+        treated as an open download.
       </Note>
     </DocSection>
   );
@@ -147,23 +119,21 @@ export function AcquisitionSection() {
       id="acquisition"
       number={3}
       title="Getting the file"
-      lede="We fetch one specific artifact: the dated file, result set or map layer we inspected. Connectors do the fetching. They do not decide what the rows mean."
+      lede="We fetch one specific artifact: the dated file, result set or map layer that was inspected. Connectors fetch. They do not decide what the rows mean."
     >
       <CopyCards cards={connectorCards} />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-x-[30px] gap-y-[20px] lg:grid-cols-3">
         {skipReasonGroups.map((group) => (
-          <Card key={group.title}>
-            <CardHeader><CardTitle className="text-base">{group.title}</CardTitle></CardHeader>
-            <CardContent>
-              <p className="font-mono text-[11px] leading-relaxed text-muted-foreground">{group.codes}</p>
-            </CardContent>
-          </Card>
+          <div key={group.title}>
+            <h3 className="mb-[10px] font-sans text-[19px] font-bold leading-[25px]">{group.title}</h3>
+            <p className="mb-0 font-mono text-sm leading-[20px] text-[#484949]">{group.codes}</p>
+          </div>
         ))}
       </div>
-      <p className="font-sans text-sm leading-relaxed text-muted-foreground">
-        Each attempt adds a source check with the final URL, HTTP status, ETag,
-        Last-Modified, content length, checksum, how long it took and when to check again. A
-        check that succeeds only tells us the source is reachable. It publishes nothing.
+      <p className="mb-0 font-sans text-[19px] leading-[25px]">
+        Each attempt adds a source check with the final URL, HTTP status, ETag, Last-Modified,
+        content length, checksum, duration and the next check date. A successful check shows the
+        source is reachable. It publishes nothing.
       </p>
     </DocSection>
   );

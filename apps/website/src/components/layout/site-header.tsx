@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
 
 const links = [
   { href: "/directory", label: "Directory" },
@@ -18,15 +17,14 @@ const links = [
   { href: "/about", label: "About" },
 ];
 
-function BrandMark() {
-  return (
-    <span className="relative inline-flex size-10 shrink-0 items-center justify-center border border-white/70 bg-white text-blue-dark">
-      <span className="font-display text-[15px] font-extrabold leading-none tracking-tight">PF</span>
-      <span aria-hidden="true" className="absolute -right-1 -top-1 size-2 bg-accent" />
-    </span>
-  );
-}
-
+/**
+ * Single-bar header in the GOV.UK refreshed-brand style: brand-blue bar with
+ * the PhilFacilities wordmark at left and white navigation items at right on
+ * the same row. PhilFacilities is not on a gov.uk domain, so it uses its own
+ * PF mark/wordmark (generic-header pattern) instead of the GOV.UK logotype.
+ * The active item carries a 5px white underline; below the tablet breakpoint
+ * the list collapses behind a Menu toggle.
+ */
 export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -47,86 +45,81 @@ export function SiteHeader() {
   }, [open]);
 
   const isActive = (href: string) =>
-    pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+    !!pathname && (pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)));
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/15 bg-header/94 text-white backdrop-blur-md">
-      <div className="container-page flex h-[var(--header-height)] items-center gap-3">
-        <Link
-          href="/"
-          className="flex min-w-0 items-center gap-3 text-white no-underline"
-        >
-          <BrandMark />
-          <span className="hidden items-center gap-3 sm:flex">
-            <span aria-hidden="true" className="h-8 w-px bg-white/30" />
-            <span className="font-display text-lg font-bold leading-none tracking-tight">
-              Phil<span className="text-accent">Facilities</span>
-            </span>
-          </span>
-        </Link>
-
-        <nav aria-label="Main navigation" className="ml-6 hidden items-center gap-7 nav:flex">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              aria-current={isActive(link.href) ? "page" : undefined}
-              className={cn(
-                "font-ui text-[15px] font-semibold leading-none text-white/80 no-underline transition-colors hover:text-white",
-                isActive(link.href) && "text-white underline decoration-accent decoration-2 underline-offset-8",
-              )}
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="ml-auto flex items-center gap-2">
+    <header className="sticky top-0 z-50 bg-[#1d70b8] text-white">
+      <div className="container-page">
+        <div className="flex flex-wrap items-center pb-3 pt-4">
           <Link
-            href="/directory"
-            className={cn(buttonVariants({ variant: "primary" }), "hidden no-underline nav:inline-flex")}
+            href="/"
+            className="inline-flex items-center gap-[7px] font-sans text-white no-underline visited:text-white hover:text-white"
           >
-            Browse facilities
-          </Link>
-          <button
-            ref={menuButtonRef}
-            type="button"
-            className="inline-flex h-10 items-center gap-2 border border-white/40 bg-transparent px-3 font-ui text-[15px] font-bold text-white hover:border-white hover:bg-white/10 nav:hidden"
-            aria-expanded={open}
-            aria-controls={panelId}
-            onClick={() => setOpen((value) => !value)}
-          >
-            {open ? <X aria-hidden="true" className="size-4" /> : <Menu aria-hidden="true" className="size-4" />}
-            {open ? "Close" : "Menu"}
-          </button>
-        </div>
-      </div>
-
-      {open ? (
-        <div id={panelId} className="border-t border-white/15 bg-blue-dark nav:hidden">
-          <nav aria-label="Mobile navigation" className="container-page flex flex-col">
-            {links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={isActive(link.href) ? "page" : undefined}
-                onClick={() => setOpen(false)}
-                className="flex min-h-[52px] items-center justify-between border-b border-white/15 font-ui text-[17px] font-semibold text-white no-underline"
-              >
-                {link.label}
-                <ArrowUpRight aria-hidden="true" className="size-4 text-white/60" />
-              </Link>
-            ))}
-            <Link
-              href="/directory"
-              onClick={() => setOpen(false)}
-              className="my-4 inline-flex h-10 items-center justify-center border border-accent bg-accent px-4 font-ui text-[15px] font-bold text-foreground no-underline"
+            <span
+              aria-hidden="true"
+              className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center bg-white text-[15px] font-bold leading-none text-[#1d70b8]"
             >
-              Browse facilities
-            </Link>
+              PF
+            </span>
+            <span className="text-[31px] font-bold leading-none tracking-[-0.015em]">
+              Phil<span aria-hidden="true" className="text-[#00ffe0]">·</span>Facilities
+            </span>
+          </Link>
+
+          <div className="ml-auto nav:hidden">
+            <button
+              ref={menuButtonRef}
+              type="button"
+              className="flex h-[31px] items-center gap-[5px] font-sans text-[19px] font-bold leading-[25px] text-white no-underline hover:text-white nav:hidden"
+              aria-expanded={open}
+              aria-controls={panelId}
+              onClick={() => setOpen((value) => !value)}
+            >
+              Menu
+              <ChevronDown
+                aria-hidden="true"
+                className={cn("size-5 transition-transform", open && "rotate-180")}
+              />
+            </button>
+          </div>
+
+          <nav
+            id={panelId}
+            aria-label="Main navigation"
+            className={cn(
+              "w-full nav:ml-auto nav:w-auto nav:flex nav:flex-wrap nav:items-center",
+              open ? "flex flex-col" : "hidden nav:flex",
+            )}
+          >
+            <ul className="m-0 flex list-none flex-col p-0 font-sans text-[19px] leading-[25px] nav:flex-row nav:flex-wrap nav:items-center">
+              {links.map((link) => {
+                const active = isActive(link.href);
+                return (
+                  <li
+                    key={link.href}
+                    className={cn(
+                      "nav:ml-[24px] nav:first:ml-0",
+                      active &&
+                        "border-l-[5px] border-white pl-[10px] nav:border-l-0 nav:pl-0 nav:shadow-[inset_0_-5px_0_#ffffff]",
+                    )}
+                  >
+                    <Link
+                      href={link.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "block py-[10px] text-white no-underline visited:text-white hover:text-white hover:underline nav:py-0",
+                        active && "font-bold hover:no-underline",
+                      )}
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </nav>
         </div>
-      ) : null}
+      </div>
     </header>
   );
 }

@@ -5,11 +5,9 @@ import { ExternalLink } from "lucide-react";
 import { ApiReference, CopyButton } from "@/components/data/api-reference";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
 import { apiBaseUrl } from "@/lib/api";
 import { API_ENDPOINTS } from "@/lib/api/api-endpoints";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "API",
@@ -62,36 +60,31 @@ export default function ApiPage() {
   return (
     <div className="container-page py-10">
       <Breadcrumbs items={[{ label: "API" }]} />
-      <p className="eyebrow rule-label text-primary">API reference</p>
+      <p className="eyebrow">API reference</p>
       <h1 className="mt-4 max-w-3xl font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
         Public read API
       </h1>
-      <p className="mt-4 max-w-3xl font-sans text-base leading-relaxed text-muted-foreground">
+      <p className="mb-0 mt-[20px] max-w-3xl font-sans text-[19px] leading-[25px]">
         The OpenAPI document defines the endpoints and response shapes. The directory, map, profiles,
         and MCP adapter use the same read API. Responses include source evidence and quality signals.
       </p>
 
-      <div className="mt-6 flex flex-wrap gap-3">
-        <a
-          href={`${base}/docs`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex h-10 items-center gap-2 border border-primary bg-primary px-4 font-ui text-[15px] font-bold text-white no-underline"
-        >
-          Interactive docs <ExternalLink aria-hidden="true" className="size-4" />
-        </a>
+      <div className="mt-[20px] flex flex-wrap items-center gap-[15px]">
+        <Link href="/api/docs" className={buttonVariants({ variant: "primary" })}>
+          Interactive docs
+        </Link>
         <a
           href={`${base}/openapi.json`}
           target="_blank"
           rel="noreferrer"
           id="openapi"
-          className="inline-flex h-10 items-center gap-2 border border-border bg-white px-4 font-ui text-[15px] font-bold text-foreground no-underline"
+          className={buttonVariants({ variant: "outline" })}
         >
           OpenAPI JSON <ExternalLink aria-hidden="true" className="size-4" />
         </a>
         <Link
           href="/data/dictionary"
-          className="inline-flex h-10 items-center gap-2 border border-border bg-white px-4 font-ui text-[15px] font-bold text-foreground no-underline"
+          className={buttonVariants({ variant: "outline" })}
         >
           Data dictionary
         </Link>
@@ -106,107 +99,90 @@ export default function ApiPage() {
         </AlertDescription>
       </Alert>
 
-      <section className="mt-10 grid gap-6 lg:grid-cols-2">
-        <Card className="min-w-0">
-          <CardHeader>
-            <CardTitle>Base URL</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap items-start gap-3">
-              <code className="min-w-0 flex-1 break-all border border-border bg-secondary p-3 font-mono text-sm">
-                {base}/v1
-              </code>
-              <CopyButton value={`${base}/v1`} label="Copy base URL" />
-            </div>
-            <p className="mt-4 font-sans text-sm leading-relaxed text-muted-foreground">
-              All resource paths in this page are relative to this URL. No authentication header is
-              required for public reads.
-            </p>
-          </CardContent>
-        </Card>
+      <section className="mt-[40px] grid gap-x-[30px] gap-y-[30px] lg:grid-cols-2">
+        <div className="min-w-0">
+          <h2 className="mb-[15px] font-sans text-[24px] font-bold leading-[30px]">Base URL</h2>
+          <div className="flex flex-wrap items-start gap-[15px]">
+            <code className="min-w-0 flex-1 break-all border-l-[10px] border-[#cecece] bg-[#f3f3f3] p-[15px] font-mono text-base leading-[25px]">
+              {base}/v1
+            </code>
+            <CopyButton value={`${base}/v1`} label="Copy base URL" />
+          </div>
+          <p className="mb-0 mt-[15px] font-sans text-base leading-[20px] text-[#484949]">
+            All resource paths on this page are relative to this URL. No authentication header is
+            required for public reads.
+          </p>
+        </div>
 
-        <Card id="examples" className="min-w-0">
-          <CardHeader>
-            <CardTitle>Quick start</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap items-start gap-3">
-              <pre
-                className="min-w-0 flex-1 overflow-x-auto border border-border bg-foreground p-4 font-mono text-xs leading-relaxed text-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                role="region"
-                aria-label="Quick start request"
-                tabIndex={0}
-              >
-                <code>{quickStart}</code>
-              </pre>
-              <CopyButton value={quickStart} label="Copy curl" />
-            </div>
-            <p className="mt-3 font-sans text-xs leading-relaxed text-muted-foreground">
-              Use /v1/taxonomy for category codes and /v1/fields to see which fields are populated.
-            </p>
-          </CardContent>
-        </Card>
+        <div id="examples" className="min-w-0">
+          <h2 className="mb-[15px] font-sans text-[24px] font-bold leading-[30px]">Quick start</h2>
+          <div className="flex flex-wrap items-start gap-[15px]">
+            <pre
+              className="m-0 min-w-0 flex-1 overflow-x-auto border-l-[10px] border-[#cecece] bg-[#f3f3f3] p-[15px] font-mono text-base leading-[25px] text-[#0b0c0c]"
+              role="region"
+              aria-label="Quick start request"
+              tabIndex={0}
+            >
+              <code>{quickStart}</code>
+            </pre>
+            <CopyButton value={quickStart} label="Copy curl" />
+          </div>
+          <p className="mb-0 mt-[15px] font-sans text-base leading-[20px] text-[#484949]">
+            Use /v1/taxonomy for category codes and /v1/fields to see which fields are populated.
+          </p>
+        </div>
       </section>
 
-      <section className="mt-10">
-        <h2 className="font-display text-2xl font-extrabold">Contract details</h2>
-        <dl className="mt-4 grid gap-px border border-border bg-border sm:grid-cols-2">
+      <section className="mt-[40px]">
+        <h2 className="mb-[15px] font-sans text-[24px] font-bold leading-[30px]">Contract details</h2>
+        <dl className="m-0 grid gap-x-[30px] sm:grid-cols-2">
           {contractFacts.map(([term, detail]) => (
-            <div key={term} className="bg-white p-4">
-              <dt className="font-ui text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                {term}
-              </dt>
-              <dd className="mt-1 font-sans text-sm leading-relaxed text-foreground">{detail}</dd>
+            <div key={term} className="border-b border-[#cecece] py-[10px]">
+              <dt className="font-sans text-[19px] font-bold leading-[25px]">{term}</dt>
+              <dd className="m-0 mt-[5px] font-sans text-[19px] leading-[25px]">{detail}</dd>
             </div>
           ))}
         </dl>
       </section>
 
-      <section className="mt-10">
-        <h2 className="font-display text-2xl font-extrabold">Endpoint reference</h2>
-        <p className="mt-2 max-w-2xl font-sans text-sm leading-relaxed text-muted-foreground">
+      <section className="mt-[40px]">
+        <h2 className="mb-[10px] font-sans text-[24px] font-bold leading-[30px]">Endpoint reference</h2>
+        <p className="mb-0 max-w-2xl font-sans text-[19px] leading-[25px]">
           Search by path or description, select a family, then open a request or copy its curl
           command.
         </p>
         <ApiReference base={base} endpoints={API_ENDPOINTS} />
       </section>
 
-      <section className="mt-10 grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
+      <section className="mt-[40px] grid gap-x-[30px] gap-y-[20px] lg:grid-cols-[0.9fr_1.1fr]">
         <div>
-          <h2 className="font-display text-2xl font-extrabold">Reading responses</h2>
-          <p className="mt-2 font-sans text-sm leading-relaxed text-muted-foreground">
+          <h2 className="mb-[15px] font-sans text-[24px] font-bold leading-[30px]">Reading responses</h2>
+          <p className="mb-0 font-sans text-[19px] leading-[25px]">
             The same rules apply to every public endpoint and download.
           </p>
         </div>
-        <dl className="border border-border bg-white">
+        <dl className="m-0 border-t border-[#cecece]">
           {responseFacts.map(([term, detail]) => (
             <div
               key={term}
-              className={cn(
-                "grid gap-1 border-b border-border p-4 last:border-b-0 sm:grid-cols-[10rem_1fr]",
-              )}
+              className="grid gap-x-[20px] gap-y-[5px] border-b border-[#cecece] py-[10px] sm:grid-cols-[12rem_1fr]"
             >
-              <dt className="break-all font-mono text-xs font-bold text-primary">{term}</dt>
-              <dd className="font-sans text-sm leading-relaxed text-muted-foreground">
-                {detail}
-              </dd>
+              <dt className="break-all font-mono text-base font-bold leading-[20px]">{term}</dt>
+              <dd className="m-0 font-sans text-[19px] leading-[25px]">{detail}</dd>
             </div>
           ))}
         </dl>
       </section>
 
-      <section className="mt-10 border-t border-border pt-8">
-        <h2 className="font-display text-2xl font-extrabold">Data rights are separate from code rights</h2>
-        <p className="mt-3 max-w-3xl font-sans text-sm leading-relaxed text-muted-foreground">
+      <section className="mt-[40px] border-t border-[#cecece] pt-[30px]">
+        <h2 className="mb-[15px] font-sans text-[24px] font-bold leading-[30px]">
+          Data rights are separate from code rights
+        </h2>
+        <p className="mb-0 max-w-3xl font-sans text-[19px] leading-[25px]">
           The API code and schema are Apache-2.0 licensed. That licence does not grant rights to
           republish agency data. Downloads expose only publication-approved records, and each dataset
           page records its redistribution status.
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Badge tone="muted">Apache-2.0 code</Badge>
-          <Badge tone="warning">Source data rights vary</Badge>
-          <Badge tone="success">Real sources attributed</Badge>
-        </div>
       </section>
     </div>
   );

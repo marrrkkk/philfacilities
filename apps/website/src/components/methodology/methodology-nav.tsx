@@ -34,24 +34,22 @@ export function MethodologyNav({ sections }: { sections: MethodologySection[] })
   }, [sections]);
 
   return (
-    <nav aria-label="On this page" className="border border-border bg-white p-4 lg:sticky lg:top-24">
-      <p className="eyebrow text-muted-foreground">On this page</p>
-      <ol className="mt-3 flex flex-wrap gap-x-4 gap-y-1 lg:flex-col lg:gap-0">
+    <nav aria-label="On this page" className="lg:sticky lg:top-24">
+      <p className="mb-[15px] font-sans text-[19px] font-bold leading-[25px]">On this page</p>
+      <ol className="m-0 flex flex-wrap gap-x-[20px] gap-y-[5px] p-0 font-sans text-base leading-[20px] lg:flex-col lg:flex-nowrap lg:gap-y-0">
         {sections.map((section, index) => {
           const isActive = active === section.id;
           return (
-            <li key={section.id} className="lg:border-l-2 lg:border-border" data-active={isActive}>
+            <li key={section.id} className="lg:border-l-2 lg:border-[#cecece]" data-active={isActive}>
               <Link
                 href={`#${section.id}`}
                 aria-current={isActive ? "location" : undefined}
                 className={cn(
-                  "flex gap-2 py-1.5 font-ui text-[13px] leading-snug no-underline lg:pl-3",
-                  isActive
-                    ? "-ml-px border-l-2 border-primary font-bold text-primary lg:ml-[-2px]"
-                    : "text-muted-foreground hover:text-primary",
+                  "flex gap-[10px] py-[10px] text-[#0b0c0c] no-underline visited:text-[#0b0c0c] hover:text-[#0b0c0c] hover:underline lg:pl-[15px]",
+                  isActive && "-ml-px border-l-2 border-[#1d70b8] font-bold lg:ml-[-2px]",
                 )}
               >
-                <span aria-hidden="true" className="font-mono text-[11px] text-muted-foreground">
+                <span aria-hidden="true" className="text-[#484949]">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <span>{section.label}</span>
@@ -60,12 +58,9 @@ export function MethodologyNav({ sections }: { sections: MethodologySection[] })
           );
         })}
       </ol>
-      <p className="mt-4 border-t border-border pt-3 font-sans text-xs leading-relaxed text-muted-foreground">
-        The code map below links each step to its module. The
-        <Link href="/data/dictionary" className="ml-1 font-ui font-bold text-primary">
-          data dictionary
-        </Link>{" "}
-        defines the fields you will see.
+      <p className="mb-0 mt-[20px] border-t border-[#cecece] pt-[15px] font-sans text-base leading-[20px] text-[#484949]">
+        The code map below links each step to its module. The{" "}
+        <Link href="/data/dictionary">data dictionary</Link> defines the fields you will see.
       </p>
     </nav>
   );

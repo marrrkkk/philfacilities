@@ -390,7 +390,7 @@ export function DirectorySearchBar() {
         event.preventDefault();
         submit();
       }}
-      className="border border-border bg-white p-3 shadow-sun"
+      className=""
     >
       <label htmlFor="site-search" className="sr-only">
         Search facilities by name, address, or source identifier
@@ -466,7 +466,7 @@ export function DirectorySearchBar() {
             </ul>
           ) : null}
         </div>
-        <Button type="submit" variant="blue" className="h-12 shrink-0 px-5" disabled={isSearching}>
+        <Button type="submit" variant="primary" className="h-12 shrink-0 px-5" disabled={isSearching}>
           {isSearching ? (
             <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
           ) : (

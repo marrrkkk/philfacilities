@@ -5,7 +5,7 @@ import { CampusHierarchy } from "@/components/facility/campus-hierarchy";
 import { FacilityHeader } from "@/components/facility/facility-header";
 import { HealthProfile } from "@/components/facility/health-profile";
 import { LocationGeography } from "@/components/facility/location-geography";
-import { ProfileSidebar } from "@/components/facility/profile-sidebar";
+import { RecordCareSection } from "@/components/facility/profile-sidebar";
 import { QualityWarnings } from "@/components/facility/quality-warnings";
 import { RecordHistory } from "@/components/facility/record-history";
 import { RegistryClassification } from "@/components/facility/registry-classification";
@@ -76,21 +76,18 @@ export default async function FacilityPage({ params }: { params: Params }) {
     <div className="container-page py-10">
       <FacilityHeader facility={facility} />
 
-      <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_20rem]">
-        <div className="min-w-0 space-y-10">
-          <RegistryClassification facility={facility} />
-          <CampusHierarchy facility={facility} registry={registry} />
-          <LocationGeography facility={facility} />
-          {school ? <SchoolProfile facility={facility} school={school} registry={registry} /> : null}
-          {health ? <HealthProfile health={health} /> : null}
-          {facility.utility ? <UtilityProfile utility={facility.utility} /> : null}
-          <SourceClaims assertions={assertions} />
-          <SourceEvidenceTable sources={facility.sources ?? []} />
-          <QualityWarnings facility={facility} warnings={facility.quality.warnings ?? []} />
-          <RecordHistory changes={changes} />
-        </div>
-
-        <ProfileSidebar facility={facility} />
+      <div className="mt-[30px] space-y-10">
+        <RegistryClassification facility={facility} />
+        <CampusHierarchy facility={facility} registry={registry} />
+        <LocationGeography facility={facility} />
+        {school ? <SchoolProfile facility={facility} school={school} registry={registry} /> : null}
+        {health ? <HealthProfile health={health} /> : null}
+        {facility.utility ? <UtilityProfile utility={facility.utility} /> : null}
+        <SourceClaims assertions={assertions} />
+        <SourceEvidenceTable sources={facility.sources ?? []} />
+        <QualityWarnings facility={facility} warnings={facility.quality.warnings ?? []} />
+        <RecordHistory changes={changes} />
+        <RecordCareSection facility={facility} />
       </div>
     </div>
   );

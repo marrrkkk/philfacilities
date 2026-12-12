@@ -4,7 +4,7 @@ import { ExternalLink } from "lucide-react";
 
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
 import { apiBaseUrl } from "@/lib/api";
 
 export const metadata: Metadata = {
@@ -133,11 +133,11 @@ function FieldTable({
   rows: string[][];
 }) {
   return (
-    <div className="mt-5 min-w-0 overflow-hidden border border-border">
+    <div className="mt-[20px] min-w-0">
       <div className="table-scroll" role="region" aria-label={caption} tabIndex={0}>
-        <table className="w-full min-w-[36rem] border-collapse text-left font-sans text-sm">
+        <table className="w-full min-w-[36rem] border-collapse text-left font-sans">
           <caption className="sr-only">{caption}</caption>
-          <thead className="bg-secondary font-ui text-xs uppercase tracking-wide text-muted-foreground">
+          <thead>
             <tr>
               {columns.map((column) => (
                 <th key={column} scope="col" className="border-b border-border p-3">
@@ -148,12 +148,12 @@ function FieldTable({
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row[0]} className="align-top hover:bg-surface-soft">
-                <th scope="row" className="border-b border-border p-3 font-mono text-xs font-semibold text-foreground">
+              <tr key={row[0]} className="align-top">
+                <th scope="row" className="border-b border-border p-3 font-mono font-semibold">
                   {row[0]}
                 </th>
-                <td className="border-b border-border p-3 text-xs text-muted-foreground">{row[1]}</td>
-                <td className="border-b border-border p-3 text-muted-foreground">{row[2]}</td>
+                <td className="border-b border-border p-3 text-[#484949]">{row[1]}</td>
+                <td className="border-b border-border p-3">{row[2]}</td>
               </tr>
             ))}
           </tbody>
@@ -169,7 +169,7 @@ export default function DataDictionaryPage() {
   return (
     <div className="container-page py-10">
       <Breadcrumbs items={[{ label: "Data & Sources", href: "/data" }, { label: "Data dictionary" }]} />
-      <p className="eyebrow rule-label text-primary">Data dictionary</p>
+      <p className="eyebrow">Data dictionary</p>
       <h1 className="mt-4 max-w-4xl font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
         Every field, its meaning, and what the data cannot tell you.
       </h1>
@@ -180,25 +180,20 @@ export default function DataDictionaryPage() {
       </p>
 
       <div className="mt-6 flex flex-wrap gap-3">
-        <a
-          href={`${base}/docs`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex h-10 items-center gap-2 border border-primary bg-primary px-4 font-ui text-[15px] font-bold text-white no-underline"
-        >
-          Interactive API docs <ExternalLink aria-hidden="true" className="size-4" />
-        </a>
+        <Link href="/api/docs" className={buttonVariants({ variant: "primary" })}>
+          Interactive API docs
+        </Link>
         <a
           href={`${base}/openapi.json`}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-10 items-center gap-2 border border-border bg-white px-4 font-ui text-[15px] font-bold text-foreground no-underline"
+          className={buttonVariants({ variant: "outline" })}
         >
           OpenAPI JSON <ExternalLink aria-hidden="true" className="size-4" />
         </a>
         <Link
           href="/data"
-          className="inline-flex h-10 items-center gap-2 border border-border bg-white px-4 font-ui text-[15px] font-bold text-foreground no-underline"
+          className={buttonVariants({ variant: "outline" })}
         >
           Dataset catalogue
         </Link>
@@ -213,10 +208,10 @@ export default function DataDictionaryPage() {
       </Alert>
 
       <section className="mt-10" aria-labelledby="reading-rules">
-        <h2 id="reading-rules" className="font-display text-2xl font-extrabold">
+        <h2 id="reading-rules" className="font-sans text-[24px] font-bold leading-[30px]">
           Reading rules
         </h2>
-        <dl className="mt-4 grid gap-x-8 gap-y-4 border border-border bg-white p-5 font-sans text-sm sm:grid-cols-2">
+        <dl className="mt-[20px] grid gap-x-[30px] gap-y-[20px] font-sans sm:grid-cols-2">
           {[
             ["source_published_at", "When the agency published the release."],
             ["Reference period", "What the data describes."],
@@ -228,20 +223,18 @@ export default function DataDictionaryPage() {
             ["Area-level points", "Stay labelled; never present them as buildings."],
           ].map(([term, meaning]) => (
             <div key={term}>
-              <dt className="font-ui text-xs font-bold uppercase tracking-wide text-foreground">
-                {term}
-              </dt>
-              <dd className="mt-0.5 text-muted-foreground">{meaning}</dd>
+              <dt className="font-sans text-[19px] font-bold leading-[25px]">{term}</dt>
+              <dd className="m-0 mt-[5px] text-base leading-[20px] text-[#484949]">{meaning}</dd>
             </div>
           ))}
         </dl>
       </section>
 
       <section className="mt-10" aria-labelledby="facility-fields">
-        <h2 id="facility-fields" className="font-display text-2xl font-extrabold">
+        <h2 id="facility-fields" className="font-sans text-[24px] font-bold leading-[30px]">
           Canonical facility
         </h2>
-        <p className="mt-2 max-w-3xl font-sans text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-2 max-w-3xl font-sans text-[19px] leading-[25px]">
           Endpoint: <code>GET /v1/facilities/&#123;id-or-slug&#125;</code>. Bulk downloads expose a
           flattened subset with publication status visible.
         </p>
@@ -253,7 +246,7 @@ export default function DataDictionaryPage() {
       </section>
 
       <section className="mt-10" aria-labelledby="location-precision">
-        <h2 id="location-precision" className="font-display text-2xl font-extrabold">
+        <h2 id="location-precision" className="font-sans text-[24px] font-bold leading-[30px]">
           Coordinate precision
         </h2>
         <FieldTable
@@ -264,10 +257,10 @@ export default function DataDictionaryPage() {
       </section>
 
       <section className="mt-10" aria-labelledby="relationships">
-        <h2 id="relationships" className="font-display text-2xl font-extrabold">
+        <h2 id="relationships" className="font-sans text-[24px] font-bold leading-[30px]">
           Contacts, roles, services, and relationships
         </h2>
-        <p className="mt-2 max-w-3xl font-sans text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-2 max-w-3xl font-sans text-[19px] leading-[25px]">
           <code>relationships[]</code> are explicit links to other canonical records. They do
           not merge identities, and each linked facility keeps its own sources. Source-supplied
           contacts and opening hours are published as reported; they are not live availability.
@@ -286,10 +279,10 @@ export default function DataDictionaryPage() {
       </section>
 
       <section className="mt-10" aria-labelledby="provenance">
-        <h2 id="provenance" className="font-display text-2xl font-extrabold">
+        <h2 id="provenance" className="font-sans text-[24px] font-bold leading-[30px]">
           Provenance and releases
         </h2>
-        <p className="mt-2 max-w-3xl font-sans text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-2 max-w-3xl font-sans text-[19px] leading-[25px]">
           Endpoint: <code>GET /v1/facilities/&#123;id-or-slug&#125;/sources</code>. Every canonical
           record keeps original source identifiers and release context.
         </p>
@@ -309,10 +302,10 @@ export default function DataDictionaryPage() {
       </section>
 
       <section className="mt-10" aria-labelledby="coverage-metadata">
-        <h2 id="coverage-metadata" className="font-display text-2xl font-extrabold">
+        <h2 id="coverage-metadata" className="font-sans text-[24px] font-bold leading-[30px]">
           Dataset coverage
         </h2>
-        <p className="mt-2 max-w-3xl font-sans text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-2 max-w-3xl font-sans text-[19px] leading-[25px]">
           Coverage belongs to the source dataset, not the facility. Read{" "}
           <code>coverage_scope</code> and <code>coverage_note</code> together; a published count is
           not the size of the real-world universe.
@@ -325,10 +318,10 @@ export default function DataDictionaryPage() {
       </section>
 
       <section className="mt-10" aria-labelledby="identity-queue">
-        <h2 id="identity-queue" className="font-display text-2xl font-extrabold">
+        <h2 id="identity-queue" className="font-sans text-[24px] font-bold leading-[30px]">
           Identity matching and review
         </h2>
-        <p className="mt-2 max-w-3xl font-sans text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-2 max-w-3xl font-sans text-[19px] leading-[25px]">
           The matcher proposes candidates from names, PSGC units, facility types, and agencies; it
           never merges automatically. Endpoint:{" "}
           <code>GET /v1/quality/match-candidates?status=pending</code>.
@@ -338,14 +331,14 @@ export default function DataDictionaryPage() {
           columns={["Status", "Type", "Meaning"]}
           rows={matchStatuses.map(([value, meaning]) => [value, "enum", meaning])}
         />
-        <p className="mt-3 max-w-3xl font-sans text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-3 max-w-3xl font-sans text-[19px] leading-[25px]">
           Reviewing and merging are separate explicit steps. Evidence moves to the survivor; the
           duplicate is retired with an audit trail.
         </p>
       </section>
 
       <section className="mt-10" aria-labelledby="domain-fields">
-        <h2 id="domain-fields" className="font-display text-2xl font-extrabold">
+        <h2 id="domain-fields" className="font-sans text-[24px] font-bold leading-[30px]">
           School, health, and utility fields
         </h2>
         <div className="mt-4 space-y-6">
@@ -374,7 +367,7 @@ export default function DataDictionaryPage() {
             />
           </div>
         </div>
-        <p className="mt-4 max-w-3xl font-sans text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-4 max-w-3xl font-sans text-[19px] leading-[25px]">
           Licences and accreditations are time-bounded, not proof of current service. School
           offerings are tri-state (true, false, null). Capacity is a registry rating, not metered
           output.
@@ -382,55 +375,51 @@ export default function DataDictionaryPage() {
       </section>
 
       <section className="mt-10" aria-labelledby="quality-history">
-        <h2 id="quality-history" className="font-display text-2xl font-extrabold">
+        <h2 id="quality-history" className="font-sans text-[24px] font-bold leading-[30px]">
           Quality issues and change history
         </h2>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-xl">Quality issues</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 font-sans text-sm leading-relaxed text-muted-foreground">
-              <p>
+        <div className="mt-[20px] grid gap-x-[30px] gap-y-[20px] md:grid-cols-2">
+          <div>
+            <h3 className="mb-[15px] font-sans text-[24px] font-bold leading-[30px]">Quality issues</h3>
+            <div className="space-y-[10px] font-sans text-[19px] leading-[25px]">
+              <p className="m-0">
                 <code>GET /v1/quality/summary</code> reports measured counts.{" "}
                 <code>GET /v1/quality/issues</code> lists issue codes, severity, evidence, and open
                 or resolved status.
               </p>
-              <p>
+              <p className="m-0">
                 A clean summary is not a proof of correctness. Counts describe processed records,
                 not the real-world facility universe.
               </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-xl">Change history</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 font-sans text-sm leading-relaxed text-muted-foreground">
-              <p>
+            </div>
+          </div>
+          <div>
+            <h3 className="mb-[15px] font-sans text-[24px] font-bold leading-[30px]">Change history</h3>
+            <div className="space-y-[10px] font-sans text-[19px] leading-[25px]">
+              <p className="m-0">
                 <code>GET /v1/facilities/&#123;id&#125;/history</code> returns append-oriented change
                 events. <code>GET /v1/changes?since=</code> is the cursor-paginated feed.
               </p>
-              <p>
+              <p className="m-0">
                 Merge events record the source and surviving facility IDs. Corrections create new
                 events rather than rewriting earlier evidence.
               </p>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className="mt-10 border-t border-border pt-8" aria-labelledby="caveats">
-        <h2 id="caveats" className="font-display text-2xl font-extrabold">
+      <section className="mt-[40px] border-t border-[#cecece] pt-[30px]" aria-labelledby="caveats">
+        <h2 id="caveats" className="mb-[15px] font-sans text-[24px] font-bold leading-[30px]">
           Publication caveats
         </h2>
-        <ul className="mt-4 max-w-3xl space-y-2 font-sans text-sm leading-relaxed text-muted-foreground">
+        <ul className="m-0 ml-5 max-w-3xl list-disc space-y-[10px] font-sans text-[19px] leading-[25px]">
           <li>Published records are a partial, source-specific subset; some official files remain blocked or unacquired.</li>
           <li>Source-data rights are separate from the Apache-2.0 code licence. Check the release before reuse.</li>
           <li>The map uses demonstration tiles; no production provider is selected.</li>
           <li>Spatial queries and pagination are capped; handle structured errors and provide a text alternative to the map.</li>
         </ul>
-        <p className="mt-4 font-sans text-sm leading-relaxed text-muted-foreground">
+        <p className="mb-0 mt-[20px] font-sans text-[19px] leading-[25px]">
           The repository copy of this dictionary is{" "}
           <code>docs/data-dictionary.md</code>. Operational procedures are in the{" "}
           <Link href="/about" className="underline">

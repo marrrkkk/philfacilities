@@ -14,12 +14,12 @@ export function DataRow({
   return (
     <div
       className={cn(
-        "grid gap-1 border-b border-border py-3 last:border-b-0",
-        !stacked && "sm:grid-cols-[12rem_1fr] sm:gap-4",
+        "grid gap-1 border-b border-[#cecece] py-[10px] last:border-b-0",
+        !stacked && "sm:grid-cols-[18rem_1fr] sm:gap-5",
       )}
     >
-      <dt className="font-ui text-xs font-bold uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words font-sans text-sm">{children}</dd>
+      <dt className="font-sans text-[19px] leading-[25px] text-[#1a65a6]">{label}</dt>
+      <dd className="m-0 min-w-0 break-words font-sans text-[19px] leading-[25px]">{children}</dd>
     </div>
   );
 }
@@ -36,12 +36,10 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-24 border-t border-border pt-8">
-      <h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h2>
+    <section id={id} className="scroll-mt-24 border-t border-[#cecece] pt-[30px]">
+      <h2 className="mb-[15px] font-sans text-[24px] font-bold leading-[30px]">{title}</h2>
       {description ? (
-        <p className="mt-2 max-w-3xl font-sans text-sm leading-relaxed text-muted-foreground">
-          {description}
-        </p>
+        <p className="mb-[15px] max-w-3xl font-sans text-[19px] leading-[25px]">{description}</p>
       ) : null}
       <div className="mt-5">{children}</div>
     </section>

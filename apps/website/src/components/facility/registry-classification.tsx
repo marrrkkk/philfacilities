@@ -8,7 +8,7 @@ export function RegistryClassification({ facility }: { facility: FacilityDetail 
       title="Registry classification"
       description="Inclusion class, ownership and access are separate facts. A licence, accreditation or public funding does not make a private provider government-owned."
     >
-      <dl>
+      <dl className="grid gap-x-[60px] lg:grid-cols-2">
         <DataRow label="Category">{titleCase(facility.facility_type)}</DataRow>
         <DataRow label="Subtype">
           {facility.facility_subtype ? titleCase(facility.facility_subtype) : "Not supplied"}
@@ -19,7 +19,10 @@ export function RegistryClassification({ facility }: { facility: FacilityDetail 
         </DataRow>
         <DataRow label="Ownership">
           {titleCase(facility.ownership)}
-          <span className="ml-2 text-muted-foreground">({titleCase(facility.ownership_type)})</span>
+          {titleCase(facility.ownership_type).toLowerCase() !==
+          titleCase(facility.ownership).toLowerCase() ? (
+            <span className="ml-2 text-[#484949]">({titleCase(facility.ownership_type)})</span>
+          ) : null}
         </DataRow>
         <DataRow label="Operator type">{titleCase(facility.operator_type)}</DataRow>
         {facility.access_conditions ? (

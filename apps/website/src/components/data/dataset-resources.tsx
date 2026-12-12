@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Download, ExternalLink, Info } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, ExternalLink } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { buttonVariants } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
 import { formatFileSize } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 export type DatasetResource = {
   id: string;
@@ -34,15 +36,15 @@ export function DatasetResources({ resources }: { resources: DatasetResource[] }
   const visible = resources.slice(start - 1, end);
 
   return (
-    <section className="mt-6">
-      <h2 className="font-display text-2xl font-extrabold">Resources</h2>
+    <section>
+      <h2 className="mb-[15px] font-sans text-[24px] font-bold leading-[30px]">Resources</h2>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 font-sans text-sm text-muted-foreground">
-        <p>
+      <div className="flex flex-wrap items-center justify-between gap-3 font-sans text-base leading-[20px] text-[#484949]">
+        <p className="m-0">
           Showing {start}–{end} of {total} resources
         </p>
-        <div className="flex items-center gap-2">
-          <label htmlFor={selectId} className="font-ui text-xs font-bold uppercase tracking-wide">
+        <div className="flex items-center gap-[10px]">
+          <label htmlFor={selectId} className="font-sans text-[19px] leading-[25px]">
             Items per page
           </label>
           <Select
@@ -52,7 +54,7 @@ export function DatasetResources({ resources }: { resources: DatasetResource[] }
               setPageSize(Number(event.target.value));
               setPage(1);
             }}
-            className="h-9 w-20"
+            className="h-10 w-24"
           >
             {PAGE_SIZES.map((size) => (
               <option key={size} value={size}>
@@ -63,27 +65,17 @@ export function DatasetResources({ resources }: { resources: DatasetResource[] }
         </div>
       </div>
 
-      <Alert tone="info" className="mt-4">
-        <AlertDescription className="flex items-start gap-2">
-          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-          <span>
-            New to these file formats?{" "}
-            <Link href="/data/dictionary" className="font-bold underline">
-              We have guides to help you get started.
-            </Link>
-          </span>
+      <Alert tone="info" className="mt-[20px]">
+        <AlertDescription>
+          New to these file formats?{" "}
+          <Link href="/data/dictionary">We have guides to help you get started.</Link>
         </AlertDescription>
       </Alert>
 
-      <div
-        role="region"
-        aria-label="Dataset resources"
-        tabIndex={0}
-        className="table-scroll mt-4 border border-border bg-white"
-      >
-        <table className="w-full min-w-[52rem] border-collapse text-left font-sans text-sm">
+      <div role="region" aria-label="Dataset resources" tabIndex={0} className="table-scroll mt-[20px]">
+        <table className="w-full min-w-[52rem] border-collapse text-left font-sans">
           <caption className="sr-only">Files and releases recorded for this dataset</caption>
-          <thead className="bg-secondary font-ui text-xs uppercase tracking-wide text-muted-foreground">
+          <thead>
             <tr>
               <th scope="col" className="border-b border-border p-3">
                 Name
@@ -103,89 +95,97 @@ export function DatasetResources({ resources }: { resources: DatasetResource[] }
             </tr>
           </thead>
           <tbody>
-            {visible.map((resource) => (
-              <tr key={resource.id} className="align-top hover:bg-surface-soft">
-                <td className="border-b border-border p-3">
-                  {resource.sourceUrl ? (
-                    <a
-                      href={resource.sourceUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-ui text-sm font-bold text-primary underline"
-                    >
-                      {resource.name}
-                    </a>
-                  ) : (
-                    <span className="font-ui text-sm font-bold">{resource.name}</span>
-                  )}
-                </td>
-                <td className="border-b border-border p-3 font-ui text-xs font-bold uppercase">
-                  {resource.format}
-                </td>
-                <td className="border-b border-border p-3 font-ui text-xs">
-                  {formatFileSize(resource.sizeBytes)}
-                </td>
-                <td className="border-b border-border p-3">
-                  <span className="line-clamp-2 block max-w-md text-xs text-muted-foreground" title={resource.description}>
-                    {resource.description}
-                  </span>
-                </td>
-                <td className="border-b border-border p-3">
-                  <div className="flex items-center justify-end gap-2">
-                    {resource.sourceUrl && resource.downloadable ? (
-                      <a
-                        href={resource.sourceUrl}
-                        aria-label={`Download ${resource.name}`}
-                        title="Download source file"
-                        className="text-primary hover:underline"
-                      >
-                        <Download aria-hidden="true" className="size-4" />
-                      </a>
-                    ) : null}
+            {visible.map((resource) => {
+              const parts = resource.description.split(" · ");
+              const shaPart = parts.find((part) => part.startsWith("SHA-256 "));
+              const mainDescription = parts.filter((part) => part !== shaPart).join(" · ");
+              return (
+                <tr key={resource.id} className="align-top">
+                  <td className="border-b border-border p-3">
                     {resource.sourceUrl ? (
                       <a
                         href={resource.sourceUrl}
                         target="_blank"
                         rel="noreferrer"
-                        aria-label={`Open ${resource.name} at the source`}
-                        title="Open at the source"
-                        className="text-primary hover:underline"
+                        className="font-sans font-bold"
                       >
-                        <ExternalLink aria-hidden="true" className="size-4" />
+                        {resource.name}
                       </a>
                     ) : (
-                      <span className="text-xs text-muted-foreground">No public URL</span>
+                      <span className="font-sans font-bold">{resource.name}</span>
                     )}
-                  </div>
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td className="border-b border-border p-3 font-bold uppercase">{resource.format}</td>
+                  <td className="border-b border-border p-3 tabular-nums">
+                    {formatFileSize(resource.sizeBytes)}
+                  </td>
+                  <td className="border-b border-border p-3">
+                    <span title={mainDescription} className="line-clamp-3 text-base leading-[20px] text-[#484949]">
+                      {mainDescription}
+                    </span>
+                    {shaPart ? (
+                      <span className="mt-[5px] block break-all font-mono text-sm leading-[20px] text-[#484949]">
+                        {shaPart}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="border-b border-border p-3">
+                    <div className="flex items-center justify-end gap-[15px]">
+                      {resource.sourceUrl && resource.downloadable ? (
+                        <a
+                          href={resource.sourceUrl}
+                          aria-label={`Download ${resource.name}`}
+                          className="inline-flex items-center gap-1 font-sans text-base leading-[20px]"
+                        >
+                          <Download aria-hidden="true" className="size-4" />
+                          Download
+                        </a>
+                      ) : null}
+                      {resource.sourceUrl ? (
+                        <a
+                          href={resource.sourceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`Open ${resource.name} at the source`}
+                          className="inline-flex items-center gap-1 font-sans text-base leading-[20px]"
+                        >
+                          <ExternalLink aria-hidden="true" className="size-4" />
+                          Open
+                        </a>
+                      ) : (
+                        <span className="text-base leading-[20px] text-[#484949]">No public URL</span>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
         {total === 0 ? (
-          <p className="p-4 font-sans text-sm text-muted-foreground">
+          <p className="border-b border-[#cecece] py-[15px] font-sans text-[19px] leading-[25px]">
             No release files are recorded for this dataset.
           </p>
         ) : null}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 font-ui text-sm">
+      <div className="mt-[20px] flex flex-wrap items-center justify-between gap-3 font-sans text-base leading-[20px]">
         <button
           type="button"
           disabled={current === 1}
           onClick={() => setPage(current - 1)}
-          className="inline-flex h-9 items-center gap-1 border border-border px-3 font-bold text-primary disabled:cursor-not-allowed disabled:opacity-50"
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
         >
           <ChevronLeft aria-hidden="true" className="size-4" /> Prev
         </button>
-        <p className="text-muted-foreground">
+        <p className="m-0 text-[#484949]">
           Page {current} of {pageCount}
         </p>
         <button
           type="button"
           disabled={current === pageCount}
           onClick={() => setPage(current + 1)}
-          className="inline-flex h-9 items-center gap-1 border border-border px-3 font-bold text-primary disabled:cursor-not-allowed disabled:opacity-50"
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
         >
           Next <ChevronRight aria-hidden="true" className="size-4" />
         </button>

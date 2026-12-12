@@ -21,11 +21,9 @@ export default function ErrorPage({
   return (
     <div className="container-page py-16">
       <div className="max-w-2xl">
-        <p className="eyebrow rule-label text-destructive">Page error</p>
-        <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight">
-          This page could not be completed.
-        </h1>
-        <p className="mt-3 font-sans text-base leading-relaxed text-muted-foreground">
+        <p className="eyebrow mb-[5px] font-bold text-[#0f385c]">Page error</p>
+        <h1 className="mb-[30px]">This page could not be completed.</h1>
+        <p className="mb-[15px] font-sans text-[19px] leading-[25px]">
           The failure was recorded without exposing internal details. You can retry this request or
           return to the text directory, which remains the primary fallback.
         </p>
@@ -33,7 +31,7 @@ export default function ErrorPage({
           <p className="mt-2 font-mono text-xs text-muted-foreground">Reference: {error.digest}</p>
         ) : null}
         <div className="mt-6 flex flex-wrap gap-3">
-          <button type="button" onClick={reset} className={cn(buttonVariants({ variant: "blue" }))}>
+          <button type="button" onClick={reset} className={cn(buttonVariants({ variant: "primary" }))}>
             Try again
           </button>
           <Link href="/directory" className={cn(buttonVariants({ variant: "outline" }))}>

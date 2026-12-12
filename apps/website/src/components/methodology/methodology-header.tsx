@@ -1,9 +1,7 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { Note } from "@/components/methodology/methodology-doc";
-import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import type { DatasetOut, StatisticsOut } from "@/lib/api";
 import { formatDateTime, formatNumber } from "@/lib/format";
@@ -32,60 +30,56 @@ export function MethodologyHeader({
     <>
       <Breadcrumbs items={[{ label: "Methodology" }]} />
 
-      <header className="max-w-4xl">
-        <p className="eyebrow rule-label text-primary">How the registry is built</p>
-        <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.02] tracking-tight sm:text-5xl">
+      <header>
+        <p className="eyebrow mb-[5px]">How the registry is built</p>
+        <h1 className="mb-[20px] max-w-4xl">
           From an agency file to a public record.
         </h1>
-        <p className="mt-5 max-w-3xl font-sans text-lg leading-relaxed text-slate-alt">
-          It starts with something a publisher actually released: a PDF of accredited providers, a
-          school directory, a map layer. We keep that file, read it, check it, and link it to a
-          facility. Each step leaves a trail, so you can see what we knew and when we knew it. If a
-          release turns out to be wrong, the old one stays up while we sort it out.
+        <p className="mb-[20px] max-w-3xl font-sans text-[24px] leading-[30px]">
+          A publisher releases a file: a PDF, a spreadsheet, a map layer. We store the file as
+          received, read it with a named parser, check the rows, match them to facilities, and
+          publish only what the rights review clears. Every published value links back to its
+          source row.
         </p>
-        <div className="mt-6 flex flex-wrap gap-2">
-          <Badge tone="default">{pipelineStages.length} stages</Badge>
-          <Badge tone="muted">A checksum on every file</Badge>
-          <Badge tone="warning">One publication gate</Badge>
-          <Badge tone="success">Merges can be undone</Badge>
-        </div>
-        <div className="mt-7 flex flex-wrap gap-3">
-          <Link href="#pipeline" className={cn(buttonVariants({ variant: "blue" }), "no-underline")}>
-            See the steps <ArrowRight aria-hidden="true" className="size-4" />
+        <p className="mb-[20px] max-w-3xl font-sans text-[19px] leading-[25px] text-[#484949]">
+          {pipelineStages.length} stages. Every file gets a SHA-256 checksum. Nothing publishes
+          without a public rights state and an approved gate. Merges can be undone.
+        </p>
+        <div className="flex flex-wrap items-center gap-[15px]">
+          <Link href="#pipeline" className={cn(buttonVariants({ variant: "primary" }))}>
+            See the steps
           </Link>
-          <Link href="/data" className={cn(buttonVariants({ variant: "outline" }), "no-underline")}>
+          <Link href="/data" className={cn(buttonVariants({ variant: "outline" }))}>
             Browse the datasets
           </Link>
-          <Link href="/api" className={cn(buttonVariants({ variant: "outline" }), "no-underline")}>
+          <Link href="/api" className="font-sans text-[19px] leading-[25px]">
             API docs
           </Link>
         </div>
       </header>
 
-      <section aria-labelledby="snapshot-heading" className="mt-10 border border-border bg-white">
-        <div className="border-b border-border p-4">
-          <h2 id="snapshot-heading" className="font-ui text-sm font-bold uppercase tracking-wide">
-            In the registry now
-          </h2>
-          <p className="mt-1 font-sans text-xs text-muted-foreground">These numbers come from the public API.</p>
-        </div>
+      <section aria-labelledby="snapshot-heading" className="mt-[40px]">
+        <h2 id="snapshot-heading" className="mb-[5px] font-sans text-[24px] font-bold leading-[30px]">
+          In the registry now
+        </h2>
+        <p className="m-0 font-sans text-base leading-[20px] text-[#484949]">These numbers come from the public API.</p>
         {error ? (
-          <div className="p-4">
+          <div className="mt-[15px]">
             <Note title="Live figures are unavailable">
               {error} The steps below still describe what the pipeline does.
             </Note>
           </div>
         ) : (
           <>
-            <dl className="grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-4">
+            <dl className="mt-[20px] grid gap-x-[30px] gap-y-[20px] border-y border-[#cecece] py-[20px] sm:grid-cols-2 lg:grid-cols-4">
               {snapshot.map(([label, value]) => (
-                <div key={label} className="bg-secondary p-4">
-                  <dt className="font-ui text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{label}</dt>
-                  <dd className="mt-1 font-display text-2xl font-bold">{value}</dd>
+                <div key={label}>
+                  <dd className="m-0 font-sans text-[36px] font-bold leading-[40px]">{value}</dd>
+                  <dt className="mt-[5px] font-sans text-base leading-[20px] text-[#484949]">{label}</dt>
                 </div>
               ))}
             </dl>
-            <p className="border-t border-border p-3 font-sans text-xs text-muted-foreground">
+            <p className="mb-0 mt-[15px] font-sans text-base leading-[20px] text-[#484949]">
               As of {formatDateTime(stats?.as_of)}. Counts describe publication-cleared records
               only. Published coverage is not national completeness.
             </p>

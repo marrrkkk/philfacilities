@@ -24,7 +24,7 @@ export function CampusHierarchy({
         {facility.parent ? (
           <DataRow label="Part of">
             <Link
-              className="font-medium text-primary underline-offset-4 hover:underline"
+              
               href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
             >
               {facility.parent.display_name}
@@ -50,12 +50,12 @@ export function CampusHierarchy({
               {(facility.children ?? []).map((child) => (
                 <li key={child.id}>
                   <Link
-                    className="font-medium text-primary underline-offset-4 hover:underline"
+                    
                     href={`/facilities/${child.slug ?? child.id}`}
                   >
                     {child.display_name}
                   </Link>
-                  <span className="ml-2 text-xs text-muted-foreground">{titleCase(child.facility_kind)}</span>
+                  <span className="ml-[10px] font-sans text-base leading-[20px] text-[#484949]">{titleCase(child.facility_kind)}</span>
                 </li>
               ))}
             </ul>
@@ -63,7 +63,7 @@ export function CampusHierarchy({
         ) : null}
       </dl>
       {hasInheritedRegistryIds ? (
-        <p className="mt-4 text-sm text-muted-foreground">
+        <p className="mb-0 mt-[15px] font-sans text-base leading-[20px] text-[#484949]">
           Inherited registry identifiers belong to the parent facility and are shown
           for context. They are not assertions about this child.
         </p>
