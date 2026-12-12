@@ -1,31 +1,16 @@
 import type { Metadata } from "next";
-import { Archivo, Inter, Inter_Tight } from "next/font/google";
 import { connection } from "next/server";
 
+import { Chrome } from "@/components/layout/chrome";
 import { HydrationMarker } from "@/components/layout/hydration-marker";
+import { PhaseBanner } from "@/components/layout/phase-banner";
 import { SiteFooter } from "@/components/layout/site-footer";
-import { SiteHeader } from "@/components/layout/site-header";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import "./globals.css";
 
-const interTight = Inter_Tight({
-  subsets: ["latin"],
-  variable: "--font-inter-tight",
-  display: "swap",
-});
-
-const archivo = Archivo({
-  subsets: ["latin"],
-  variable: "--font-archivo",
-  display: "swap",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
+// Typeface is GDS Transport, self-hosted via @font-face in globals.css
+// (GOV.UK Frontend publishes the exact files the design system uses).
 
 export const metadata: Metadata = {
   title: {
@@ -50,17 +35,15 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   await connection();
 
   return (
-    <html lang="en-PH" className={`${interTight.variable} ${archivo.variable} ${inter.variable}`}>
+    <html lang="en-PH">
       <body className="flex min-h-screen flex-col">
         <HydrationMarker />
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        <SiteHeader />
-        <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+        <Chrome phaseBanner={<PhaseBanner />} footer={<SiteFooter />}>
           {children}
-        </main>
-        <SiteFooter />
+        </Chrome>
       </body>
     </html>
   );

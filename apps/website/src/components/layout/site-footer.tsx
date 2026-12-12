@@ -30,21 +30,23 @@ const groups = [
   },
 ];
 
+/**
+ * GOV.UK footer translated to Tailwind: tint-95 surface, 10px brand-blue top
+ * rule, section headings underlined with the surface border colour, and
+ * default GOV.UK link styling throughout.
+ */
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-white/20 bg-foreground text-white">
-      <div className="container-page py-12">
+    <footer className="mt-auto border-t-[10px] border-[#1d70b8] bg-[#f4f8fb] font-sans text-[19px] leading-[25px] text-[#0b0c0c]">
+      <div className="container-page pb-[25px] pt-[40px]">
         <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
           <div>
-            <p className="font-display text-2xl font-extrabold tracking-tight">
-              Phil<span className="text-accent">Facilities</span>
+            <p className="m-0 text-[19px] font-bold">PhilFacilities</p>
+            <p className="mb-0 mt-[15px] max-w-sm text-[19px] leading-[25px]">
+              An open, source-linked registry of Philippine schools and health facilities. Canonical
+              records keep their source evidence, reference periods, and quality caveats attached.
             </p>
-            <p className="mt-3 max-w-sm font-sans text-sm leading-relaxed text-white/70">
-              An open, source-linked registry of Philippine schools and health facilities.
-              Canonical records keep their source evidence, reference periods, and quality
-              caveats attached.
-            </p>
-            <p className="mt-4 border-l-2 border-accent pl-3 font-sans text-xs leading-relaxed text-white/60">
+            <p className="mb-0 mt-[15px] max-w-sm text-base leading-[20px] text-[#484949]">
               Coverage is partial and source-specific. Check each record&apos;s provenance and
               publication status. A crowd-sourced or generated record is never an official
               government record.
@@ -52,25 +54,27 @@ export function SiteFooter() {
           </div>
           {groups.map((group) => (
             <nav key={group.title} aria-label={group.title}>
-              <p className="eyebrow text-white/60">{group.title}</p>
-              <ul className="mt-4 space-y-2">
+              <h2 className="mb-[20px] border-b border-[#8eb8dc] pb-[15px] text-[19px] font-bold leading-[25px]">
+                {group.title}
+              </h2>
+              <ul className="m-0 list-none p-0">
                 {group.links.map((link) => (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="font-sans text-sm text-white/85 no-underline hover:text-white hover:underline"
-                    >
-                      {link.label}
-                    </Link>
+                  <li key={link.href} className="mb-[15px] last:mb-0">
+                    <Link href={link.href}>{link.label}</Link>
                   </li>
                 ))}
               </ul>
             </nav>
           ))}
         </div>
-        <div className="mt-10 flex flex-col gap-3 border-t border-white/20 pt-6 font-ui text-xs text-white/55 sm:flex-row sm:items-center sm:justify-between">
-          <p>Code licensed Apache-2.0. Data rights vary by source and release.</p>
-          <p>Built as reusable public data infrastructure. Independent of any agency.</p>
+
+        <hr className="mx-0 mb-[40px] mt-[40px] border-0 border-b border-[#8eb8dc]" />
+        <div className="flex flex-wrap items-end gap-x-[30px] gap-y-[10px] text-base leading-[20px]">
+          <p className="m-0 flex-1 basis-[320px]">
+            Code licensed Apache-2.0. Data rights vary by source and release. GDS Transport font
+            files are Crown copyright under the Open Government Licence v3.0.
+          </p>
+          <p className="m-0">Built as reusable public data infrastructure. Independent of any agency.</p>
         </div>
       </div>
     </footer>
