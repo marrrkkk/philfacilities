@@ -7,7 +7,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from philfacilities_core.domain.taxonomy import FACILITY_CATEGORIES
 from pydantic import TypeAdapter
-from scalar_fastapi import AgentScalarConfig, Layout, Theme, add_scalar_reference
 from sqlalchemy import text
 
 from . import __version__
@@ -22,7 +21,6 @@ from .middleware import (
     RequestContextMiddleware,
     install_error_handlers,
 )
-from .scalar_theme import CUSTOM_CSS
 from .schemas import ErrorBody
 
 settings = get_settings()
@@ -74,7 +72,7 @@ app = FastAPI(
     description=DESCRIPTION,
     version=__version__,
     lifespan=lifespan,
-    # Swagger UI and ReDoc are replaced by Scalar at the same /docs URL.
+    # No bundled docs UI: interactive docs live in the website at /api/docs.
     docs_url=None,
     redoc_url=None,
     openapi_tags=[
@@ -121,7 +119,7 @@ app.include_router(intake_router)
 
 # FastAPI's inferred 422 schema (HTTPValidationError) does not match what the
 # error handlers actually return. Publish the one flat ErrorBody shape on every
-# error response so the generated client and Scalar docs match the runtime.
+# error response so the generated client and the website docs match the runtime.
 ERROR_RESPONSES = {
     "400": "Invalid filter or request parameter.",
     "404": "No publication-approved resource with that identifier.",
@@ -186,18 +184,6 @@ def _openapi_with_error_responses():
 
 
 app.openapi = _openapi_with_error_responses
-
-
-add_scalar_reference(
-    app,
-    route="/docs",
-    title="PhilFacilities API Reference",
-    layout=Layout.MODERN,
-    theme=Theme.DEFAULT,
-    custom_css=CUSTOM_CSS,
-    telemetry=False,
-    agent=AgentScalarConfig(disabled=True),
-)
 
 
 @app.get("/healthz", tags=["system"], summary="Service health")
