@@ -12,7 +12,7 @@ The Model Context Protocol (MCP) server lets AI clients ask about published faci
 |---|---|---|
 | stdio | `uv run philfacilities-mcp` or `just mcp` | Local clients; the API must be running |
 | Streamable HTTP | `uv run philfacilities-mcp-http` or `just mcp-http` | Standalone hosted server; serves `POST /mcp` plus `/healthz` and `/readyz` |
-| Mounted on the API | `POST /mcp` on the API service | Single-process hosting; see [Heroku + Vercel hosting](operations/hosting-heroku-vercel.md) |
+| Mounted on the API | `POST /mcp` on the API service | Single-process hosting; see [Heroku + Cloudflare hosting](operations/hosting-heroku-cloudflare.md) |
 
 All three register the same tools from the same code. HTTP is **stateless**: one JSON-RPC message per POST with a JSON reply, no sessions, no GET event stream, no server-initiated messages. GET/DELETE on `/mcp` are unsupported.
 

@@ -1,18 +1,18 @@
-# Hosting on Heroku + Vercel
+# Hosting on Heroku + Cloudflare
 
 > **Audience**: An operator deploying a public instance.
 > **See also**: [Operations](../operations.md) · [MCP](../mcp.md) · [Data policy](../data-policy.md)
 > **Status**: This is the deployment runbook. The repository changes it depends on are committed; the cloud resources are **not** created by the repository.
 
-This runbook hosts the Next.js web app on **Vercel Hobby** and the FastAPI
-service, mounted MCP adapter, and PostgreSQL/PostGIS on **Heroku**. Ingest
-stays on GitHub Actions. It fits the GitHub Student Developer Pack's $13/month
-Heroku credit: one Basic dyno (~$7) plus Heroku Postgres Essential-0 (~$5).
-Vercel Hobby is free but **non-commercial**; move to Pro if the project ceases
-to be a personal/open project.
+This runbook hosts the web app on **Cloudflare Workers** (the vinext build
+of the Next.js app) and the FastAPI service, mounted MCP adapter, and
+PostgreSQL/PostGIS on **Heroku**. Ingest stays on GitHub Actions. It fits
+the GitHub Student Developer Pack's $13/month Heroku credit: one Basic dyno
+(~$7) plus Heroku Postgres Essential-0 (~$5). The Worker runs on the free
+Cloudflare plan of the account that owns `philapi.org`.
 
 ```text
-Vercel Hobby (free)
+Cloudflare Workers (free)
   web  ──HTTPS──▶  api.philfacilities.org (Heroku Basic dyno)
                     ├─ FastAPI /v1, /docs, /healthz
                     └─ mounted read-only MCP at /mcp
@@ -107,29 +107,40 @@ preserve raw artifacts as [Ingestion](../ingestion.md) §5 requires, also add
 `PHILFACILITIES_S3_*` secrets **and** add them to the workflow's `env:` block
 (the workflow currently forwards only the database URL and alert webhook).
 
-## 4. Vercel web app
+## 4. Cloudflare Worker web app
 
-Import the same GitHub repo. Configure:
+The website builds with [vinext](https://vinext.dev) (`build:vinext` in
+`apps/website/package.json`) and deploys as the `philfacilities-web` Worker
+declared in `apps/website/cloudflare.config.ts`. The Next.js build remains
+the local development and e2e path (`pnpm dev`, `pnpm build`); production
+serving is the Worker.
 
 | Setting | Value |
 |---|---|
-| Framework | Next.js (auto-detected) |
-| Root Directory | **repository root** (not `apps/website`; pnpm needs the workspace files) |
-| Build Command | `pnpm --filter @philfacilities/website build` |
-| Output Directory | `apps/website/.next` |
-| Install Command | `pnpm install --frozen-lockfile` |
+| Worker name | `philfacilities-web` |
+| Custom domain | `philapi.org` (declared under `domains` in `cloudflare.config.ts`) |
+| API origin | `API_BASE_URL` plain-text binding in `cloudflare.config.ts` |
+| Build | `pnpm --filter @philfacilities/website build:vinext` |
 
-Environment variables (set for **Production** and, if used, **Preview**):
+Deploy the bundle built by the CI `web` job (it uploads the
+`cloudflare-worker-output` artifact):
 
-```text
-NEXT_PUBLIC_API_URL=https://<api-domain>
-API_BASE_URL=https://<api-domain>
-NEXT_PUBLIC_SITE_URL=https://<web-domain>
+```bash
+gh run download <ci-run-id> --name cloudflare-worker-output \
+  --dir apps/website/.cloudflare/output
+cd apps/website
+cf deploy --prebuilt --mode production
 ```
 
-`NEXT_PUBLIC_*` values are inlined at build time, so they must exist **before**
-the build and require a redeploy to change. Add a licensed basemap before
-launch (see [ADR 0006](../decisions/0006-basemap-provider.md)):
+A local `pnpm --filter @philfacilities/website deploy:vinext` works too
+when `cf` is signed in (`cf auth login`); it rebuilds and deploys in one
+step. Set `API_BASE_URL` in the shell environment for build-time rewrites
+when building locally.
+
+Optional build-time variables (`NEXT_PUBLIC_*` values are inlined at build
+time, so they must exist **before** the build and require a redeploy to
+change). Add a licensed basemap before launch (see
+[ADR 0006](../decisions/0006-basemap-provider.md)):
 
 ```text
 NEXT_PUBLIC_MAP_TILE_URL=https://tiles.example.com/{z}/{x}/{y}.png
@@ -137,19 +148,26 @@ NEXT_PUBLIC_MAP_TILE_ATTRIBUTION=© Example Maps
 NEXT_PUBLIC_MAP_TILE_MAXZOOM=20
 ```
 
+Do not set `NEXT_PUBLIC_API_URL` for the Worker deployment: browser calls
+use the same-origin proxy at `/facilities/api/*` (the `[...path]` route
+handler), so no CORS entry is needed for the web origin.
+
 ## 5. Domains, TLS, and CORS
 
-- **Web:** Vercel → Project → Settings → Domains → add `<web-domain>`; add the
-  DNS records it gives you at the registrar. TLS is automatic.
+- **Web:** the Worker's `philapi.org` custom domain (declared in
+  `cloudflare.config.ts`) lives in the same account as the zone, so DNS
+  and TLS are automatic with `cf deploy`. The apex MX/TXT mail records are
+  unaffected.
 - **API:** `heroku domains:add <api-domain> -a <api-app>` and
   `heroku certs:auto:enable -a <api-app>`; add the CNAME at the registrar.
 - **CORS last:** `PHILFACILITIES_CORS_ORIGINS` is a comma-separated **exact**
-  list (`config.py` does no wildcard matching). Include the apex and `www`
-  web origins. Vercel preview URLs are not covered; add them explicitly or use
-  previews only for UI work that does not call the API.
+  list (`config.py` does no wildcard matching) for direct API clients. The
+  hosted web app does not need an entry: browser calls go to the same-origin
+  proxy at `/facilities/api/*`, and server components call the API directly
+  from the Worker.
 - The web CSP is generated per request in `apps/website/src/proxy.ts` from
-  `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_MAP_TILE_URL`; verify with
-  `curl -sI https://<web-domain> | grep -i content-security-policy`.
+  `API_BASE_URL` and `NEXT_PUBLIC_MAP_TILE_URL`; verify with
+  `curl -sI https://philapi.org/facilities | grep -i content-security-policy`.
 
 ## 6. Verify end to end
 
@@ -196,20 +214,21 @@ Record these in any launch review:
 |---|---|
 | Heroku app | `philfacilities-api` (region `us`, stack `heroku-26`) |
 | API URL | `https://philfacilities-api-f4c4b7a4d35d.herokuapp.com` |
-| Vercel project | `philfacilities-web` (Git-connected to this repository) |
-| Web URL | `https://philfacilities-web.vercel.app` |
-| Vercel function region | `iad1` (project default) |
+| Cloudflare Worker | `philfacilities-web` (deployed with `cf deploy`) |
+| Web URL | `https://philapi.org` |
 
-Both services deploy **only from GitHub `main`**: Vercel through its Git
-integration (project Root Directory `apps/website`), and Heroku through
+Both services deploy **only from GitHub `main`**: the Worker from the bundle
+the CI `web` job builds on `main`, and Heroku through
 [`.github/workflows/deploy-heroku.yml`](../../.github/workflows/deploy-heroku.yml).
-Never run `vercel deploy` or `git push heroku` from a workstation with a large
+Never run `git push heroku` from a workstation with a large
 local `.venv`: the CLI uploads source files and can exhaust memory. The
 `HEROKU_API_KEY` repository secret expires 2026-12-22 and must be rotated.
 
-Verified 2026-11-22: `/healthz` and `/mcp/readyz` return `ok`, the Vercel page
+Verified 2026-11-22: `/healthz` and `/mcp/readyz` return `ok`, the web page
 renders with the nonce CSP, and `/v1/statistics` reports 229 274 published
-facilities. The initial `Source monitoring` run published the approved sources
+facilities. The web app moved from Vercel to the Cloudflare Worker on
+2026-12-13; `https://philapi.org/facilities` renders with the nonce CSP and
+the same-origin `/facilities/api/*` proxy returns API JSON. The initial `Source monitoring` run published the approved sources
 but exited non-zero: several PhilHealth loaders hit `ForeignKeyViolation` or
 duplicate `release_facility_snapshot` errors, and one due-source check could not
 reach Geofabrik. Those are data/ingestion signals, not deployment failures;
