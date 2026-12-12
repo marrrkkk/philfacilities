@@ -170,7 +170,7 @@ test.describe("directory", () => {
     ).toBe(true);
   });
 
-  test("search shows a spinner and skeletons without reloading the page", async ({ page }) => {
+  test("search keeps previous results visible without reloading the page", async ({ page }) => {
     await gotoHydrated(page, "/directory");
     await expectDirectoryHeading(page);
     // Delay only the browser-side search request so the in-flight state is observable.
@@ -186,7 +186,8 @@ test.describe("directory", () => {
     await page.getByRole("button", { name: "Search" }).click();
 
     await expect(page.getByRole("button", { name: "Searching…" })).toBeVisible();
-    await expect(page.getByRole("status", { name: "Loading results" })).toBeVisible();
+    await expect(page.getByText("Updating results…")).toBeVisible();
+    await expect(page.locator("[class*=skeleton]")).toHaveCount(0);
     expect(
       await page.evaluate(
         () => (window as Window & { __directoryNoReload?: boolean }).__directoryNoReload,
@@ -194,7 +195,7 @@ test.describe("directory", () => {
     ).toBe(true);
 
     await expectDirectoryHeading(page, /Showing [\d,–]+ of [\d,]+ facilities/);
-    await expect(page.getByRole("status", { name: "Loading results" })).toHaveCount(0);
+    await expect(page.getByText("Updating results…")).toHaveCount(0);
     await expect(page.getByRole("status", { name: "Loading page" })).toHaveCount(0);
   });
 
