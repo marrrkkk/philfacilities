@@ -89,6 +89,45 @@ test.describe("facility map", () => {
     expect(Math.max(...zoomLevels)).toBeGreaterThanOrEqual(7);
   });
 
+  test("pinching satellite does not drill when fingers lift", async ({ page }) => {
+    await page.route("**/server.arcgisonline.com/**", (route) =>
+      route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
+    );
+    await page.goto("/facilities/map?view=satellite");
+    await expect(page.locator("[data-satellite-map] canvas")).toBeVisible();
+    await expect(page.locator("aside")).toContainText("Level 1");
+
+    // Two-finger pinch over land (Luzon), then lift one finger at a time.
+    // The second lift must not be treated as a tap that drills down.
+    await page.evaluate(() => {
+      const canvas = document.querySelector(
+        "[data-satellite-map] canvas",
+      ) as HTMLCanvasElement;
+      const rect = canvas.getBoundingClientRect();
+      const x = rect.left + rect.width * 0.6;
+      const y = rect.top + rect.height * 0.38;
+      const send = (type: string, pointerId: number, clientX: number, clientY: number) =>
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId,
+            pointerType: "touch",
+            clientX,
+            clientY,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      send("pointerdown", 11, x - 12, y);
+      send("pointerdown", 12, x + 12, y);
+      send("pointermove", 11, x - 70, y);
+      send("pointermove", 12, x + 70, y);
+      send("pointerup", 11, x - 70, y);
+      send("pointerup", 12, x + 70, y);
+    });
+
+    await expect(page.locator("aside")).toContainText("Level 1");
+  });
+
   test("keeps the 2D plan visible while drilling without a rendering overlay", async ({
     page,
     isMobile,
