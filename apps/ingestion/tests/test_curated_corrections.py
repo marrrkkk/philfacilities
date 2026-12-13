@@ -224,6 +224,26 @@ def test_observed_mismatch_fails(db_session, tmp_path: Path) -> None:
         db_session.rollback()
 
 
+def test_missing_subtype_accepts_blank_observed(db_session, tmp_path: Path) -> None:
+    facility, target = _facility_with_source(db_session)
+    facility.facility_subtype = None
+    db_session.flush()
+    record = _record(
+        target,
+        attribute="facility_subtype",
+        observed_value="",
+        proposed_value="OTHER_SCHOOL",
+    )
+    path = _write(tmp_path, record)
+    try:
+        result = apply_curated(db_session, path, apply=True)
+        db_session.refresh(facility)
+        assert result["applied"] == 1
+        assert facility.facility_subtype == "OTHER_SCHOOL"
+    finally:
+        db_session.rollback()
+
+
 def test_attribute_writes_assertion_and_event(db_session, tmp_path: Path) -> None:
     facility, target = _facility_with_source(db_session)
     record = _record(target)

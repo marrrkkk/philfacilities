@@ -344,6 +344,10 @@ def _validate_values(record: CorrectionRecord) -> None:
     attribute = record.attribute
     if attribute in CORRECTABLE_ATTRIBUTES:
         for field in ("observed_value", "proposed_value"):
+            # A blank observed value records "currently missing"; the plan
+            # phase still requires the canonical field to actually be missing.
+            if field == "observed_value" and not str(record.data[field] or "").strip():
+                continue
             if _canonical_value(attribute, record.data[field]) is None:
                 raise CuratedError(
                     VOCABULARY_INVALID,
