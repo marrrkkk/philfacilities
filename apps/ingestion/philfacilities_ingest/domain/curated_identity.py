@@ -452,6 +452,10 @@ def apply_identity(
                     candidate.id,
                     reviewer=plan.decision.reviewer,
                     note=plan.decision.data["reason"],
+                    # An identity decision is itself the reviewed merge: exact
+                    # refs plus evidence, so a mistyped duplicate may retire
+                    # into a survivor of another facility type.
+                    allow_facility_type_mismatch=True,
                 )
             session.commit()
         except MatchingError as exc:
