@@ -412,11 +412,27 @@ def consolidate_numeric_slugs(
             continue
         stats["with_numeric_suffix"] += 1
         base = match.group("base")
-        # A name that legitimately ends in a number keeps its slug.
+        # A name that legitimately ends in a number keeps its slug, unless the
+        # display-name slug is held by a tombstone merged into this facility
+        # (the survivor was created under a longer source name).
         if _name_slug(display_name) != base:
-            stats["skipped_name"] += 1
-            continue
-        holder = session.scalars(select(Facility).where(Facility.slug == base)).first()
+            desired = _name_slug(display_name)
+            holder = (
+                session.scalars(select(Facility).where(Facility.slug == desired)).first()
+                if desired
+                else None
+            )
+            if (
+                holder is None
+                or holder.id == facility_id
+                or holder.record_status != "merged"
+                or _merged_target(session, holder.id) != facility_id
+            ):
+                stats["skipped_name"] += 1
+                continue
+            base = desired
+        else:
+            holder = session.scalars(select(Facility).where(Facility.slug == base)).first()
         if holder is not None and holder.id != facility_id:
             if (
                 holder.record_status != "merged"
