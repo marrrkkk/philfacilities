@@ -86,7 +86,10 @@ RULES: list[Rule] = [
         lambda n: any(tok in n for tok in GOCC_TOKENS) or " sss " in f" {n} ",
         {"ownership": "government", "ownership_type": "GOCC"},
         "validated",
-        "Named GOCCs (PhilHealth, SSS, Pag-IBIG, GSIS, Land Bank, PHLPost) are government-owned and controlled corporations",
+        (
+            "Named GOCCs (PhilHealth, SSS, Pag-IBIG, GSIS, Land Bank, PHLPost) "
+            "are government-owned and controlled corporations"
+        ),
     ),
     Rule(
         "health_corp_suffix",
@@ -112,12 +115,17 @@ RULES: list[Rule] = [
         ),
         {"ownership": "government"},
         "validated",
-        "City/municipal/provincial health offices, rural health units and district/provincial hospitals are government-run",
+        (
+            "City/municipal/provincial health offices, rural health units "
+            "and district/provincial hospitals are government-run"
+        ),
     ),
     Rule(
         "library_lgu",
         {"library"},
-        lambda n: any(tok in n for tok in ("city library", "municipal library", "provincial library")),
+        lambda n: any(
+            tok in n for tok in ("city library", "municipal library", "provincial library")
+        ),
         {"ownership": "government"},
         "validated",
         "City/municipal/provincial libraries are government libraries",
@@ -141,7 +149,9 @@ RULES: list[Rule] = [
     Rule(
         "emergency_police_station",
         {"emergency_facility"},
-        lambda n: "police station" in n or "philippine national police" in n or n.startswith("pnp "),
+        lambda n: (
+            "police station" in n or "philippine national police" in n or n.startswith("pnp ")
+        ),
         {"ownership": "government", "ownership_type": "NATIONAL_GOVERNMENT"},
         "definitional",
         "Police stations are operated by the Philippine National Police, a national agency",
@@ -209,9 +219,7 @@ def load(conn):
                 }
             )
         by_id = {f["id"]: f for f in facilities}
-        cur.execute(
-            "SELECT facility_id, psgc_code FROM core.facility_locations WHERE is_current"
-        )
+        cur.execute("SELECT facility_id, psgc_code FROM core.facility_locations WHERE is_current")
         for fid, psgc in cur.fetchall():
             fac = by_id.get(str(fid))
             if fac and psgc and not fac["psgc"]:
@@ -227,9 +235,7 @@ def load(conn):
         for fid, agency, entity, source_url in cur.fetchall():
             fac = by_id.get(str(fid))
             if fac and entity and str(entity).strip():
-                fac["links"].append(
-                    {"agency": agency, "entity": entity, "url": source_url}
-                )
+                fac["links"].append({"agency": agency, "entity": entity, "url": source_url})
         cur.execute(
             """SELECT u.psgc_code, u.name FROM geo.administrative_units u
                JOIN geo.geographic_releases g ON g.id = u.release_id
@@ -258,10 +264,11 @@ def evidence_url(link):
 def primary_link(facility):
     if not facility["links"]:
         return None
-    return sorted(
-        facility["links"],
-        key=lambda l: (AGENCY_PRIORITY.get(l["agency"], 5), l["entity"] or ""),
-    )[0]
+
+    def _link_key(link):
+        return (AGENCY_PRIORITY.get(link["agency"], 5), link["entity"] or "")
+
+    return sorted(facility["links"], key=_link_key)[0]
 
 
 def validate_rules(facilities):
@@ -269,9 +276,7 @@ def validate_rules(facilities):
     enabled = []
     for rule in RULES:
         matching = [
-            f
-            for f in facilities
-            if f["facility_type"] in rule.types and rule.predicate(f["norm"])
+            f for f in facilities if f["facility_type"] in rule.types and rule.predicate(f["norm"])
         ]
         stats = {"id": rule.id, "kind": rule.kind, "matching": len(matching)}
         ok = True
@@ -349,7 +354,8 @@ def chain_proposals(facilities, admin):
             for fac in members:
                 if missing(attr, fac[attr]):
                     detail = (
-                        f"chain stem '{stem}' ({ftype}): {top_count}/{len(labeled)} labeled siblings are {top}"
+                        f"chain stem '{stem}' ({ftype}): "
+                        f"{top_count}/{len(labeled)} labeled siblings are {top}"
                     )
                     proposals[(fac["id"], attr)] = (top, "chain_sibling", detail)
     return proposals, report
@@ -410,9 +416,7 @@ def main():
     precision_by_rule = {}
     for entry in rule_report:
         precision_by_rule[entry["id"]] = {
-            k[len(entry["id"]) + 1 :]: v
-            for k, v in entry.items()
-            if k.endswith("_precision")
+            k[len(entry["id"]) + 1 :]: v for k, v in entry.items() if k.endswith("_precision")
         }
 
     records_by_file: dict[str, list[dict]] = defaultdict(list)
@@ -441,10 +445,15 @@ def main():
             reason = f"Common-sense chain propagation: {detail}."
         else:
             prec_text = ", ".join(
-                f"{a} precision {p:.3f}" if p is not None else f"{a} definitional (no labeled precedent)"
+                f"{a} precision {p:.3f}"
+                if p is not None
+                else f"{a} definitional (no labeled precedent)"
                 for a, p in prec.items()
             )
-            reason = f"Common-sense rule {rule_id}: {detail}. Validated on labeled facilities ({prec_text})."
+            reason = (
+                f"Common-sense rule {rule_id}: {detail}. "
+                f"Validated on labeled facilities ({prec_text})."
+            )
         filename = (
             "2026-12-13-common-sense-subtype.jsonl"
             if attr == "facility_subtype"
