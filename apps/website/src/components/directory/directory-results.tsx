@@ -190,7 +190,7 @@ export function DirectoryResults({
               Active:
             </span>
             {filters.map((label) => (
-              <Badge key={label} tone="muted" className="normal-case tracking-normal">
+              <Badge key={label} tone="muted" className="max-w-none whitespace-nowrap text-[14px] leading-[20px] normal-case tracking-normal">
                 {label}
               </Badge>
             ))}
@@ -232,7 +232,7 @@ export function DirectoryResults({
                 Showing {formatNumber(result.items.length)} of {formatNumber(result.total)}
                 {result.has_more ? " · more pages available" : " · end of results"}
               </p>
-              <Badge tone="muted">{result.limit} per page · cursor pagination</Badge>
+              <Badge tone="muted" className="max-w-none whitespace-nowrap text-[14px] leading-[20px]">{result.limit} per page · cursor pagination</Badge>
             </div>
             <Pagination
               nextCursor={result.next_cursor}
