@@ -63,7 +63,7 @@ export function SiteHeader() {
               PF
             </span>
             <span className="text-[31px] font-bold leading-none tracking-[-0.015em]">
-              Phil<span aria-hidden="true" className="text-[#00ffe0]">·</span>Facilities
+              PhilFacilities
             </span>
           </Link>
 
