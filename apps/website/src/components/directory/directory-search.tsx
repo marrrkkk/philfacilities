@@ -395,7 +395,7 @@ export function DirectorySearchBar() {
       <label htmlFor="site-search" className="sr-only">
         Search facilities by name, address, or source identifier
       </label>
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col items-stretch gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Input
             id="site-search"
@@ -411,7 +411,7 @@ export function DirectorySearchBar() {
             ref={inputRef}
             value={input}
             placeholder="Search by name, place, or source ID"
-            className="h-10"
+            className="h-12"
             autoComplete="off"
             onChange={(event) => setInput(event.target.value)}
             onKeyDown={(event) => {
