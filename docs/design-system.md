@@ -4,7 +4,7 @@
 > **Implementation**: `apps/website/src/app/globals.css`, `apps/website/src/components/`
 > **See also**: [Web app](web.md) · [Contributing](contributing.md)
 
-PhilFacilities uses the **GOV.UK Design System** visual language — layout, type, colour, components, focus states and motion — converted to shadcn/ui primitives styled with Tailwind. GOV.UK Frontend classes are never copied into markup; the values are translated into the existing token names in `globals.css`.
+PhilFacilities uses the **GOV.UK Design System** visual language — layout, colour, components, focus states and motion (type follows BetterGov.ph: Figtree, Inter, JetBrains Mono) — converted to shadcn/ui primitives styled with Tailwind. GOV.UK Frontend classes are never copied into markup; the values are translated into the existing token names in `globals.css`.
 
 PhilFacilities is not a GOV.UK service and is not hosted on a gov.uk domain. Per GOV.UK guidance for services outside the GOV.UK proposition, it uses the **generic header** pattern (its own PF mark and wordmark, no crown, no GOV.UK logotype) and says so in the phase banner. The product layout stays a task-oriented directory, map and facility profile; wide data surfaces (map, tables) exceed the 1020px content width where the task requires it.
 
@@ -16,9 +16,11 @@ Before production UI work that depends on a GOV.UK value, inspect the live refer
 
 | Role | Family | Implementation |
 |---|---|---|
-| Everything | GDS Transport | `@font-face` in `app/globals.css`; woff2 files self-hosted in `apps/website/public/fonts/` from the `govuk-frontend` npm package |
+| Headings, navigation, figures | Figtree (600/700/800) | `@font-face` in `app/globals.css`; woff2 files self-hosted in `apps/website/public/fonts/` (Fontsource builds, SIL OFL) |
+| Body and interface | Inter (400/500/600/700, italic 400) | same |
+| Metadata and code labels | JetBrains Mono (400/500) | same |
 
-Regular text maps to the font's light cut and bold to the bold cut, exactly as GOV.UK Frontend's `helpers/_font-faces--internal.scss` does (`font-display: fallback`). The font files are Crown copyright under the Open Government Licence v3.0; the package code is MIT. Fallback stack is `arial, sans-serif`, matching GOV.UK Frontend.
+The families follow the BetterGov.ph type system (data.bettergov.ph): Figtree speaks, Inter works, JetBrains Mono labels metadata only, never sentences. Faces use `font-display: swap`. Fallback stacks are `arial, sans-serif` (text) and `ui-monospace, monospace` (mono).
 
 ## 3. Colour tokens
 
@@ -49,7 +51,7 @@ The interactive API docs live in the website at `/api/docs` and use these same t
 
 ## 4. Typography
 
-GOV.UK type scale (large screens ≥641px / small screens), GDS Transport:
+GOV.UK type scale (large screens ≥641px / small screens), retained sizes set in Figtree/Inter:
 
 | Style | Large | Small | Use |
 |---|---|---|---|
@@ -62,7 +64,7 @@ GOV.UK type scale (large screens ≥641px / small screens), GDS Transport:
 | body-s | 16 / 20 | 16 / 20 | small text, captions |
 | caption | 19 / 25 secondary text | same | `.eyebrow` equivalent |
 
-Headings are bold with normal letter-spacing. Do not use a second display face or tight tracking.
+Headings are bold with normal letter-spacing in Figtree; body text is Inter. Do not introduce additional text faces or tight tracking.
 
 ## 5. Geometry and layout
 
@@ -141,4 +143,4 @@ The previous BetterGov-measured theme is preserved as dated evidence under [`doc
 3. Update the relevant primitive or layout.
 4. Run `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm --filter @philfacilities/website test:e2e`, `capture:responsive`, and `check:responsive`.
 
-The E2E suite checks the GOV.UK focus state, header geometry, GDS Transport stack, button shadow, mobile navigation, accessibility, CSP, and precision labels. A visual change that breaks those assertions is not complete.
+The E2E suite checks the GOV.UK focus state, header geometry, font stacks (Inter body, Figtree headings), button shadow, mobile navigation, accessibility, CSP, and precision labels. A visual change that breaks those assertions is not complete.

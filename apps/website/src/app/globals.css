@@ -1,22 +1,86 @@
 @import "tailwindcss";
 
-/* GDS Transport, self-hosted from GOV.UK Frontend 6.6.0 (MIT package; font files
-   are Crown copyright under the Open Government Licence). Regular text uses the
-   "light" cut exactly as GOV.UK Frontend maps it; bold uses the bold cut. */
+/* BetterGov.ph type system, self-hosted (Fontsource builds, SIL OFL):
+   Figtree speaks (headings, nav, figures), Inter works (body and interface),
+   JetBrains Mono labels (metadata only, never sentences). */
 @font-face {
-  font-family: "GDS Transport";
+  font-family: "Inter";
   font-style: normal;
   font-weight: 400;
-  font-display: fallback;
-  src: url("/facilities/fonts/light-94a07e06a1-v2.woff2") format("woff2");
+  font-display: swap;
+  src: url("/facilities/fonts/inter-400.woff2") format("woff2");
 }
 
 @font-face {
-  font-family: "GDS Transport";
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/facilities/fonts/inter-400-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/facilities/fonts/inter-500.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/facilities/fonts/inter-600.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
   font-style: normal;
   font-weight: 700;
-  font-display: fallback;
-  src: url("/facilities/fonts/bold-b542beb274-v2.woff2") format("woff2");
+  font-display: swap;
+  src: url("/facilities/fonts/inter-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/facilities/fonts/figtree-600.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/facilities/fonts/figtree-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("/facilities/fonts/figtree-800.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/facilities/fonts/jetbrains-mono-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/facilities/fonts/jetbrains-mono-500.woff2") format("woff2");
 }
 
 @theme inline {
@@ -75,9 +139,10 @@
   --color-map-ocean: var(--map-ocean);
   --color-map-ocean-deep: var(--map-ocean-deep);
   --color-gold-soft: var(--gold-soft);
-  --font-sans: "GDS Transport", arial, sans-serif;
-  --font-display: "GDS Transport", arial, sans-serif;
-  --font-ui: "GDS Transport", arial, sans-serif;
+  --font-sans: "Inter", arial, sans-serif;
+  --font-display: "Figtree", "Inter", arial, sans-serif;
+  --font-ui: "Inter", arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
   --radius-sm: 0px;
   --radius-md: 0px;
   --radius-lg: 0px;
@@ -187,7 +252,7 @@
   body {
     background: var(--background);
     color: var(--foreground);
-    font-family: "GDS Transport", arial, sans-serif;
+    font-family: "Inter", arial, sans-serif;
     /* Type scale point 19. */
     font-size: 19px;
     line-height: 25px;
@@ -198,7 +263,7 @@
   h2,
   h3,
   h4 {
-    font-family: "GDS Transport", arial, sans-serif;
+    font-family: "Figtree", "Inter", arial, sans-serif;
     text-wrap: balance;
   }
 
@@ -341,7 +406,7 @@ h4 {
 
   /* GOV.UK caption (eyebrow equivalent): point 19, secondary text, sentence case. */
   .eyebrow {
-    font-family: "GDS Transport", arial, sans-serif;
+    font-family: "Inter", arial, sans-serif;
     font-size: 19px;
     font-weight: 400;
     letter-spacing: normal;
@@ -383,7 +448,7 @@ h4 {
   }
 
   .maplibregl-ctrl-attrib {
-    font-family: "GDS Transport", arial, sans-serif;
+    font-family: "Inter", arial, sans-serif;
     font-size: 11px;
   }
 
@@ -431,7 +496,7 @@ h4 {
   width: auto;
   height: auto;
   padding: 10px 15px;
-  font-family: "GDS Transport", arial, sans-serif;
+  font-family: "Inter", arial, sans-serif;
   font-size: 19px;
   font-weight: 700;
   color: #ffffff;

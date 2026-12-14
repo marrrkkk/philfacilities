@@ -826,8 +826,8 @@ test.describe("design tokens", () => {
         headingSize: heading ? getComputedStyle(heading).fontSize : null,
       };
     });
-    expect(fonts.bodyFont).toContain("GDS Transport");
-    expect(fonts.headingFont).toContain("GDS Transport");
+    expect(fonts.bodyFont).toContain("Inter");
+    expect(fonts.headingFont).toContain("Figtree");
     // GOV.UK heading-xl at desktop: point 48.
     expect(fonts.headingSize).toBe("48px");
 
