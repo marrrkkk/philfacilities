@@ -555,12 +555,12 @@ test.describe("map", () => {
         cspViolations.push(message.text());
       }
     });
-    await page.route("**/server.arcgisonline.com/**", (route) =>
+    await page.route("**/tiles.maps.eox.at/**", (route) =>
       route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
     );
     const tileResponse = page.waitForResponse(
       (response) =>
-        response.url().includes("server.arcgisonline.com") && response.status() === 200,
+        response.url().includes("tiles.maps.eox.at") && response.status() === 200,
     );
 
     await page.goto(route("/map"));
@@ -575,12 +575,12 @@ test.describe("map", () => {
     await expect(page).toHaveURL(/view=satellite/);
     await expect(page.locator("[data-satellite-map] canvas")).toBeVisible();
     await tileResponse;
-    await expect(page.getByText(/Imagery © Esri/).first()).toBeVisible();
+    await expect(page.getByText(/Sentinel-2 cloudless © EOX/).first()).toBeVisible();
     expect(cspViolations).toEqual([]);
   });
 
   test("keeps the atlas area selector when satellite imagery fails", async ({ page }) => {
-    await page.route("**/server.arcgisonline.com/**", (route) => route.abort());
+    await page.route("**/tiles.maps.eox.at/**", (route) => route.abort());
 
     await page.goto(route("/map?view=satellite"));
     await expect(page.locator("[data-satellite-map] canvas")).toBeVisible();
@@ -592,7 +592,7 @@ test.describe("map", () => {
   });
 
   test("carries directory filters into the map as removable chips", async ({ page }) => {
-    await page.route("**/server.arcgisonline.com/**", (route) =>
+    await page.route("**/tiles.maps.eox.at/**", (route) =>
       route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
     );
     await page.goto(
@@ -629,7 +629,7 @@ test.describe("map", () => {
   });
 
   test("redirects the retired atlas route and preserves its drill state", async ({ page }) => {
-    await page.route("**/server.arcgisonline.com/**", (route) =>
+    await page.route("**/tiles.maps.eox.at/**", (route) =>
       route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
     );
 
@@ -917,7 +917,7 @@ test.describe("security headers", () => {
     const apiOrigin = new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8010").origin;
     expect(policy).toContain(`connect-src 'self' ${apiOrigin}`);
     const satelliteOrigin = new URL(
-      process.env.NEXT_PUBLIC_SATELLITE_TILE_URL ?? "https://server.arcgisonline.com",
+      process.env.NEXT_PUBLIC_SATELLITE_TILE_URL ?? "https://tiles.maps.eox.at",
     ).origin;
     expect(policy).toContain(satelliteOrigin);
 
