@@ -89,8 +89,11 @@ When adding a filter: add it to the API query builder first with an API test; th
   2D is omitted from generated links because it is the default, and a legacy
   `view=3d` is ignored. `/explore` redirects to `/map` and preserves `r`, `p`,
   `m`, `b`, and `view`, so older atlas links keep working.
-- Satellite mode is not MapLibre. `satellite-map.tsx` draws Esri World Imagery
-  raster tiles to a canvas, then overlays the current atlas boundaries,
+- Satellite mode is not MapLibre. `satellite-map.tsx` draws satellite raster
+  tiles to a canvas (default: EOX Sentinel-2 cloudless — Esri's World Imagery
+  CDN returns 403 for some Philippine networks, leaving the canvas blank;
+  `NEXT_PUBLIC_SATELLITE_TILE_URL` still overrides), then overlays the
+  current atlas boundaries,
   hover/selection states, and facility markers. Drag pans, wheel or pinch
   zooms, arrow keys pan, and `+`/`-` zoom. Clicking a boundary drills down and
   clicking a marker selects the facility. On touch, only a tap (under 10px of

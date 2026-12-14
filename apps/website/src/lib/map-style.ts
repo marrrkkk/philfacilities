@@ -60,13 +60,14 @@ export const BASEMAP_STYLE: StyleSpecification = {
 };
 
 const DEFAULT_SATELLITE_TILE_URL =
-  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+  "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2023_3857/default/g/{z}/{y}/{x}.jpg";
 
 /**
- * Satellite imagery for the dedicated satellite mode. The default is Esri
- * World Imagery, which needs no key but requires visible attribution. Set
- * `NEXT_PUBLIC_SATELLITE_TILE_URL` to a licensed provider in production and
- * `NEXT_PUBLIC_SATELLITE_TILE_ATTRIBUTION` to its required credit.
+ * Satellite imagery for the dedicated satellite mode. The default is EOX
+ * Sentinel-2 cloudless (CC BY 4.0, no key): Esri's World Imagery CDN
+ * returns 403 for some Philippine networks, which left the canvas blank.
+ * Set `NEXT_PUBLIC_SATELLITE_TILE_URL` to a licensed provider in production
+ * and `NEXT_PUBLIC_SATELLITE_TILE_ATTRIBUTION` to its required credit.
  */
 const SATELLITE_TILE_URL =
   envValue(env.satelliteTileUrl) ??
@@ -74,7 +75,7 @@ const SATELLITE_TILE_URL =
 
 export const SATELLITE_ATTRIBUTION =
   envValue(env.satelliteTileAttribution) ??
-  "Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community";
+  "Sentinel-2 cloudless © EOX IT Services GmbH (CC BY 4.0), Contains modified Copernicus Sentinel data 2023";
 
 export function satelliteTileUrl(zoom: number, x: number, y: number): string {
   const subdomain = "abc"[(x + y) % 3];

@@ -16,7 +16,7 @@ const TILE_PNG = Buffer.from(
 test.describe("facility map", () => {
   test("opens on the 2D plan and switches to satellite imagery", async ({ page }) => {
     test.skip(test.info().project.name === "mobile-chromium", "Desktop mode switch check");
-    await page.route("**/server.arcgisonline.com/**", (route) =>
+    await page.route("**/tiles.maps.eox.at/**", (route) =>
       route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
     );
 
@@ -31,7 +31,7 @@ test.describe("facility map", () => {
     await modes.getByRole("button", { name: "Satellite map" }).click();
     await expect(page).toHaveURL(/view=satellite/);
     await expect(page.locator("[data-satellite-map] canvas")).toBeVisible();
-    await expect(page.getByText(/Imagery © Esri/).first()).toBeVisible();
+    await expect(page.getByText(/Sentinel-2 cloudless © EOX/).first()).toBeVisible();
     await expect(
       page.getByRole("heading", { name: /Regions/ }).first(),
     ).toBeVisible();
@@ -49,7 +49,7 @@ test.describe("facility map", () => {
 
   test("divides satellite count clusters as the map zooms", async ({ page, isMobile }) => {
     test.skip(isMobile, "Desktop wheel-zoom check");
-    await page.route("**/server.arcgisonline.com/**", (route) =>
+    await page.route("**/tiles.maps.eox.at/**", (route) =>
       route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
     );
     const zooms: string[] = [];
@@ -90,7 +90,7 @@ test.describe("facility map", () => {
   });
 
   test("pinching satellite does not drill when fingers lift", async ({ page }) => {
-    await page.route("**/server.arcgisonline.com/**", (route) =>
+    await page.route("**/tiles.maps.eox.at/**", (route) =>
       route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
     );
     await page.goto("/facilities/map?view=satellite");
@@ -155,7 +155,7 @@ test.describe("facility map", () => {
     isMobile,
   }) => {
     test.skip(isMobile, "Desktop controls and the map path keyboard drill-down");
-    await page.route("**/server.arcgisonline.com/**", (route) =>
+    await page.route("**/tiles.maps.eox.at/**", (route) =>
       route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
     );
     // Hold the region boundary response long enough to observe the transition:
@@ -260,7 +260,7 @@ test.describe("facility map", () => {
     await modes.getByRole("button", { name: "Satellite map" }).click();
     await expect(page).toHaveURL(/view=satellite/);
     await expect(page.locator("[data-satellite-map] canvas")).toBeVisible();
-    await expect(page.getByText(/Imagery © Esri/).first()).toBeVisible();
+    await expect(page.getByText(/Sentinel-2 cloudless © EOX/).first()).toBeVisible();
 
     await page.getByRole("button", { name: "Reset view" }).click();
     await modes.getByRole("button", { name: "2D map" }).click();
@@ -308,7 +308,7 @@ test.describe("facility map", () => {
     isMobile,
   }) => {
     test.skip(!isMobile, "Mobile layout check");
-    await page.route("**/server.arcgisonline.com/**", (route) =>
+    await page.route("**/tiles.maps.eox.at/**", (route) =>
       route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }),
     );
 
