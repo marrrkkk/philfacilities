@@ -14,7 +14,7 @@ import { satellitePreviewTileUrl } from "@/lib/map-style";
  *
  * The API, profile basemap, satellite imagery, and development HMR endpoints
  * are the only external origins allowed. Production keeps the demo's
- * OpenStreetMap and Esri defaults unless the deployment sets licensed tile
+ * OpenStreetMap and EOX defaults unless the deployment sets licensed tile
  * providers.
  */
 function originOf(value: string | undefined, fallback: string): string {
@@ -38,7 +38,7 @@ const TILE_ORIGIN = originOf(
 
 const SATELLITE_ORIGIN = originOf(
   env.satelliteTileUrl,
-  "https://server.arcgisonline.com",
+  "https://tiles.maps.eox.at",
 );
 
 // The widget only renders when intake is enabled and a site key is configured.
