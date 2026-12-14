@@ -30,7 +30,7 @@ export function SearchForm({
       {Object.entries(preserve).map(([name, value]) =>
         value ? <input key={name} type="hidden" name={name} value={value} /> : null,
       )}
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col items-stretch gap-2 sm:flex-row">
         <label htmlFor="site-search" className="sr-only">
           Search facilities by name, address, or source identifier
         </label>
@@ -63,7 +63,11 @@ export function SearchForm({
             </Select>
           </>
         ) : null}
-        <Button type="submit" variant="primary" className="h-12 shrink-0 px-5">
+        <Button
+          type="submit"
+          variant="primary"
+          className={compact ? "h-10 shrink-0 px-5" : "h-12 shrink-0 px-5"}
+        >
           <Search aria-hidden="true" />
           Search
         </Button>
