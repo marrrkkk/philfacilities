@@ -122,23 +122,20 @@ serving is the Worker.
 | API origin | `API_BASE_URL` plain-text binding in `cloudflare.config.ts` |
 | Build | `pnpm --filter @philfacilities/website build:vinext` |
 
-Deploy the bundle built by the CI `web` job (it uploads the
-`cloudflare-worker-output` artifact):
+Deploy is GitHub Actions, mirroring the Heroku workflow:
+[`.github/workflows/deploy-cloudflare.yml`](../../.github/workflows/deploy-cloudflare.yml)
+runs on pushes to `main` that touch the website (and on manual dispatch). It
+installs the workspace and runs `vinext-cloudflare deploy` with the
+`CLOUDFLARE_API_TOKEN` repository secret (scoped token: Workers Scripts and
+Routes Write on the account, DNS Write and Zone Read on the `philapi.org`
+zone) and the `CLOUDFLARE_ACCOUNT_ID` repository variable, building with
+`API_BASE_URL=https://api.philapi.org`. Merging to `main` is the deploy; do
+not deploy from a workstation.
 
-```bash
-gh run download <ci-run-id> --name cloudflare-worker-output
-unzip -o cloudflare-worker-output.zip -d apps/website/.cloudflare/output
-cd apps/website
-cf deploy --prebuilt --mode production
-```
-
-(On PowerShell, use `Expand-Archive cloudflare-worker-output.zip
-apps/website/.cloudflare/output -Force` instead of `unzip`.)
-
-A local `pnpm --filter @philfacilities/website deploy:vinext` works too
-when `cf` is signed in (`cf auth login`); it rebuilds and deploys in one
-step. Set `API_BASE_URL` in the shell environment for build-time rewrites
-when building locally.
+Manual deploys are an emergency fallback only: a signed-in
+`pnpm --filter @philfacilities/website deploy:vinext` rebuilds and deploys
+from the workstation. Set `API_BASE_URL` in the shell environment for
+build-time rewrites when building locally.
 
 Optional build-time variables (`NEXT_PUBLIC_*` values are inlined at build
 time, so they must exist **before** the build and require a redeploy to
@@ -217,7 +214,7 @@ Record these in any launch review:
 |---|---|
 | Heroku app | `philfacilities-api` (region `us`, stack `heroku-26`) |
 | API URL | `https://api.philapi.org` (Heroku app `philfacilities-api`) |
-| Cloudflare Worker | `philfacilities-web` (deployed with `cf deploy`) |
+| Cloudflare Worker | `philfacilities-web` (deployed by GitHub Actions) |
 | Web URL | `https://philapi.org` |
 
 Both services deploy **only from GitHub `main`**: the Worker from the bundle
