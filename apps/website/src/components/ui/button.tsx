@@ -3,7 +3,7 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-// GOV.UK button translated to a shadcn variant API: point 19 regular, 8px/7px
+// GOV.UK button translated to a shadcn variant API: 16px regular labels, 8px/7px
 // vertical padding, 2px transparent border, 0 2px 0 shade shadow, pressed
 // state shifts down 2px, focus is the yellow focused-text state. The default
 // (primary in old markup) is the brand-blue action button (palette is blue + neutrals only).
@@ -12,7 +12,7 @@ const focus =
 
 const buttonVariants = cva(
   cn(
-    "relative inline-flex items-center justify-center gap-2 whitespace-nowrap border-2 border-transparent px-[10px] pb-[7px] pt-2 text-center align-top font-sans text-[19px] leading-[19px] no-underline transition-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-5 [&_svg]:shrink-0",
+    "relative inline-flex items-center justify-center gap-2 whitespace-nowrap border-2 border-transparent px-[10px] pb-[7px] pt-2 text-center align-top font-sans text-base leading-[20px] no-underline transition-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-5 [&_svg]:shrink-0",
     focus,
   ),
   {
