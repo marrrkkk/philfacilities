@@ -64,18 +64,20 @@ export function FacilityCard({
     <article className="group border-b border-[#cecece]">
       <div className="flex flex-col gap-[15px] py-[20px] sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <div className="mb-2 flex flex-wrap gap-1.5">
-            <Badge tone={facility.facility_type === "school" ? "default" : "outline"} className="text-[14px] leading-[20px]">
+          <div className="mb-2 flex flex-wrap items-center gap-1.5">
+            <Badge tone={facility.facility_type === "school" ? "default" : "outline"} className="max-w-none whitespace-nowrap text-[14px] leading-[20px]">
               {categoryLabel}
             </Badge>
             {facility.facility_subtype ? (
-              <Badge tone="muted" className="text-[14px] leading-[20px]">{subtypeLabel ?? facility.facility_subtype}</Badge>
+              <Badge tone="muted" className="max-w-none whitespace-nowrap text-[14px] leading-[20px]">{subtypeLabel ?? titleCase(facility.facility_subtype)}</Badge>
             ) : null}
-            <Badge tone={facility.inclusion_class === "GOVERNMENT_FACILITY" ? "default" : "outline"} className="text-[14px] leading-[20px]">
+            <Badge tone={facility.inclusion_class === "GOVERNMENT_FACILITY" ? "default" : "outline"} className="max-w-none whitespace-nowrap text-[14px] leading-[20px]">
               {inclusionLabel}
             </Badge>
-            <Badge tone="muted" className="text-[14px] leading-[20px]">{titleCase(facility.ownership_type)}</Badge>
-            {facility.is_synthetic ? <Badge tone="sun" className="text-[14px] leading-[20px]">Synthetic demo</Badge> : null}
+            {facility.ownership_type && facility.ownership_type !== "UNKNOWN" ? (
+              <Badge tone="muted" className="max-w-none whitespace-nowrap text-[14px] leading-[20px]">{titleCase(facility.ownership_type)}</Badge>
+            ) : null}
+            {facility.is_synthetic ? <Badge tone="sun" className="max-w-none whitespace-nowrap text-[14px] leading-[20px]">Synthetic demo</Badge> : null}
           </div>
           {(facility.functions ?? []).length > 0 ? (
             <p className="mb-[10px] font-sans text-base leading-[20px] text-[#484949]">
