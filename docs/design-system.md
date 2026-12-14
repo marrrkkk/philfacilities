@@ -73,7 +73,7 @@ Headings are bold with normal letter-spacing in Figtree; body text is Inter. Do 
 | Content width | 1440px (`.container-page`: 15px side margins, 30px from 641px). GOV.UK's default is 1020px; PhilFacilities widens it because the directory, tables and profile panels need the room |
 | Main wrapper | 20px vertical padding on small screens, 40px from 641px |
 | Radius | `0` everywhere except tags (`1px`) |
-| Button | point 19 regular, padding 8px top / 7px bottom / 10px sides, 2px transparent border, `0 2px 0` shade shadow; pressed shifts down 2px |
+| Button | 16px regular / 20px leading, padding 8px top / 7px bottom / 10px sides, 2px transparent border, `0 2px 0` shade shadow; pressed shifts down 2px |
 | Input / select | 40px tall, 2px black border, 5px padding |
 | Header block | brand blue, 16px top / 12px bottom logo padding, 31px wordmark |
 | Footer | tint-95 surface, 10px brand-blue top border, 40px top / 25px bottom padding |

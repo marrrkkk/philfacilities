@@ -842,7 +842,7 @@ test.describe("design tokens", () => {
       };
     });
     // Button: brand blue #1d70b8, 2px shade-50 bottom shadow, square.
-    expect(button.height).toBe(38);
+    expect(button.height).toBe(39);
     expect(button.background).toBe("rgb(29, 112, 184)");
     expect(button.radius).toBe("0px");
     expect(button.shadow).toContain("rgb(15, 56, 92)");
