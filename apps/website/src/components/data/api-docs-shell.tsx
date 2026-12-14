@@ -248,7 +248,7 @@ export function ApiDocsShell({ openApiUrl }: { openApiUrl: string }) {
               PF
             </span>
             <span className="text-[24px] font-bold leading-none tracking-[-0.015em]">
-              Phil<span aria-hidden="true" className="text-[#00ffe0]">·</span>Facilities
+              PhilFacilities
             </span>
             <span className="ml-[10px] hidden text-[19px] leading-[25px] text-white/90 sm:inline">API docs</span>
           </Link>
