@@ -216,7 +216,7 @@ When `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED=true`, the profile also mounts an op
 
 ## 7. Styling and components
 
-- Global tokens and base styles: `apps/website/src/app/globals.css`. The theme is the GOV.UK Design System (GDS Transport self-hosted in `public/fonts/`, GOV.UK Frontend functional colours, widened 1440px width container, yellow focus states) translated onto the existing token names.
+- Global tokens and base styles: `apps/website/src/app/globals.css`. The theme is the GOV.UK Design System (BetterGov.ph type families — Figtree, Inter, JetBrains Mono — self-hosted in `public/fonts/`, GOV.UK Frontend functional colours, widened 1440px width container, yellow focus states) translated onto the existing token names.
 - UI primitives: `apps/website/src/components/ui/`, styled as GOV.UK button/tag/input/notification-banner equivalents over shadcn structure.
 - Use `container-page`, `eyebrow` (GOV.UK caption), and token utilities rather than new hardcoded palettes.
 - Keep square corners (`--radius-*: 0`) and borders/rules instead of drop shadows; the only shadows are the GOV.UK button edge and focus states.
