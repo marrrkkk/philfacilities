@@ -47,6 +47,9 @@ from philfacilities_ingest.domain.matching import (
 from philfacilities_ingest.domain.psgc_fill import (
     fill_location_psgc,
 )
+from philfacilities_ingest.domain.psgc_spatial_fill import (
+    fill_location_psgc_from_map,
+)
 from philfacilities_ingest.domain.school_refinement import (
     normalize_school_subtypes,
 )
@@ -116,6 +119,19 @@ def finalize_data(
     run("osm_location_fill", fill_locations_from_osm, apply=apply)
     run("psgc_fill", fill_location_psgc, apply=apply)
     run("osm_location_preference", prefer_osm_locations, dry_run=not apply, limit=limit)
+    # Map containment is authoritative for administrative labels: a wrong
+    # source-supplied PSGC code must not override the containing OSM unit.
+    # Skipped (not failed) when no boundary layer has been imported yet.
+    try:
+        run(
+            "psgc_spatial_fill",
+            fill_location_psgc_from_map,
+            apply=apply,
+            prefer_map=True,
+        )
+    except ValueError as exc:
+        session.rollback()
+        results["psgc_spatial_fill"] = {"skipped": str(exc)}
 
     # Identity: queue, resolve deterministic candidates, then merge only the
     # pairs that pass the documented exact/evidence rules. Candidate generation
