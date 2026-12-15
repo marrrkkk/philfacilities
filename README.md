@@ -7,7 +7,7 @@
 
 PhilFacilities acquires publicly available and permitted government and community datasets, preserves every original release, normalizes records without destroying source values, enforces a documented publication gate, and serves the result through a read-only API, searchable directory, map, bulk downloads, and an MCP server for AI clients. It is built for researchers, journalists, service designers, civic technologists, and developers who need attributable facility data rather than an unsourced point on a map.
 
-> **Status:** real-data pipeline operational; coverage is partial and not nationwide-complete. Measured 18 November 2026: 273,369 canonical facilities, 85 registered datasets, 103 retained source releases. Synthetic records are absent from the working database. Live figures come from `/v1/statistics` and `/v1/coverage`; see [Current data state](#current-data-state) and [Known limitations](#known-limitations).
+> **Status:** live at [philapi.org](https://philapi.org) (website on Cloudflare Workers) with the API at [api.philapi.org](https://api.philapi.org); coverage is partial and not nationwide-complete. Measured 14 December 2026: 216,657 public facilities after duplicate consolidation, 73 registered datasets, 169 retained source releases. Synthetic records are absent from the working database. Live figures come from `/v1/statistics` and `/v1/coverage`; see [Current data state](#current-data-state) and [Known limitations](#known-limitations).
 
 ## Why it exists
 
@@ -20,7 +20,7 @@ Facility data in the Philippines is scattered across agency PDFs, directories, G
 
 ## What you can do
 
-- Search and filter 270k+ facilities by type, subtype, ownership, access, geography (PSGC), source, precision, and reference period.
+- Search and filter 216,657 published facilities by type, subtype, ownership, access, geography (PSGC), source, precision, and reference period.
 - Retrieve field-level provenance, source evidence, and change history for any facility.
 - Find facilities within a bounding box or near a point; map results fall back to count clusters at wide zoom levels.
 - Download the full published dataset as CSV or Parquet.
@@ -35,12 +35,12 @@ Facility data in the Philippines is scattered across agency PDFs, directories, G
 The public read API requires no key. Start with the API index and statistics:
 
 ```bash
-curl -s https://api.example.org/v1 | jq
-curl -s https://api.example.org/v1/statistics | jq
-curl -s 'https://api.example.org/v1/facilities?q=library&limit=5' | jq
+curl -s https://api.philapi.org/v1 | jq
+curl -s https://api.philapi.org/v1/statistics | jq
+curl -s 'https://api.philapi.org/v1/facilities?q=library&limit=5' | jq
 ```
 
-> No hosted deployment URL is configured in this checkout. The examples above use a placeholder origin; run the API locally (below) or point `API_BASE_URL` at your own deployment. Interactive docs are at `/docs` and the machine-readable contract at `/openapi.json`.
+> The public read API is live at `https://api.philapi.org` (no key required). Interactive docs are at [philapi.org/facilities/api/docs](https://philapi.org/facilities/api/docs) and the machine-readable contract at `/openapi.json` on the API origin.
 
 ### Run locally
 
@@ -53,7 +53,7 @@ just setup                 # install dependencies, start PostgreSQL/PostGIS, app
 # Load the rights-cleared real sources (skips the large DepEd EBEIS acquisition)
 uv run philfacilities-ingest source run --group approved --exclude deped-ebeis
 
-just api                   # FastAPI at http://127.0.0.1:8010  (docs at /docs)
+just api                   # FastAPI at http://127.0.0.1:8010  (OpenAPI at /openapi.json)
 just website                   # Next.js at http://127.0.0.1:3000
 ```
 
@@ -149,17 +149,17 @@ The API is the contract: the web app consumes it through `packages/api-client`, 
 
 ## Current data state
 
-Measured from the configured PostgreSQL/PostGIS database on 18 November 2026:
+Measured from the configured PostgreSQL/PostGIS database on 14 December 2026 (after duplicate consolidation; matches the hosted release):
 
 | Measure | Value |
 |---|---|
-| Canonical / public facilities | 273,369 / 273,369 |
-| Facilities with coordinates | 155,230 (all `map_geocoded` or source-supplied) |
-| Facilities without coordinates | 118,139 (searchable, never given invented points) |
-| Registered datasets / retained releases | 85 / 103 |
+| Canonical / public facilities | 216,657 / 216,657 |
+| Facilities with coordinates | 168,244 (137,073 `map_geocoded`, 31,171 source GPS) |
+| Facilities without coordinates | 48,413 (searchable, never given invented points) |
+| Registered datasets / retained releases | 73 / 169 |
 | Published geographic units | 43,760 (BetterGov PSGC Q2 2024 mirror) |
 | Population observations | 134,748 across 18 PSA 2024 Census regional releases |
-| Health accreditations | 28,207 across 26 PhilHealth provider categories |
+| Health accreditations | 18,237 across 26 PhilHealth provider categories |
 
 These describe processed source records, not the national facility universe. The source-by-source breakdown, including rights states and caveats, is in [Sources](docs/sources.md) and live at `/v1/sources` and `/v1/coverage`. No formal legal review has been completed; rights states record collected evidence and the enforced gate, not legal advice. See [Data policy](docs/data-policy.md) and [DATA-LICENSES.md](DATA-LICENSES.md).
 
@@ -220,10 +220,10 @@ uv run python scripts/check_markdown_links.py
 ## Known limitations
 
 - Coverage is partial. There is no complete official national DepEd, PSA PSGC, or TESDA dataset in the public release; the BetterGov Q2 2024 PSGC mirror is a labelled supplement, not the latest official PSA release.
-- Public coordinates are `map_geocoded` or source-supplied; there are no GPS-verified or field-verified public coordinates. 118,139 public facilities have no point and remain searchable only in text.
+- Public coordinates are `map_geocoded` (137,073) or source GPS (31,171); there are no field-verified public coordinates. 48,413 public facilities have no point and remain searchable only in text.
 - OSM/HOT records are crowd-sourced map features, not official registries; ownership and operational status are unknown rather than inferred.
 - A private provider listed by a regulator is never counted as government-owned; accreditation is not ownership or current operation.
-- Hosted deployment, production rate-limit policy, external monitoring/paging, a licensed production basemap, backups/PITR, and external security/legal review remain external release gates. Unfiltered facility-list latency needs query-plan and caching work before launch.
+- The hosted deployment (Cloudflare Workers website via GitHub Actions, Heroku API at `api.philapi.org`) is live, but production rate-limit policy, external monitoring/paging, a licensed production basemap, backups/PITR, and external security/legal review remain external release gates. Unfiltered facility-list latency still needs query-plan and caching work.
 
 ## Contributing
 
