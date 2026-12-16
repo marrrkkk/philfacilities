@@ -35,6 +35,31 @@ test.describe("API reference", () => {
     ).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("docs endpoint panel starts closed on mobile and closes on selection", async (
+    { page },
+    testInfo,
+  ) => {
+    test.skip(testInfo.project.name !== "mobile-chromium", "mobile docs layout");
+    await page.goto("/facilities/api/docs");
+    await expect(page.getByRole("heading", { name: "Public read API" })).toBeVisible();
+
+    const browse = page.getByRole("button", { name: /Browse endpoints/ });
+    await expect(browse).toBeVisible();
+    await expect(browse).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByLabel("Find an endpoint")).toBeHidden();
+
+    await browse.click();
+    await expect(browse).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByLabel("Find an endpoint")).toBeVisible();
+
+    // Selecting a section closes the panel and reveals its content. (The
+    // static sections keep this independent of the OpenAPI fetch.)
+    await page.getByRole("button", { name: "Errors", exact: true }).click();
+    await expect(browse).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByLabel("Find an endpoint")).toBeHidden();
+    await expect(page.getByRole("heading", { name: "Error responses" })).toBeVisible();
+  });
+
   test("keeps the anchors used by other pages", async ({ page }) => {
     await page.goto(PAGE);
     await expect(page.locator("#examples")).toBeAttached();
