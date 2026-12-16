@@ -238,6 +238,7 @@ See [Design system](design-system.md) for measured values and the change procedu
 - Do not add a second CSP header in `next.config.ts`; multiple policies combine and can block nonce-bearing scripts.
 - The policy allows only configured API, tile, and HMR origins; re-check after changing either provider.
 - Security headers (`nosniff`, `DENY` framing, referrer and permissions policies) are in `next.config.ts`.
+- Offline shell (PWA): when `NEXT_PUBLIC_PWA_ENABLED=true` (build flag, default off), a service worker (`public/sw.js`, scope `/facilities/`) precaches only the `/saved` and `/emergency` pages and caches `_next/static` assets. It **never** caches `/facilities/api/*` or `/v1/*` traffic — facility data stays `no-store` and is re-checked on the next visit. Rollback: unset the flag; the registration component then unregisters the worker and clears its caches. The manifest (`src/app/manifest.ts`) reuses the existing SVG icon.
 - The app is read-only by default: it accepts no user-generated content and writes nothing to the API. The sole exception is the opt-in correction form on the facility profile, enabled with `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED`, which posts an anonymous report to `POST /intake/corrections` outside `/v1`. It collects no personal data, posts only allowlisted attributes, and a submission creates an internal `pending` suggestion that never changes public data without review. There are no authentication flows. Reviewer names, notes, and evidence are never rendered.
 
 ## 9. Accessibility and responsiveness
@@ -273,6 +274,7 @@ pnpm --filter @philfacilities/website check:responsive
 | `NEXT_PUBLIC_SATELLITE_TILE_ATTRIBUTION` | Satellite mode | Required credit when a custom imagery provider is set |
 | `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED` | Profile intake form | Build flag; hides the correction form unless `true` (default off) |
 | `NEXT_PUBLIC_CORRECTION_TURNSTILE_SITEKEY` | Profile intake form | Optional; shows Turnstile when set, paired with the API's server-side secret |
+| `NEXT_PUBLIC_PWA_ENABLED` | Service worker registration | Build flag; registers the offline shell only when `true` (default off). Turning it off unregisters existing workers on next visit |
 
 ## 12. Common changes
 

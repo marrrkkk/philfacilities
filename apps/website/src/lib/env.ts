@@ -29,6 +29,8 @@ export const env = {
   satelliteTileAttribution: process.env.NEXT_PUBLIC_SATELLITE_TILE_ATTRIBUTION,
 
   correctionIntakeEnabled: process.env.NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED === "true",
+  /** Offline shell (service worker). Off unless exactly "true"; see public/sw.js. */
+  pwaEnabled: process.env.NEXT_PUBLIC_PWA_ENABLED === "true",
   correctionTurnstileSiteKey: trimmed(process.env.NEXT_PUBLIC_CORRECTION_TURNSTILE_SITEKEY),
 
   nodeEnv: process.env.NODE_ENV,
