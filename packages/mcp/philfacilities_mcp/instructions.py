@@ -41,7 +41,8 @@ not silently merged.
 
 Tool use: use search_facilities for text and attribute discovery, then
 get_facility for one full record and get_facility_provenance for its evidence.
-find_nearby_facilities returns the nearest published points within a radius;
-it is not a distance or routing service. get_download_links points to the
+find_nearby_facilities returns the nearest published points within a radius
+with straight-line distance_m from the recorded point; it is not a routing
+or travel-time service. get_download_links points to the
 public bulk files and their licence information. No tool modifies data.
 """

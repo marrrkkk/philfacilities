@@ -41,11 +41,14 @@ export function FacilityCard({
   categoryLabel: suppliedCategoryLabel,
   subtypeLabel,
   highlight = [],
+  distanceLabel,
 }: {
   facility: FacilitySummary;
   categoryLabel?: string;
   subtypeLabel?: string;
   highlight?: string[];
+  /** Straight-line distance line for near-me results; omitted elsewhere. */
+  distanceLabel?: string;
 }) {
   const place =
     facility.geography.barangay_name ??
@@ -114,6 +117,7 @@ export function FacilityCard({
                   : "Coordinates unknown"}
               </span>
             </p>
+            {distanceLabel ? <p className="m-0 font-bold text-[#0b0c0c]">{distanceLabel}</p> : null}
             {registryRefs.length > 0 ? (
               <p className="m-0 font-sans text-base leading-[20px]">
                 <span className="font-bold text-[#0b0c0c]">Registry ID:</span>{" "}

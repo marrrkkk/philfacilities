@@ -1206,3 +1206,47 @@ def test_retired_source_suffix_slug_still_resolves(client, db_session):
     finally:
         db_session.delete(alias)
         db_session.commit()
+
+
+def test_nearby_returns_straight_line_distance_in_metres(client):
+    located = [
+        item
+        for item in _items(client, "/v1/facilities", has_coordinates="true", limit=100)["items"]
+        if item["location"]["latitude"] is not None
+    ]
+    assert located, "synthetic demo must contain located facilities"
+    anchor = located[0]["location"]
+    lat, lon = anchor["latitude"], anchor["longitude"]
+
+    payload = client.get(
+        "/v1/facilities/nearby", params={"lat": lat, "lon": lon, "radius_m": 50000, "limit": 50}
+    ).json()
+    items = payload["items"]
+    assert items, "anchor facility itself is within radius"
+    assert payload["center"] == {"lat": lat, "lon": lon}
+    distances = [item["distance_m"] for item in items]
+    assert all(distance >= 0 for distance in distances)
+    assert distances == sorted(distances)
+    assert all(distance <= 50000 for distance in distances)
+
+    # Cross-check metres (not degrees) against haversine for a located item.
+    for item in items:
+        item_lat = item["location"]["latitude"]
+        item_lon = item["location"]["longitude"]
+        if item_lat is None or item_lon is None:
+            continue
+        phi1, phi2 = math.radians(lat), math.radians(item_lat)
+        dphi = math.radians(item_lat - lat)
+        dlambda = math.radians(item_lon - lon)
+        haversine = (
+            2
+            * 6371000
+            * math.asin(
+                math.sqrt(
+                    math.sin(dphi / 2) ** 2
+                    + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2
+                )
+            )
+        )
+        assert item["distance_m"] == pytest.approx(haversine, rel=0.05, abs=50)
+        break

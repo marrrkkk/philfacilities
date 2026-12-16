@@ -479,6 +479,30 @@ test.describe("directory", () => {
     await expect(page.getByRole("link", { name: SCHOOL_NAME }).first()).toBeVisible();
   });
 
+  test("near me lists nearest facilities with straight-line distances", async ({ page, context }) => {
+    await gotoHydrated(page, "/directory");
+    // Geolocation permission is per-origin: grant it for this origin after
+    // navigating, or the browser reports "permission denied".
+    await context.grantPermissions(["geolocation"], {
+      origin: new URL(page.url()).origin,
+    });
+    await context.setGeolocation({ latitude: 14.5995, longitude: 120.9842 });
+    await page.getByRole("button", { name: "Near me" }).click();
+    await expect(page.getByRole("heading", { name: /nearest facilities/i })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.getByText(/straight-line/).first()).toBeVisible();
+  });
+
+  test("near me denied permission leaves current results untouched", async ({ page, context }) => {
+    await context.clearPermissions();
+    await gotoHydrated(page, "/directory");
+    await expect(page.getByText("Published facilities", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Near me" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Location unavailable" })).toBeVisible();
+    await expect(page.getByText("Published facilities", { exact: true })).toBeVisible();
+  });
+
   test("submitted search hides coverage figures but keeps the filters in view", async ({
     page,
   }) => {
@@ -940,6 +964,14 @@ test.describe("navigation", () => {
     await page.keyboard.press("Escape");
     await expect(nav).toBeHidden();
     await expect(menu).toBeFocused();
+
+    // Choosing a destination closes the menu on the new page too: the
+    // header stays mounted across soft navigations.
+    await menu.click();
+    await expect(nav).toBeVisible();
+    await directory.click();
+    await expect(page).toHaveURL(/\/directory$/);
+    await expect(nav).toBeHidden();
   });
 });
 
@@ -984,7 +1016,7 @@ test.describe("security headers", () => {
     expect(headers["x-content-type-options"]).toBe("nosniff");
     expect(headers["x-frame-options"]).toBe("DENY");
     expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
-    expect(headers["permissions-policy"]).toContain("geolocation=()");
+    expect(headers["permissions-policy"]).toContain("geolocation=(self)");
     expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
     expect(headers["x-powered-by"]).toBeUndefined();
   });

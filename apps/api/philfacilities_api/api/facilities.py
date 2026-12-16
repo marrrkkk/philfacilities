@@ -44,6 +44,7 @@ from ..schemas import (
     FacilityMapResponse,
     FacilityType,
     InclusionClass,
+    NearbyItem,
     NearbyResponse,
     OperatorType,
     OwnershipType,
@@ -756,7 +757,12 @@ def facilities_nearby(
     # prevents the planner from choosing a bitmap scan + exact-distance sort.
     distance = FacilityLocation.geom.op("<->")(point)
     nearest = (
-        select(FacilityLocation.facility_id.label("facility_id"), distance.label("distance"))
+        # Cast to Float: selecting the raw <-> result makes GeoAlchemy2 type
+        # it as Geography, which then binds ST_AsBinary(double) on read.
+        select(
+            FacilityLocation.facility_id.label("facility_id"),
+            cast(distance, Float).label("distance"),
+        )
         .join(Facility, Facility.id == FacilityLocation.facility_id)
         .where(
             *conditions,
@@ -770,15 +776,20 @@ def facilities_nearby(
     )
     db.execute(text("SET LOCAL enable_bitmapscan = off"))
     query = (
-        select(Facility)
+        select(Facility, nearest.c.distance)
         .join(nearest, nearest.c.facility_id == Facility.id)
         .order_by(nearest.c.distance)
     )
-    facilities = list(db.scalars(query).all())
-    truncated = len(facilities) > selected_limit
-    facilities = facilities[:selected_limit]
+    rows = list(db.execute(query).all())
+    truncated = len(rows) > selected_limit
+    rows = rows[:selected_limit]
+    summaries = build_summaries(db, [facility for facility, _distance in rows])
+    items = [
+        NearbyItem(**summary.model_dump(), distance_m=float(distance))
+        for summary, (_facility, distance) in zip(summaries, rows, strict=True)
+    ]
     return NearbyResponse(
-        items=build_summaries(db, facilities),
+        items=items,
         center={"lat": lat, "lon": lon},
         radius_m=radius_m,
         limit=selected_limit,

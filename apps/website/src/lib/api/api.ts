@@ -10,6 +10,7 @@ export type SearchIntentOut = components["schemas"]["SearchIntentOut"];
 type SearchSuggestResponse = components["schemas"]["SearchSuggestResponse"];
 export type SearchSuggestion = components["schemas"]["SearchSuggestion"];
 export type FacilityMapPointsResponse = components["schemas"]["FacilityMapPointsResponse"];
+export type NearbyResponse = components["schemas"]["NearbyResponse"];
 export type DatasetOut = components["schemas"]["DatasetOut"];
 export type QualitySummary = components["schemas"]["QualitySummary"];
 export type StatisticsOut = components["schemas"]["StatisticsOut"];
@@ -202,6 +203,10 @@ export function getFacilityMap(
   return apiGet<FacilityMapPointsResponse>("/v1/facilities/map", query, {
     signal: init?.signal,
   });
+}
+
+export function listNearby(query: Query, init?: { signal?: AbortSignal }) {
+  return apiGet<NearbyResponse>("/v1/facilities/nearby", query, { signal: init?.signal });
 }
 
 export function getTaxonomy() {

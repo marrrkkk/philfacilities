@@ -88,6 +88,16 @@ export function SiteHeader() {
           <nav
             id={panelId}
             aria-label="Main navigation"
+            onKeyDown={(event) => {
+              // Belt-and-braces with the document listener in the effect
+              // above: React synthetic delegation is active as soon as the
+              // header hydrates, so an Escape pressed from a nav link
+              // closes the menu even if the passive effect has not run yet.
+              if (event.key === "Escape") {
+                setOpen(false);
+                menuButtonRef.current?.focus();
+              }
+            }}
             className={cn(
               "w-full nav:ml-auto nav:w-auto nav:flex nav:flex-wrap nav:items-center",
               open ? "flex flex-col" : "hidden nav:flex",
@@ -108,6 +118,7 @@ export function SiteHeader() {
                     <Link
                       href={link.href}
                       prefetch
+                      onClick={() => setOpen(false)}
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "block py-[10px] text-white no-underline visited:text-white hover:text-white hover:underline nav:py-0",

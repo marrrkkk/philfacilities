@@ -109,6 +109,8 @@ GET /v1/facilities/{facility_id}/export.csv
 
 List, map, nearby, and search summaries include a compact `parent` link (`id`, `slug`, `display_name`, `relationship_type`) when the facility is a child, so directory and map clients can link to the parent without a detail request. `view=compact` keeps its twelve-key shape and omits `parent`.
 
+`/v1/facilities/nearby` items additionally carry `distance_m`: the straight-line (geography) distance in metres from the requested centre to the facility's **recorded point**. It is not a routed distance or travel time, and it inherits the point's `location.precision` — a distance to a barangay centroid is approximate by construction. Results are ordered by that distance ascending.
+
 `/sources` returns the publication-cleared source records behind the facility. `/assertions` returns the exact source claims behind canonical fields; use `attribute=` (for example `location.precision`) to narrow. A field may have multiple claims; the endpoint does not pick a winner or erase a disagreement. `/history` returns canonical change events.
 
 `/v1/facilities?view=compact` returns the same page, gate, and cursors with twelve-key cards instead of full summaries; useful when a list is only rendered as cards. The list card replaces `source_refs[]` with a `source_count` integer so a 100-item page fits the 75 KiB DX target; compact *detail* keeps full `source_refs[]`. `view=full` (the default) is unchanged, and `total=false` can be combined with either view.

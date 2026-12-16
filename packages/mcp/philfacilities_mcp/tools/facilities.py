@@ -152,7 +152,8 @@ def register(mcp: MCPServer, api: ApiClient, annotations: ToolAnnotations) -> No
         title="Find nearby facilities",
         description=(
             "Published facilities within a radius of a latitude/longitude point, nearest first. "
-            "Returns summaries with location precision, not distances or routes. Coordinates "
+            "Returns summaries with location precision and straight-line distance_m from the "
+            "recorded point to the centre, not routes or travel times. Coordinates "
             "are often centroids or geocoded points, so proximity is approximate. The result "
             "may be truncated; reduce the radius or narrow with a type/name filter."
         ),
