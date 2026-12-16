@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { DataRow, Section } from "@/components/facility/facility-doc";
+import { CompareToggle } from "@/components/facility/compare-toggle";
 import { SaveFacilityButton } from "@/components/facility/save-facility-button";
 import type { FacilityDetail, HealthDetailResponse } from "@/lib/api";
 import { bedCapacitySource, directionsUrl, publishedPhones, telHref } from "@/lib/before-you-go";
@@ -45,6 +46,7 @@ export function BeforeYouGo({
     >
       <div className="mb-[20px] flex flex-wrap gap-[10px]">
         <SaveFacilityButton facility={facility} />
+        <CompareToggle facilityId={facility.id} displayName={facility.display_name} />
         <Link href="/saved" className="px-[4px] py-[6px] font-sans text-[19px] leading-[25px]">
           View saved facilities
         </Link>

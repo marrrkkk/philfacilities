@@ -554,6 +554,12 @@ test.describe("facility profile", () => {
     await expect(page.getByText(/does not confirm the facility is open/)).toBeVisible();
   });
 
+  test("compare page flags unknown ids instead of inventing rows", async ({ page }) => {
+    await page.goto(route("/compare?ids=does-not-exist"));
+    await expect(page.getByRole("heading", { name: "Compare facilities" })).toBeVisible();
+    await expect(page.getByText("Not found / no longer published")).toBeVisible();
+  });
+
   test("keeps wide tables inside their own scroll region on mobile", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile-chromium", "mobile viewport regression");
 

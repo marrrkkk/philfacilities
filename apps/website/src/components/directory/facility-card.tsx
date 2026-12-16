@@ -32,6 +32,7 @@ import {
   PRECISION_LABELS,
   titleCase,
 } from "@/lib/format";
+import { CompareToggle } from "@/components/facility/compare-toggle";
 import { SaveFacilityButton } from "@/components/facility/save-facility-button";
 import { Badge } from "@/components/ui/badge";
 
@@ -141,6 +142,7 @@ export function FacilityCard({
             View profile
           </Link>
           <SaveFacilityButton facility={facility} />
+          <CompareToggle facilityId={facility.id} displayName={facility.display_name} />
         </div>
       </div>
     </article>
