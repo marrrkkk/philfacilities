@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 
 import { DataRow, Section } from "@/components/facility/facility-doc";
@@ -6,6 +8,8 @@ import { SaveFacilityButton } from "@/components/facility/save-facility-button";
 import type { FacilityDetail, HealthDetailResponse } from "@/lib/api";
 import { bedCapacitySource, directionsUrl, publishedPhones, telHref } from "@/lib/before-you-go";
 import { formatDate, formatNumber, PRECISION_LABELS } from "@/lib/format";
+import { t } from "@/lib/i18n";
+import { useLocale } from "@/lib/use-locale";
 
 /**
  * Action summary at the top of a health profile: what a visitor needs
@@ -19,6 +23,7 @@ export function BeforeYouGo({
   facility: FacilityDetail;
   health: HealthDetailResponse;
 }) {
+  const locale = useLocale();
   const geography = facility.geography;
   const place = [geography.barangay_name, geography.municipality_name, geography.province_name, geography.region_name]
     .filter(Boolean)
@@ -41,7 +46,7 @@ export function BeforeYouGo({
 
   return (
     <Section
-      title="Before you go"
+      title={t(locale, "before_you_go")}
       description="This is a registry record linked to published sources. It does not confirm the facility is open or that a service is available today — call ahead."
     >
       <div className="mb-[20px] flex flex-wrap gap-[10px]">

@@ -5,18 +5,21 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 
+import { t, type UiKey } from "@/lib/i18n";
+import { useLocale } from "@/lib/use-locale";
+import { LocaleToggle } from "@/components/layout/locale-toggle";
 import { cn } from "@/lib/utils";
 
-const links = [
-  { href: "/directory", label: "Directory" },
-  { href: "/map", label: "Map" },
-  { href: "/saved", label: "Saved" },
-  { href: "/emergency", label: "Emergency" },
-  { href: "/data", label: "Data & Sources" },
-  { href: "/methodology", label: "Methodology" },
-  { href: "/api", label: "API" },
-  { href: "/mcp", label: "MCP" },
-  { href: "/about", label: "About" },
+const links: { href: string; labelKey: UiKey }[] = [
+  { href: "/directory", labelKey: "nav_directory" },
+  { href: "/map", labelKey: "nav_map" },
+  { href: "/saved", labelKey: "nav_saved" },
+  { href: "/emergency", labelKey: "nav_emergency" },
+  { href: "/data", labelKey: "nav_data" },
+  { href: "/methodology", labelKey: "nav_methodology" },
+  { href: "/api", labelKey: "nav_api" },
+  { href: "/mcp", labelKey: "nav_mcp" },
+  { href: "/about", labelKey: "nav_about" },
 ];
 
 /**
@@ -28,6 +31,7 @@ const links = [
  * the list collapses behind a Menu toggle.
  */
 export function SiteHeader() {
+  const locale = useLocale();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -88,12 +92,16 @@ export function SiteHeader() {
               aria-controls={panelId}
               onClick={() => setOpen((value) => !value)}
             >
-              Menu
+              {t(locale, "menu")}
               <ChevronDown
                 aria-hidden="true"
                 className={cn("size-5 transition-transform", open && "rotate-180")}
               />
             </button>
+          </div>
+
+          <div className="ml-[16px] flex items-center nav:order-3 nav:ml-[24px]">
+            <LocaleToggle />
           </div>
 
           <nav
@@ -136,7 +144,7 @@ export function SiteHeader() {
                         active && "font-bold hover:no-underline",
                       )}
                     >
-                      {link.label}
+                      {t(locale, link.labelKey)}
                     </Link>
                   </li>
                 );

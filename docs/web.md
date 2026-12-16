@@ -245,6 +245,8 @@ See [Design system](design-system.md) for measured values and the change procedu
 
 Target WCAG 2.2 AA using GOV.UK Frontend focus states: focused text (yellow fill, black text, double shadow) for links/buttons, inset-shadow focus for form controls, double-ring focus for scrollable table regions; skip link, landmarks, meaningful headings, page titles; service-navigation menu with `aria-expanded`/`aria-controls`, Escape to close, and focus return; keyboard-operable map filters and selection; no colour-only status; `prefers-reduced-motion` respected. Check layouts at 390, 768, 1024, 1440, and 1920 px.
 
+Interface language: the header toggle switches UI chrome (navigation, Menu, Save/Saved, Compare, Near me, Find by service, Before you go) between English, Filipino, and Cebuano (`lib/i18n.ts`, persisted in `localStorage["pf_locale"]`, `document.documentElement.lang` updated). Facility names, source values, taxonomy labels, and emergency medical copy are never translated.
+
 The E2E suite asserts the hydration marker (`<html data-hydrated="true">`) before typing into controlled inputs. Keep it; it prevents flaky tests.
 
 ## 10. Tests

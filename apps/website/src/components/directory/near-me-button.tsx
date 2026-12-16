@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { env } from "@/lib/env";
+import { t } from "@/lib/i18n";
 import { buildNearHref, DEFAULT_RADIUS_M } from "@/lib/near-me";
+import { useLocale } from "@/lib/use-locale";
 
 /**
  * Asks the browser for the visitor's location and navigates to the
@@ -13,6 +15,7 @@ import { buildNearHref, DEFAULT_RADIUS_M } from "@/lib/near-me";
  * fallback location is ever invented.
  */
 export function NearMeButton() {
+  const locale = useLocale();
   const router = useRouter();
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -58,7 +61,7 @@ export function NearMeButton() {
         disabled={busy}
         className="border border-[#505a5f] bg-white px-[12px] py-[6px] font-sans text-[19px] leading-[25px] text-[#0b0c0c] hover:bg-[#f3f2f1] disabled:opacity-60"
       >
-        {busy ? "Finding your location…" : "Near me"}
+        {busy ? "Finding your location…" : t(locale, "near_me")}
       </button>
       {notice ? (
         <p role="status" className="mt-[10px] max-w-2xl font-sans text-[19px] leading-[25px] text-[#484949]">
