@@ -15,16 +15,22 @@ export function ServiceWorkerRegister() {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
     const basePath = env.basePath;
     if (!env.pwaEnabled) {
-      void navigator.serviceWorker
-        .getRegistrations()
-        .then((registrations) =>
-          Promise.all(
-            registrations
-              .filter((registration) => registration.scope.includes(basePath))
-              .map((registration) => registration.unregister()),
-          ),
-        )
-        .catch(() => undefined);
+      // Rollback: unregister scoped workers AND delete pf-shell-* caches
+      // so no cached pages survive the flag being turned off.
+      void (async () => {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(
+          registrations
+            .filter((registration) => registration.scope.includes(basePath))
+            .map((registration) => registration.unregister()),
+        );
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(
+            keys.filter((key) => key.startsWith("pf-shell-")).map((key) => caches.delete(key)),
+          );
+        }
+      })().catch(() => undefined);
       return;
     }
     void navigator.serviceWorker
