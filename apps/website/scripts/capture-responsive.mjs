@@ -20,6 +20,12 @@ const captures = [
   { name: "directory", path: "/directory", width: 1440, height: 900 },
   { name: "map", path: "/map", width: 390, height: 844 },
   { name: "map", path: "/map", width: 1440, height: 900 },
+  { name: "saved", path: "/saved", width: 390, height: 844 },
+  { name: "saved", path: "/saved", width: 1440, height: 900 },
+  { name: "compare", path: "/compare", width: 390, height: 844 },
+  { name: "emergency", path: "/emergency", width: 390, height: 844 },
+  { name: "emergency", path: "/emergency", width: 1440, height: 900 },
+  { name: "emergency-snakebite", path: "/emergency/snakebite", width: 390, height: 844 },
 ];
 
 await mkdir(outputDirectory, { recursive: true });
