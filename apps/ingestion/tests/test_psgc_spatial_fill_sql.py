@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from datetime import UTC, datetime
 
 import pytest
@@ -135,3 +136,154 @@ def test_subdivided_postgis_lookup_matches_shapely(db_session) -> None:
             assert observed.admin_level == expected.admin_level
     finally:
         db_session.rollback()
+
+
+def test_polygon_validation_corrects_wrong_barangay(db_session, tmp_path) -> None:
+    """A HOT-style wrong barangay code is overridden by polygon containment."""
+    import json as _json
+
+    from philfacilities_core.db.models import (
+        Agency,
+        AttributeAssertion,
+        Dataset,
+        GeographicRelease,
+        Release,
+        SourceRecord,
+    )
+    from philfacilities_ingest.domain.psgc_spatial_fill import (
+        fill_location_psgc_from_polygons,
+    )
+    from sqlalchemy import select
+
+    token = uuid.uuid4().hex[:8]
+    release = GeographicRelease(
+        release_label=f"TEST-POLY-{token}",
+        retrieved_at=datetime.now(UTC),
+        is_synthetic=False,
+    )
+    db_session.add(release)
+    db_session.flush()
+    units = [
+        ("0400000000", "Calabarzon", "region", None),
+        ("0405600000", "Quezon", "province", "0400000000"),
+        ("0405628000", "Mulanay", "municipality", "0405600000"),
+        ("0405628013", "Buenavista", "barangay", "0405628000"),
+        ("0405628008", "Barangay 2", "barangay", "0405628000"),
+    ]
+    for code, name, level, parent in units:
+        db_session.add(
+            AdministrativeUnit(
+                release_id=release.id,
+                psgc_code=code,
+                name=name,
+                geographic_level=level,
+                parent_psgc_code=parent,
+            )
+        )
+    agency = Agency(name="Polygon validation test agency", short_code=f"poly-{token}")
+    db_session.add(agency)
+    db_session.flush()
+    dataset = Dataset(
+        agency_id=agency.id,
+        slug=f"poly-{token}",
+        name="Polygon validation test dataset",
+        redistribution_status="publicly_available_verified",
+        publication_status="published",
+        is_public_source=True,
+    )
+    db_session.add(dataset)
+    db_session.flush()
+    source_release = Release(
+        dataset_id=dataset.id,
+        source_release_label=f"POLY-{token}",
+        retrieved_at=datetime.now(UTC),
+        sha256="3" * 64,
+        file_format="json",
+        file_size_bytes=2,
+        ingestion_status="published",
+        terms_review_status="review_required",
+        publication_status="blocked",
+        parser_version="test",
+    )
+    db_session.add(source_release)
+    db_session.flush()
+    record = SourceRecord(
+        release_id=source_release.id,
+        source_record_key=f"poly-record-{token}",
+        row_number_or_page="1",
+        raw_payload={},
+        raw_record_hash="4" * 64,
+        validation_status="valid",
+    )
+    db_session.add(record)
+    db_session.flush()
+
+    locations = {}
+    for label, latitude, longitude in (("wrong", 0.5, 1.5), ("outside", 5.0, 5.0)):
+        facility = Facility(
+            slug=f"poly-{label}-{token}",
+            display_name="Polygon validation test",
+            facility_type="school",
+            inclusion_class="GOVERNMENT_FACILITY",
+            ownership="government",
+            record_status="active_in_registry",
+            publication_status="internal",
+            is_synthetic=False,
+        )
+        db_session.add(facility)
+        db_session.flush()
+        location = FacilityLocation(
+            facility_id=facility.id,
+            source_record_id=record.id,
+            geom=WKTElement(f"POINT({longitude} {latitude})", srid=4326),
+            latitude=latitude,
+            longitude=longitude,
+            precision="map_geocoded",
+            method="openstreetmap_bbox_center",
+            psgc_code="0405628013",
+            is_current=True,
+        )
+        db_session.add(location)
+        locations[label] = location
+    db_session.flush()
+
+    def feature(barangay_id, name, x0, x1):
+        return {
+            "type": "Feature",
+            "properties": {
+                "id": barangay_id,
+                "name": name,
+                "level": "barangay",
+                "parent": "405628000",
+            },
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [[[x0, 0], [x1, 0], [x1, 1], [x0, 1], [x0, 0]]],
+            },
+        }
+
+    payload = {
+        "type": "FeatureCollection",
+        "features": [
+            feature("405628013", "Buenavista", 0, 1),
+            feature("405628008", "Barangay 2", 1, 2),
+        ],
+    }
+    (tmp_path / "405628000.json").write_text(_json.dumps(payload), encoding="utf-8")
+
+    stats = fill_location_psgc_from_polygons(db_session, tmp_path, apply=True)
+
+    assert stats.applied >= 2
+    db_session.refresh(locations["wrong"])
+    db_session.refresh(locations["outside"])
+    assert locations["wrong"].psgc_code == "0405628008"
+    assert locations["outside"].psgc_code == "0405628000"
+    claims = db_session.scalars(
+        select(AttributeAssertion).where(
+            AttributeAssertion.facility_id == locations["wrong"].facility_id
+        )
+    ).all()
+    assert any(
+        claim.normalized_value == "0405628008" and claim.transformation_version == "psgc-polygon-v1"
+        for claim in claims
+    )
