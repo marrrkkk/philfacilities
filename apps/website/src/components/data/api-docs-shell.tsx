@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { ExternalLink, Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, ExternalLink, Search } from "lucide-react";
 
 import { CopyButton } from "@/components/data/api-reference";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -130,6 +130,11 @@ export function ApiDocsShell({ openApiUrl }: { openApiUrl: string }) {
   const [query, setQuery] = useState("");
   const [family, setFamily] = useState("all");
   const [view, setView] = useState<View>({ kind: "overview" });
+  // Mobile only: the endpoint panel starts closed so the content leads;
+  // the "Browse endpoints" bar above reopens it. Ignored at lg+, where the
+  // sidebar is always visible.
+  const [navOpen, setNavOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [body, setBody] = useState("{}");
   const [sending, setSending] = useState(false);
@@ -218,7 +223,25 @@ export function ApiDocsShell({ openApiUrl }: { openApiUrl: string }) {
   function selectEndpoint(key: string) {
     setView({ kind: "endpoint", key });
     setResponse(null);
+    setNavOpen(false);
   }
+
+  // A new selection starts at the top of its content, not wherever the
+  // previous page was scrolled to.
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [view]);
+
+  const currentLabel =
+    view.kind === "overview"
+      ? "Overview"
+      : view.kind === "mcp"
+        ? "MCP tools and setup"
+        : view.kind === "errors"
+          ? "Errors"
+          : selected
+            ? `${selected.method} ${selected.path}`
+            : "Endpoint";
 
   const navItem = (
     label: string,
@@ -227,7 +250,10 @@ export function ApiDocsShell({ openApiUrl }: { openApiUrl: string }) {
   ) => (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => {
+        onClick();
+        setNavOpen(false);
+      }}
       aria-current={active ? "true" : undefined}
       className={cn(
         "block w-full whitespace-nowrap px-[15px] py-[10px] text-left font-sans text-base leading-[20px] text-[#0b0c0c] hover:bg-[#f4f8fb] lg:whitespace-normal",
@@ -242,17 +268,17 @@ export function ApiDocsShell({ openApiUrl }: { openApiUrl: string }) {
     <div className="flex h-[100dvh] min-h-0 flex-col bg-white font-sans text-[#0b0c0c]">
       {/* Docs header bar */}
       <div className="bg-[#1d70b8] text-white">
-        <div className="flex flex-wrap items-center gap-x-[30px] gap-y-[10px] px-[15px] py-[12px] sm:px-[30px]">
-          <Link href="/" className="flex items-center gap-[7px] text-white no-underline visited:text-white hover:text-white">
+        <div className="flex flex-wrap items-center gap-x-[16px] gap-y-[6px] px-[15px] py-[10px] sm:gap-x-[30px] sm:py-[12px] sm:px-[30px]">
+          <Link href="/" className="flex shrink-0 items-center gap-[7px] text-white no-underline visited:text-white hover:text-white">
             <span aria-hidden="true" className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center bg-white text-[15px] font-bold leading-none text-[#1d70b8]">
               PF
             </span>
-            <span className="text-[24px] font-bold leading-none tracking-[-0.015em]">
+            <span className="text-[20px] font-bold leading-none tracking-[-0.015em] sm:text-[24px]">
               PhilFacilities
             </span>
             <span className="ml-[10px] hidden text-[19px] leading-[25px] text-white/90 sm:inline">API docs</span>
           </Link>
-          <nav aria-label="Docs" className="ml-auto flex flex-wrap items-center gap-x-[24px] gap-y-[10px] text-base leading-[20px]">
+          <nav aria-label="Docs" className="ml-auto flex flex-wrap items-center gap-x-[16px] gap-y-[6px] text-[15px] leading-[20px] sm:gap-x-[24px] sm:text-base">
             <Link href="/api" className="text-white no-underline visited:text-white hover:text-white hover:underline">
               API overview
             </Link>
@@ -269,9 +295,39 @@ export function ApiDocsShell({ openApiUrl }: { openApiUrl: string }) {
         </div>
       </div>
 
+      {/* Mobile navigation bar (lg:hidden): content leads, endpoints sit
+          behind this toggle instead of taking the top ~40% of the screen
+          above it. Always visible because it sits outside the scrollers. */}
+      <div className="flex items-center gap-[15px] border-b border-[#cecece] bg-[#f4f8fb] px-[15px] py-[10px] lg:hidden">
+        <p className="m-0 min-w-0 flex-1 truncate font-sans text-base font-bold leading-[20px]">
+          {currentLabel}
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-expanded={navOpen}
+          aria-controls="docs-sidebar"
+          onClick={() => setNavOpen((value) => !value)}
+          className="shrink-0"
+        >
+          Browse endpoints
+          <ChevronDown
+            aria-hidden="true"
+            className={cn("size-4 transition-transform", navOpen && "rotate-180")}
+          />
+        </Button>
+      </div>
+
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        {/* Sidebar */}
-        <aside className="max-h-[40dvh] min-h-0 shrink-0 overflow-y-auto overscroll-contain border-b border-[#cecece] lg:h-full lg:max-h-none lg:w-[18rem] lg:border-b-0 lg:border-r">
+        {/* Sidebar / mobile endpoint panel */}
+        <aside
+          id="docs-sidebar"
+          className={cn(
+            "max-h-[55dvh] min-h-0 shrink-0 overflow-y-auto overscroll-contain border-b border-[#cecece] lg:h-full lg:max-h-none lg:w-[18rem] lg:border-b-0 lg:border-r",
+            navOpen ? "block" : "hidden lg:block",
+          )}
+        >
           <div className="p-[15px]">
             <Label htmlFor="docs-query">Find an endpoint</Label>
             <div className="relative">
@@ -337,7 +393,7 @@ export function ApiDocsShell({ openApiUrl }: { openApiUrl: string }) {
         </aside>
 
         {/* Main column */}
-        <main className="min-w-0 flex-1 overflow-y-auto px-[15px] py-[30px] sm:px-[30px]" tabIndex={-1}>
+        <main ref={mainRef} className="min-w-0 flex-1 overflow-y-auto px-[15px] py-[30px] sm:px-[30px]" tabIndex={-1}>
           {view.kind === "overview" ? (
             <div className="max-w-3xl">
               <p className="eyebrow mb-[5px]">Overview</p>
@@ -361,7 +417,7 @@ export function ApiDocsShell({ openApiUrl }: { openApiUrl: string }) {
                 ))}
               </dl>
               <p className="mb-0 mt-[20px] font-sans text-[19px] leading-[25px]">
-                Pick an endpoint in the sidebar to see its parameters, example request and a live
+                Pick an endpoint to see its parameters, example request and a live
                 response. MCP clients get the same records through the ten tools in the MCP section.
               </p>
             </div>

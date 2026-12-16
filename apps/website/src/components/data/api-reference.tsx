@@ -39,7 +39,11 @@ export function CopyButton({
       ) : (
         <Copy aria-hidden="true" />
       )}
-      {state === "copied" ? "Copied" : state === "error" ? "Retry" : label}
+      {/* Icon-only on small screens to save space; the button keeps its
+          full aria-label above, and the icon swap still signals the result. */}
+      <span className="hidden sm:inline">
+        {state === "copied" ? "Copied" : state === "error" ? "Retry" : label}
+      </span>
       <span className="sr-only" aria-live="polite">
         {state === "copied" ? "Copied to clipboard" : state === "error" ? "Copy failed" : ""}
       </span>
