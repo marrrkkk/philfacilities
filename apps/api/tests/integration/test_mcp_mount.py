@@ -29,6 +29,16 @@ def test_mcp_is_reachable_from_the_api_app():
     assert response.json()["result"]["serverInfo"]["name"] == "philfacilities"
 
 
+def test_mcp_without_trailing_slash_answers_directly():
+    # Clients advertise POST /mcp (no trailing slash); many HTTP stacks do
+    # not re-POST a body across a 307, so the mount must answer there
+    # directly instead of redirecting to /mcp/.
+    with mounted_client() as client:
+        response = client.post("/mcp", json=INITIALIZE, follow_redirects=False)
+    assert response.status_code == 200, response.text
+    assert response.json()["result"]["serverInfo"]["name"] == "philfacilities"
+
+
 def test_api_health_route_is_not_shadowed_by_the_mount():
     with mounted_client() as client:
         response = client.get("/healthz")
