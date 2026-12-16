@@ -44,9 +44,21 @@ test("snakebite page is honest that antivenom stock is not recorded", () => {
   assert.match(note, /antivenom stock is not recorded/i);
 });
 
-test("hotlines include 911 with a tel link", () => {
+test("only verified hotlines are shown (911 + Red Cross 143)", () => {
+  assert.deepEqual(
+    EMERGENCY_HOTLINES.map((h) => h.number),
+    ["911", "143"],
+  );
   const emergency = EMERGENCY_HOTLINES.find((h) => h.number === "911");
   assert.ok(emergency);
   assert.equal(emergency.href, "tel:911");
   assert.ok(EMERGENCY_HOTLINES.every((h) => h.href.startsWith("tel:")));
+  const serialized = JSON.stringify(EMERGENCY_HOTLINES);
+  assert.ok(!serialized.includes("8524"), serialized);
+  assert.ok(!serialized.includes("8807"), serialized);
+});
+
+test("chest-pain topic cites cardiovascular guidance, not only stroke", () => {
+  const topic = getEmergencyTopic("chest-pain-stroke");
+  assert.ok(topic?.steps.some((s) => s.sourceUrl.includes("cardiovascular-diseases")));
 });

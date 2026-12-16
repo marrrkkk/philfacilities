@@ -17,9 +17,32 @@ test("service worker never caches API traffic", () => {
   // API/proxy traffic must bypass the cache entirely (facility data is no-store).
   assert.ok(sw.includes("/api/"), "sw must passthrough /api/ requests");
   assert.ok(sw.includes("/v1/"), "sw must passthrough /v1/ requests");
-  // Offline value is the saved list and emergency pages only.
-  assert.ok(sw.includes("/facilities/saved"), "precache saved page");
-  assert.ok(sw.includes("/facilities/emergency"), "precache emergency pages");
+  // Offline value is the saved list and emergency pages only (scope-relative).
+  assert.ok(sw.includes('"saved"'), "precache saved page");
+  assert.ok(sw.includes('"emergency"'), "precache emergency pages");
   // Versioned cache that activation can prune.
   assert.match(sw, /pf-shell-v\d+/);
+});
+
+test("service worker caches navigations only for the saved/emergency allowlist", () => {
+  const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
+  assert.ok(sw.includes("ALLOWLIST"), "navigation caching must be allowlist-gated");
+  assert.ok(sw.includes("saved"), "allowlist includes saved");
+  assert.ok(sw.includes("emergency"), "allowlist includes emergency");
+  // No serving one query's page for another within the navigate handler.
+  assert.ok(!/navigate[\s\S]{0,400}ignoreSearch:\s*true/.test(sw), "no ignoreSearch fallback");
+});
+
+test("precache paths derive from the registration scope, not a hardcoded basePath", () => {
+  const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
+  assert.ok(sw.includes("registration.scope"), "scope-derived precache URLs");
+});
+
+test("disabling the flag deletes shell caches, not only unregisters", () => {
+  const register = readFileSync(
+    new URL("../src/components/layout/service-worker-register.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.ok(register.includes("caches.delete"), "flag-off path deletes caches");
+  assert.ok(register.includes("pf-shell-"), "only pf-shell caches are deleted");
 });

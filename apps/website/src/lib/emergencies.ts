@@ -36,12 +36,15 @@ export interface EmergencyHotline {
 const WHO_RABIES = "https://www.who.int/news-room/fact-sheets/detail/rabies";
 const WHO_SNAKEBITE = "https://www.who.int/news-room/fact-sheets/detail/snakebite-envenoming";
 const WHO_STROKE = "https://www.who.int/news-room/fact-sheets/detail/stroke";
+const WHO_CVD = "https://www.who.int/news-room/fact-sheets/detail/cardiovascular-diseases-(cvds)";
 
+// Only numbers verified against the publisher are shown. Poison Control and
+// RITM numbers previously transcribed from a third-party directory were
+// removed in review (2026-12-16) because they could not be re-verified
+// against the agencies' own pages; re-add only with a primary citation.
 export const EMERGENCY_HOTLINES: readonly EmergencyHotline[] = [
-  { label: "911 Emergency", number: "911", href: "tel:911", sourceUrl: "https://www.who.int/news-room/fact-sheets/detail/rabies" },
+  { label: "911 Emergency", number: "911", href: "tel:911", sourceUrl: "https://www.doh.gov.ph" },
   { label: "Philippine Red Cross", number: "143", href: "tel:143", sourceUrl: "https://redcross.org.ph" },
-  { label: "Poison Control", number: "(02) 8524-1078", href: "tel:+63285241078", sourceUrl: "https://www.pgh.gov.ph" },
-  { label: "RITM (antivenom)", number: "(02) 8807-2631", href: "tel:+63288072631", sourceUrl: "https://www.ritm.gov.ph" },
 ];
 
 export const EMERGENCY_TOPICS: readonly EmergencyTopic[] = [
@@ -104,7 +107,7 @@ export const EMERGENCY_TOPICS: readonly EmergencyTopic[] = [
       href: "/directory?type=health_facility&subtype=HOSPITAL",
     },
     notRecordedNote:
-      "Antivenom stock is not recorded in PhilFacilities. This registry does not track which hospitals hold antivenom this week — call the hospital (or RITM) before travelling to confirm vial availability.",
+      "Antivenom stock is not recorded in PhilFacilities. This registry does not track which hospitals hold antivenom this week — call the hospital before travelling to confirm vial availability.",
     sourceUrl: WHO_SNAKEBITE,
   },
   {
@@ -120,11 +123,11 @@ export const EMERGENCY_TOPICS: readonly EmergencyTopic[] = [
       },
       {
         text: "Sit or lie down and rest. Loosen tight clothing. Do not drive yourself to the hospital.",
-        sourceUrl: WHO_STROKE,
+        sourceUrl: WHO_CVD,
       },
       {
         text: "Unlock the door if you are alone, and stay on the line with the dispatcher. Follow their instructions; do not take medication that was not prescribed for you.",
-        sourceUrl: WHO_STROKE,
+        sourceUrl: WHO_CVD,
       },
       {
         text: "If the person collapses and is not breathing normally, start hands-only CPR if you are trained and able, and send someone for an AED if one is nearby.",

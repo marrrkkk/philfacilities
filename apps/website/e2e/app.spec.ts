@@ -458,11 +458,11 @@ test.describe("directory", () => {
     const dialysis = page.getByRole("link", { name: "Dialysis centers" });
     await expect(dialysis).toBeVisible();
     const href = await dialysis.getAttribute("href");
-    expect(href).toContain("subtype=DIALYSIS_CENTER");
+    expect(href).toContain("capability=dialysis_center");
     expect(href).toContain("type=health_facility");
     await dialysis.click();
     await expectDirectoryHeading(page, /Showing/);
-    expect(page.url()).toContain("subtype=DIALYSIS_CENTER");
+    expect(page.url()).toContain("capability=dialysis_center");
   });
 
   test("saving a facility from its card lists it on the saved page", async ({ page }) => {

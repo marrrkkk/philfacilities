@@ -194,6 +194,8 @@ export function filterLabels(filters: AtlasFacilityFilters, labels: TermLabels):
   const result: string[] = [];
   if (filters.q) result.push(`Search: ${filters.q}`);
   if (filters.type) result.push(categoryLabel(labels, filters.type));
+  if (filters.subtype) result.push(`Subtype: ${titleCase(filters.subtype)}`);
+  if (filters.capability) result.push(`Capability: ${titleCase(filters.capability)}`);
   if (filters.location_precision) {
     result.push(
       `Location: ${

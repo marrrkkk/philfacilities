@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  accreditationSummary,
   bedCapacitySource,
   directionsUrl,
   publishedPhones,
@@ -37,6 +38,19 @@ test("publishedPhones dedupes by normalised phone keeping first as-of", () => {
     { phone: "(082) 222-8000", sourceAsOf: "2026-09-01" },
     { phone: "(02) 8888-8999", sourceAsOf: null },
   ]);
+});
+
+test("accreditationSummary groups by authority with latest as-of and validity", () => {
+  const summary = accreditationSummary([
+    { authority: "PhilHealth", source_as_of: "2025-01-01", valid_until: "2025-12-31" },
+    { authority: "PhilHealth", source_as_of: "2026-06-01", valid_until: "2026-12-31" },
+    { authority: "DOH", source_as_of: null, valid_until: null },
+  ]);
+  assert.deepEqual(summary, [
+    { authority: "DOH", sourceAsOf: null, validUntil: null },
+    { authority: "PhilHealth", sourceAsOf: "2026-06-01", validUntil: "2026-12-31" },
+  ]);
+  assert.deepEqual(accreditationSummary([]), []);
 });
 
 test("bed capacity prefers health profile then accreditation, never zero-fakes", () => {

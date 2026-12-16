@@ -14,7 +14,10 @@ from philfacilities_core.db.models import (
     Release,
     SourceRecord,
 )
-from philfacilities_core.db.publication import public_dataset_release_condition
+from philfacilities_core.db.publication import (
+    public_dataset_release_condition,
+    public_source_record_condition,
+)
 from philfacilities_core.domain.taxonomy import (
     HEALTH_CAPABILITIES,
     HEALTH_CAPABILITY_DETAIL_VALUES,
@@ -140,6 +143,11 @@ def facility_conditions(
                 .where(
                     HealthProfile.facility_id == Facility.id,
                     HealthProfile.facility_type_detail.in_(detail_values),
+                    # Same gate as the detail endpoint: a profile sourced
+                    # from a restricted/withdrawn release must not make a
+                    # facility match (and leak) a capability it does not
+                    # publicly claim.
+                    public_source_record_condition(HealthProfile.source_record_id),
                 )
                 .correlate(Facility)
             )

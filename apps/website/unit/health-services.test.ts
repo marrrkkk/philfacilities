@@ -31,6 +31,21 @@ test("href preserves region_code and drops cursor", () => {
   assert.ok(!href.includes("type=school"), href);
 });
 
+test("blood, dialysis and birthing chips link by audited capability (ADR 0017)", () => {
+  const expected: Record<string, string> = {
+    "blood-centers": "blood_service",
+    dialysis: "dialysis_center",
+    "birthing-homes": "birthing_home",
+  };
+  for (const [chip, capability] of Object.entries(expected)) {
+    const service = HEALTH_SERVICES.find((s) => s.code === chip);
+    assert.ok(service, chip);
+    const href = healthServiceHref(service);
+    assert.ok(href.includes(`capability=${capability}`), `${chip}: ${href}`);
+    assert.ok(!href.includes("subtype="), `${chip}: ${href}`);
+  }
+});
+
 test("animal bite chip links by audited capability, not subtype", () => {
   const animalBite = HEALTH_SERVICES.find((s) => s.code === "animal-bite");
   assert.ok(animalBite);
@@ -56,6 +71,6 @@ test("capabilityStates with no detail records nothing as available", () => {
 });
 
 test("known subtypes resolve, unknown subtypes do not", () => {
-  assert.equal(healthServiceBySubtype("DIALYSIS_CENTER")?.code, "dialysis");
+  assert.equal(healthServiceBySubtype("HOSPITAL")?.code, "hospitals");
   assert.equal(healthServiceBySubtype("LIBRARY"), undefined);
 });

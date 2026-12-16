@@ -88,6 +88,8 @@ export type AtlasAreaFilter = {
  */
 export type AtlasFacilityFilters = {
   type?: string;
+  subtype?: string;
+  capability?: string;
   q?: string;
   location_precision?: string;
   updated_since?: string;
@@ -101,6 +103,8 @@ export type AtlasFacilityFilters = {
 
 export const ATLAS_FILTER_KEYS = [
   "type",
+  "subtype",
+  "capability",
   "q",
   "location_precision",
   "updated_since",

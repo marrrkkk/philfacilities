@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
+    "test:unit": "node --test \"unit/**/*.test.ts\"",
     "capture:responsive": "node scripts/capture-responsive.mjs",
     "check:responsive": "node scripts/check-responsive.mjs",
     "predev:vinext": "node scripts/copy-maplibre-worker.mjs",

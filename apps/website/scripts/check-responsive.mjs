@@ -8,6 +8,10 @@ const schoolPath =
 const paths = [
   "/",
   "/directory",
+  "/saved",
+  "/compare",
+  "/emergency",
+  "/emergency/snakebite",
   "/map",
   schoolPath,
   "/data",

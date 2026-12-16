@@ -46,6 +46,44 @@ export function publishedPhones(rows: readonly PhoneRow[]): PublishedPhone[] {
   return phones;
 }
 
+export interface AccreditationSummaryEntry {
+  authority: string;
+  sourceAsOf: string | null;
+  validUntil: string | null;
+}
+
+interface AccreditationRow {
+  authority?: string | null;
+  source_as_of?: string | null;
+  valid_until?: string | null;
+}
+
+/**
+ * Group accreditation rows by authority with the latest as-of and validity
+ * dates, so the panel can date-stamp accreditation claims instead of
+ * presenting authorities bare. ISO dates compare lexicographically.
+ */
+export function accreditationSummary(rows: readonly AccreditationRow[]): AccreditationSummaryEntry[] {
+  const byAuthority = new Map<string, AccreditationSummaryEntry>();
+  for (const row of rows) {
+    const authority = row.authority?.trim();
+    if (!authority) continue;
+    const current = byAuthority.get(authority) ?? {
+      authority,
+      sourceAsOf: null,
+      validUntil: null,
+    };
+    if (row.source_as_of && (!current.sourceAsOf || row.source_as_of > current.sourceAsOf)) {
+      current.sourceAsOf = row.source_as_of;
+    }
+    if (row.valid_until && (!current.validUntil || row.valid_until > current.validUntil)) {
+      current.validUntil = row.valid_until;
+    }
+    byAuthority.set(authority, current);
+  }
+  return [...byAuthority.values()].sort((a, b) => a.authority.localeCompare(b.authority));
+}
+
 export function bedCapacitySource(
   healthBedCapacity: number | null | undefined,
   accreditationBedCount: number | null | undefined,

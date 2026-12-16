@@ -30,7 +30,15 @@ Branch: `feat/pasilidad-consumer-layer`
 
 - Playwright e2e (all new specs: chips, saved, compare-unknown, near-me granted/denied, locale, emergency, PWA-offline, health-profile panel). Docker daemon was unavailable, so the API+DB stack could not start. Run `just check` + `pnpm --filter @philfacilities/website test:e2e` in CI.
 - Integration tests `test_nearby_returns_straight_line_distance_in_metres` and `test_capability_filter_rejects_unknown_codes_and_accepts_audited_ones` (need PostGIS test DB).
-- Responsive overflow check: **passed** locally against the production build (`pnpm check:responsive`, 32/32 at 390–1920px on the existing route set; new routes are not yet in the capture list — add `/saved`, `/compare`, `/emergency` when captures are next refreshed with the full stack).
+- Responsive overflow check: **passed** locally against the production build (`pnpm check:responsive`, 48/48 at 390–1440px including `/saved`, `/compare`, `/emergency`, `/emergency/snakebite`). Screenshot captures for the new routes were added to `scripts/capture-responsive.mjs` but not generated here (capturing with the API down would overwrite committed screenshots with error-state images).
+
+## Review fix pass (2026-12-16, fresh-context review of 62a041a..3176737)
+
+- Capability filter now applies `public_source_record_condition(HealthProfile.source_record_id)` inside its EXISTS (same gate as the detail endpoint), with a compiled-SQL unit test and a seeded restricted-profile integration test.
+- Emergency hotlines reduced to the two verified numbers (911, Red Cross 143); Poison Control/RITM removed as unverifiable; CVD citation added; “reviewed” wording corrected to “sources checked”.
+- Service worker navigation caching allowlisted to `/saved` + `/emergency*` (scope-derived precache, no `ignoreSearch` fallback); flag-off now deletes `pf-shell-*` caches as well as unregistering.
+- Map forwards `subtype`/`capability` (atlas filter keys + labels); blood/dialysis/birthing chips retargeted to audited capability codes; accreditation dates shown in Before-you-go; capability rows cite the published facility type + source evidence.
+- CI: web unit tests run in the `web` job (`test:unit`, 35 tests); e2e job sets `PHILFACILITIES_E2E_HEALTH_SLUG=synthetic-demo-accredited-hospital-01` and `NEXT_PUBLIC_PWA_ENABLED=true` so the health-panel and offline pins execute.
 - Medical review of emergency content and re-verification of Poison Control / RITM numbers — see `../2026-12-16-emergency-content/README.md`.
 - Native-speaker review of FIL/CEB chrome strings.
 

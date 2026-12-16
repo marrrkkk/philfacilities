@@ -19,6 +19,10 @@ test.describe("emergency pages", () => {
     const cta = page.getByRole("link", { name: "Find hospitals" });
     await expect(cta).toBeVisible();
     expect(await cta.getAttribute("href")).toContain("subtype=HOSPITAL");
+    const mapCta = page.getByRole("link", { name: "Show on map" });
+    await expect(mapCta).toBeVisible();
+    expect(await mapCta.getAttribute("href")).toContain("/map?");
+    expect(await mapCta.getAttribute("href")).toContain("subtype=HOSPITAL");
   });
 
   test("animal bite page links to the audited capability filter", async ({ page }) => {
