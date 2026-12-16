@@ -287,3 +287,32 @@ def test_polygon_validation_corrects_wrong_barangay(db_session, tmp_path) -> Non
         claim.normalized_value == "0405628008" and claim.transformation_version == "psgc-polygon-v1"
         for claim in claims
     )
+
+    # The fill commits internally, so roll back nothing: delete every row
+    # this test created (dependency order) or later release-listing tests
+    # observe the TEST-POLY release as unexpected state.
+    facility_ids = [location.facility_id for location in locations.values()]
+    for claim in claims:
+        db_session.delete(claim)
+    db_session.flush()
+    for location in locations.values():
+        db_session.delete(location)
+    db_session.flush()
+    for facility_id in facility_ids:
+        facility = db_session.get(Facility, facility_id)
+        if facility is not None:
+            db_session.delete(facility)
+    db_session.flush()
+    db_session.delete(record)
+    db_session.delete(source_release)
+    db_session.flush()
+    db_session.delete(dataset)
+    db_session.delete(agency)
+    units_in_db = db_session.scalars(
+        select(AdministrativeUnit).where(AdministrativeUnit.release_id == release.id)
+    ).all()
+    for unit in units_in_db:
+        db_session.delete(unit)
+    db_session.flush()
+    db_session.delete(release)
+    db_session.commit()
