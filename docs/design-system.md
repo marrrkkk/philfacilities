@@ -83,7 +83,7 @@ Two-thirds / two-thirds-and-one-third columns are the default text layouts. Keep
 
 ## 6. Header and footer
 
-`apps/website/src/components/layout/site-header.tsx` is a single brand-blue bar in the GOV.UK refreshed-header style: original PF mark and wordmark at left, white navigation items at right on the same row (Directory, Map, Data & Sources, Methodology, API, MCP, About; active item underlined with a 5px white rule, left rule on small screens). It sticks to the top on scroll. Below 1025px a bold Menu toggle with `aria-expanded`/`aria-controls` collapses the list; Escape closes and returns focus. A phase banner (`phase-banner.tsx`) sits under the header on every page.
+`apps/website/src/components/layout/site-header.tsx` is a single brand-blue bar in the GOV.UK refreshed-header style: original PF mark and wordmark at left, white navigation items at right on the same row (Directory, Map, Data & Sources, Methodology, API, MCP, About; active item underlined with a 5px white rule, left rule on small screens). It sticks to the top on scroll. Below 1025px a bold Menu toggle with `aria-expanded`/`aria-controls` collapses the list; Escape closes and returns focus, and choosing a destination (or any route change, since the header stays mounted across soft navigations) closes the menu so it never reopens over the new page. A phase banner (`phase-banner.tsx`) sits under the header on every page: the tag and its line flow inline, so on narrow screens the text wraps full-width under the tag instead of being squeezed into a tall column beside it.
 
 `site-footer.tsx` follows the GOV.UK footer: blue top rule, tint-95 surface, ruled group headings, default link styling, licence meta row.
 
@@ -95,7 +95,7 @@ shadcn/ui primitives in `apps/website/src/components/ui/` keep accessible behavi
 
 | Component | GOV.UK equivalent | Rule |
 |---|---|---|
-| Button | Button | Blue default (`#1d70b8`, hover `#16548a`, shadow `#0f385c`); `blue` = same brand blue, `outline` = secondary grey, `destructive` = dark-blue shade, `light` = inverse white; blue focus |
+| Button | Button | Blue default (`#1d70b8`, hover `#16548a`, shadow `#0f385c`); `blue` = same brand blue, `outline` = secondary grey, `destructive` = dark-blue shade, `light` = inverse white; blue focus. `CopyButton` (`components/data/api-reference.tsx`) hides its visible label below `sm` (icon only, to save space) while keeping the full `aria-label` and the `Copied`/`Retry` icon swap |
 | Input / Select / Label | Text input / Select / Label | 40px, 2px black border, point 19; label regular (not uppercase) |
 | Badge | Tag | Uppercase point 19, shade-50 on tint-80 per tone, 1px radius, no border |
 | Card | Panel | White, 1px `#cecece` rule, no shadow; title heading-m |
