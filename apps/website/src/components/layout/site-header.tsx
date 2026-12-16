@@ -5,19 +5,16 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 
-import { t, type UiKey } from "@/lib/i18n";
-import { useLocale } from "@/lib/use-locale";
-import { LocaleToggle } from "@/components/layout/locale-toggle";
 import { cn } from "@/lib/utils";
 
-const links: { href: string; labelKey: UiKey }[] = [
-  { href: "/directory", labelKey: "nav_directory" },
-  { href: "/map", labelKey: "nav_map" },
-  { href: "/data", labelKey: "nav_data" },
-  { href: "/methodology", labelKey: "nav_methodology" },
-  { href: "/api", labelKey: "nav_api" },
-  { href: "/mcp", labelKey: "nav_mcp" },
-  { href: "/about", labelKey: "nav_about" },
+const links = [
+  { href: "/directory", label: "Directory" },
+  { href: "/map", label: "Map" },
+  { href: "/data", label: "Data & Sources" },
+  { href: "/methodology", label: "Methodology" },
+  { href: "/api", label: "API" },
+  { href: "/mcp", label: "MCP" },
+  { href: "/about", label: "About" },
 ];
 
 /**
@@ -29,7 +26,6 @@ const links: { href: string; labelKey: UiKey }[] = [
  * the list collapses behind a Menu toggle.
  */
 export function SiteHeader() {
-  const locale = useLocale();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -90,7 +86,7 @@ export function SiteHeader() {
               aria-controls={panelId}
               onClick={() => setOpen((value) => !value)}
             >
-              {t(locale, "menu")}
+              Menu
               <ChevronDown
                 aria-hidden="true"
                 className={cn("size-5 transition-transform", open && "rotate-180")}
@@ -138,17 +134,11 @@ export function SiteHeader() {
                         active && "font-bold hover:no-underline",
                       )}
                     >
-                      {t(locale, link.labelKey)}
+                      {link.label}
                     </Link>
                   </li>
                 );
               })}
-              {/* Language switcher lives inside the nav list (last item):
-                  tab order stays Menu → destinations → language, and the
-                  single-row header geometry is unchanged at every width. */}
-              <li className="flex items-center py-[10px] nav:ml-[14px] nav:py-0 min-[1025px]:hidden min-[1280px]:flex">
-                <LocaleToggle />
-              </li>
             </ul>
           </nav>
         </div>

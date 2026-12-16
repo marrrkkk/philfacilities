@@ -10,8 +10,6 @@ import {
   notifyCompareChanged,
   toggleCompareId,
 } from "@/lib/compare-facilities";
-import { t } from "@/lib/i18n";
-import { useLocale } from "@/lib/use-locale";
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener("storage", onChange);
@@ -24,7 +22,6 @@ function subscribe(onChange: () => void): () => void {
 
 /** Client island: add/remove this facility from the compare selection (max 3 ids). */
 export function CompareToggle({ facilityId, displayName }: { facilityId: string; displayName: string }) {
-  const locale = useLocale();
   const joined = useSyncExternalStore(
     subscribe,
     () => loadCompareIds().join(","),
@@ -47,7 +44,7 @@ export function CompareToggle({ facilityId, displayName }: { facilityId: string;
           notifyCompareChanged();
         }}
       >
-        {selected ? "In comparison" : t(locale, "compare")}
+        {selected ? "In comparison" : "Compare"}
       </button>
       {ids.length >= 2 ? (
         <Link
