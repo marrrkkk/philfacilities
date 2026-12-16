@@ -26,6 +26,7 @@ const SOURCE_ATTRIBUTION =
   process.env.PHILFACILITIES_E2E_SOURCE_ATTRIBUTION ??
   "© OpenStreetMap contributors, via HOT and BetterGov.PH";
 const SOURCE_RECORD_KEY = process.env.PHILFACILITIES_E2E_SOURCE_RECORD_KEY ?? "way/313366485";
+const HEALTH_SLUG = process.env.PHILFACILITIES_E2E_HEALTH_SLUG ?? "";
 const CONTACT_SLUG = process.env.PHILFACILITIES_E2E_CONTACT_SLUG ?? "";
 const CONTACT_NAME = process.env.PHILFACILITIES_E2E_CONTACT_NAME ?? "";
 const CONTACT_VALUE = process.env.PHILFACILITIES_E2E_CONTACT_VALUE ?? "";
@@ -528,6 +529,15 @@ test.describe("facility profile", () => {
     ).toBeVisible();
     await expect(page.getByText(CONTACT_VALUE).first()).toBeVisible();
     await expect(page.getByText(/not live availability/)).toBeVisible();
+  });
+
+  test("health profile shows a before-you-go panel without promising availability", async ({
+    page,
+  }) => {
+    test.skip(!HEALTH_SLUG, "health fixture not configured");
+    await page.goto(route(`/facilities/${HEALTH_SLUG}`));
+    await expect(page.getByRole("heading", { name: "Before you go" })).toBeVisible();
+    await expect(page.getByText(/does not confirm the facility is open/)).toBeVisible();
   });
 
   test("keeps wide tables inside their own scroll region on mobile", async ({ page }, testInfo) => {
