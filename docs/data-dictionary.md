@@ -49,7 +49,7 @@ Summary fields are returned by the list, map, and nearby endpoints; full summari
 | `record_status` | controlled string | Registry status. See §3.6 |
 | `publication_status` | string | `public` or `internal`. Only public records appear in public responses |
 | `is_synthetic` | boolean | True for generated demonstration records |
-| `functions` | string array | Function codes recorded for the facility |
+| `functions` | string array | Function codes recorded for the facility. When a source records none, ingestion derives the unambiguous primary function of the facility's category (for example `EDUCATION` for a school); derived rows carry designation `unknown` in `function_details`, never `source_listed` |
 | `location` | object | Current location evidence. See §4 |
 | `geography` | object | Resolved PSGC hierarchy from the selected geography release |
 | `source_count` | integer | Number of linked source records that support this record |
@@ -367,6 +367,10 @@ Bulk: `GET /v1/downloads/health-facilities.csv`
 | `accreditations[]` | Time-bounded PhilHealth or other accreditation rows |
 
 Licences and accreditations are many-to-many and time-bounded. An accreditation record is not a real-time guarantee that a service is available or reimbursable. `valid_until` may be null when the source does not supply it.
+
+### Health capabilities (ADR 0017)
+
+The `capability` filter and the profile capability panel use only four audited codes — `animal_bite_center`, `blood_service`, `dialysis_center`, `birthing_home` (labels in `/v1/taxonomy` `health_capabilities`) — each defined by exact published `facility_type_detail` values. States are presence-only: **available** (the published record states the exact facility type) or **not recorded** (no published source states it). There is no “not available” state in v1, because no audited source encodes absence; *not recorded* must never be read as *unavailable*, *closed*, or *does not offer this*. NHFR `Service Capability` (10.44% filled in the 2026-09 release, heterogeneous values) and `licensing_status` are deliberately not capability sources.
 
 The public health set combines several sources: the DOH National Health Facility Registry (September 2026 snapshot, 44,799 facilities), HOT/OSM health features, an NHA GeoServer DOH health-facility layer, PhilHealth accreditation evidence linked where identity and location match, local-government health-centre directories, and other published health directories. The NHFR release is enrichment-only: it matches an existing facility by exact DOH facility code, fills only missing profile fields, and creates a new official facility only when the code is not present. It never renames an established facility or replaces an established classification. NHFR registry presence is not proof of current operation, and a blank licensing status stays null. PhilHealth rows describe time-bound benefit-package accreditation, not facility ownership or licensing. An OSM health feature is crowd-sourced and may be inactive, renamed, or misplaced.
 

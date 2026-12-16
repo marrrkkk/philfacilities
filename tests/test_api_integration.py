@@ -1250,3 +1250,13 @@ def test_nearby_returns_straight_line_distance_in_metres(client):
         )
         assert item["distance_m"] == pytest.approx(haversine, rel=0.05, abs=50)
         break
+
+
+def test_capability_filter_rejects_unknown_codes_and_accepts_audited_ones(client):
+    bad = client.get("/v1/facilities", params={"capability": "mri_scanner"})
+    assert bad.status_code == 400
+    assert bad.json()["code"] == "invalid_capability"
+
+    ok = client.get("/v1/facilities", params={"capability": "dialysis_center", "limit": 5})
+    assert ok.status_code == 200
+    assert all(item["facility_type"] == "health_facility" for item in ok.json()["items"])

@@ -98,6 +98,32 @@ _CATEGORY_PHRASES: dict[tuple[str, ...], tuple[str, str, str]] = {
     ("hall",): ("type", taxonomy.COMMUNITY_FACILITY, "Community hall"),
 }
 
+# Audited health capabilities (ADR 0017): words that unambiguously ask for a
+# service a published source states. Field is "capability"; values and
+# labels come from taxonomy, never invented here.
+_CAPABILITY_PHRASES: dict[tuple[str, ...], tuple[str, str, str]] = {
+    ("dialysis",): (
+        "capability",
+        taxonomy.DIALYSIS_CENTER_CAPABILITY,
+        taxonomy.HEALTH_CAPABILITY_LABELS[taxonomy.DIALYSIS_CENTER_CAPABILITY],
+    ),
+    ("animal", "bite"): (
+        "capability",
+        taxonomy.ANIMAL_BITE_CENTER,
+        taxonomy.HEALTH_CAPABILITY_LABELS[taxonomy.ANIMAL_BITE_CENTER],
+    ),
+    ("blood", "service"): (
+        "capability",
+        taxonomy.BLOOD_SERVICE,
+        taxonomy.HEALTH_CAPABILITY_LABELS[taxonomy.BLOOD_SERVICE],
+    ),
+    ("birthing", "home"): (
+        "capability",
+        taxonomy.BIRTHING_HOME_CAPABILITY,
+        taxonomy.HEALTH_CAPABILITY_LABELS[taxonomy.BIRTHING_HOME_CAPABILITY],
+    ),
+}
+
 
 @dataclass(frozen=True)
 class IntentFilter:
@@ -293,7 +319,7 @@ def detect_intent(
     consumed: set[int] = set()
 
     for phrase, (field, value, label) in sorted(
-        _CATEGORY_PHRASES.items(), key=lambda item: -len(item[0])
+        {**_CATEGORY_PHRASES, **_CAPABILITY_PHRASES}.items(), key=lambda item: -len(item[0])
     ):
         width = len(phrase)
         for index in range(len(expanded) - width + 1):

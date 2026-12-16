@@ -111,6 +111,23 @@ def test_source_id_detection() -> None:
     )
 
 
+def test_capability_words_become_applied_capability_intent() -> None:
+    parsed = parse_query("dialysis center Cebu")
+    applied = {item.field: item.value for item in parsed.applied_intent}
+    assert applied.get("capability") == "dialysis_center"
+    assert "dialysis" not in parsed.match_tokens
+
+    parsed = parse_query("animal bite treatment")
+    applied = {item.field: item.value for item in parsed.applied_intent}
+    assert applied.get("capability") == "animal_bite_center"
+
+
+def test_capability_intent_is_removable_via_ignored_fields() -> None:
+    parsed = parse_query("dialysis Cebu", keep_intent_fields={"capability"})
+    assert "capability" not in {item.field for item in parsed.active_intent}
+    assert "dialysis" in parsed.match_tokens
+
+
 def test_strip_intent_false_keeps_all_words_for_legacy_search() -> None:
     parsed = parse_query("School 01", strip_intent=False)
     assert parsed.match_tokens == ("school", "01")

@@ -261,6 +261,25 @@
             }
           },
           {
+            "name": "capability",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Audited health capability code (see /v1/taxonomy health_capabilities).",
+              "title": "Capability"
+            },
+            "description": "Audited health capability code (see /v1/taxonomy health_capabilities)."
+          },
+          {
             "name": "q",
             "in": "query",
             "required": false,
@@ -921,6 +940,25 @@
             }
           },
           {
+            "name": "capability",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Audited health capability code (see /v1/taxonomy health_capabilities).",
+              "title": "Capability"
+            },
+            "description": "Audited health capability code (see /v1/taxonomy health_capabilities)."
+          },
+          {
             "name": "q",
             "in": "query",
             "required": false,
@@ -1515,6 +1553,25 @@
             }
           },
           {
+            "name": "capability",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Audited health capability code (see /v1/taxonomy health_capabilities).",
+              "title": "Capability"
+            },
+            "description": "Audited health capability code (see /v1/taxonomy health_capabilities)."
+          },
+          {
             "name": "q",
             "in": "query",
             "required": false,
@@ -2085,6 +2142,25 @@
               ],
               "title": "Function"
             }
+          },
+          {
+            "name": "capability",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Audited health capability code (see /v1/taxonomy health_capabilities).",
+              "title": "Capability"
+            },
+            "description": "Audited health capability code (see /v1/taxonomy health_capabilities)."
           },
           {
             "name": "q",
@@ -3710,6 +3786,25 @@
               ],
               "title": "Ownership"
             }
+          },
+          {
+            "name": "capability",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Audited health capability code (see /v1/taxonomy health_capabilities).",
+              "title": "Capability"
+            },
+            "description": "Audited health capability code (see /v1/taxonomy health_capabilities)."
           },
           {
             "name": "psgc",
@@ -15105,6 +15200,13 @@
             },
             "type": "array",
             "title": "Record Statuses"
+          },
+          "health_capabilities": {
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyTermOut"
+            },
+            "type": "array",
+            "title": "Health Capabilities"
           }
         },
         "type": "object",

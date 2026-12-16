@@ -5,7 +5,9 @@ check constraints and API literals mirror these values. It deliberately separate
 
 * what kind of physical entity a record represents (``facility_kind``);
 * why the record qualifies for the registry (``inclusion_class``);
-* what the place is for (``facility_functions`` / category / subtype).
+* what the place is for (``facility_functions`` / category / subtype);
+* which audited health capabilities a published source states
+  (``HEALTH_CAPABILITIES``, ADR 0017).
 
 The taxonomy is descriptive, not a claim of national completeness. A category may
 exist here before a verified source has been acquired for it.
@@ -532,6 +534,42 @@ SUBTYPE_LABELS: Final[dict[str, str]] = {
 }
 
 # ---------------------------------------------------------------------------
+# Health capabilities (ADR 0017)
+# ---------------------------------------------------------------------------
+# Consumer-search signals derived deterministically from the published
+# health profile field ``facility_type_detail`` (the exact NHFR facility
+# type string). Presence only: no audited source encodes the absence of
+# these services, so "not recorded" must never be rendered as unavailable.
+ANIMAL_BITE_CENTER: Final = "animal_bite_center"
+BLOOD_SERVICE: Final = "blood_service"
+DIALYSIS_CENTER_CAPABILITY: Final = "dialysis_center"
+BIRTHING_HOME_CAPABILITY: Final = "birthing_home"
+
+HEALTH_CAPABILITIES: Final = (
+    ANIMAL_BITE_CENTER,
+    BLOOD_SERVICE,
+    DIALYSIS_CENTER_CAPABILITY,
+    BIRTHING_HOME_CAPABILITY,
+)
+
+HEALTH_CAPABILITY_LABELS: Final[dict[str, str]] = {
+    ANIMAL_BITE_CENTER: "Animal bite center",
+    BLOOD_SERVICE: "Blood service facility",
+    DIALYSIS_CENTER_CAPABILITY: "Dialysis center",
+    BIRTHING_HOME_CAPABILITY: "Birthing home",
+}
+
+# Exact published ``facility_type_detail`` values (NHFR 2026-09 audit) that
+# state each capability. Adding a value requires the same evidence standard:
+# a rights-cleared published source value, not name similarity.
+HEALTH_CAPABILITY_DETAIL_VALUES: Final[dict[str, tuple[str, ...]]] = {
+    ANIMAL_BITE_CENTER: ("Animal Bite Treatment Center", "Animal Bite Center"),
+    BLOOD_SERVICE: ("Blood Service Facility",),
+    DIALYSIS_CENTER_CAPABILITY: ("Dialysis Clinic",),
+    BIRTHING_HOME_CAPABILITY: ("Birthing Home",),
+}
+
+# ---------------------------------------------------------------------------
 # Functions
 # ---------------------------------------------------------------------------
 
@@ -588,6 +626,23 @@ FUNCTION_CODES: Final = (
     "PUBLIC_LAND_HOLDING",
     "OTHER_PUBLIC_SERVICE",
 )
+
+
+# Primary function implied by category alone. Only categories whose function
+# is unambiguous at category level appear; the rest stay function-less unless
+# a source records one. Ingestion writes these as derived rows (designation
+# "unknown"), never as source-listed claims.
+CATEGORY_PRIMARY_FUNCTIONS: Final[dict[str, str]] = {
+    SCHOOL: "EDUCATION",
+    HEALTH_FACILITY: "HEALTHCARE",
+    LIBRARY: "PUBLIC_LIBRARY",
+    MUSEUM: "MUSEUM",
+    SOCIAL_WELFARE_FACILITY: "SOCIAL_WELFARE",
+    ENVIRONMENTAL_MONITORING: "ENVIRONMENTAL_MONITORING",
+    PUBLIC_SPACE: "PUBLIC_SPACE",
+    HOUSING_SERVICE: "HOUSING_SERVICE",
+    JUSTICE_FACILITY: "JUSTICE_SERVICE",
+}
 
 
 def derive_inclusion_class(ownership: str | None) -> str:
