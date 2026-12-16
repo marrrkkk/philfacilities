@@ -18,14 +18,14 @@ test.describe("emergency pages", () => {
     await expect(page.getByText(/antivenom stock is not recorded/i)).toBeVisible();
     const cta = page.getByRole("link", { name: "Find hospitals" });
     await expect(cta).toBeVisible();
-    expect(await cta.href()).toContain("subtype=HOSPITAL");
+    expect(await cta.getAttribute("href")).toContain("subtype=HOSPITAL");
   });
 
   test("animal bite page links to the audited capability filter", async ({ page }) => {
     await page.goto(route("/emergency/animal-bite-rabies"));
     const cta = page.getByRole("link", { name: "Find animal bite centers" });
     await expect(cta).toBeVisible();
-    expect(await cta.href()).toContain("capability=animal_bite_center");
+    expect(await cta.getAttribute("href")).toContain("capability=animal_bite_center");
     await expect(page.getByText(/Source: official guidance/).first()).toBeVisible();
   });
 
