@@ -323,21 +323,21 @@ test.describe("facility map", () => {
     }));
     expect(width.scroll).toBeLessThanOrEqual(width.viewport);
 
-    await page.locator("select").selectOption(ILOCOS);
+    await page.getByLabel("Jump to an area").selectOption(ILOCOS);
     await expect(page).toHaveURL(new RegExp(`r=${ILOCOS}`));
     await expect(page.locator("aside h1")).toHaveText("Ilocos");
     await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(4);
 
-    await page.locator("select").selectOption(ILOCOS_NORTE);
+    await page.getByLabel("Jump to an area").selectOption(ILOCOS_NORTE);
     await expect(page).toHaveURL(new RegExp(`p=${ILOCOS_NORTE}`));
     await expect(page.locator("aside h1")).toHaveText("Ilocos Norte");
 
-    await page.locator("select").selectOption(LAOAG);
+    await page.getByLabel("Jump to an area").selectOption(LAOAG);
     await expect(page).toHaveURL(new RegExp(`m=${LAOAG}`));
     await expect(page.locator("aside h1")).toHaveText("Laoag");
     await expect(page.locator("svg g.atlas-shapes > path")).toHaveCount(80);
 
-    await page.locator("select").selectOption(LAOAG_BARANGAY);
+    await page.getByLabel("Jump to an area").selectOption(LAOAG_BARANGAY);
     await expect(page).toHaveURL(new RegExp(`b=${LAOAG_BARANGAY}`));
     await expect(page.locator("aside h1")).toHaveText(LAOAG_BARANGAY_NAME);
 

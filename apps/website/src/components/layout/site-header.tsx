@@ -99,14 +99,6 @@ export function SiteHeader() {
             </button>
           </div>
 
-          {/* Hidden in the 1025–1279px band: brand + 8 links already fill
-              the bar there, and showing the toggle wrapped the header to
-              two rows (design-token height test). Visible on mobile
-              (beside Menu) and at ≥1280px. */}
-          <div className="ml-[16px] flex items-center min-[1025px]:hidden min-[1280px]:flex nav:ml-[24px]">
-            <LocaleToggle />
-          </div>
-
           <nav
             id={panelId}
             aria-label="Main navigation"
@@ -152,6 +144,12 @@ export function SiteHeader() {
                   </li>
                 );
               })}
+              {/* Language switcher lives inside the nav list (last item):
+                  tab order stays Menu → destinations → language, and the
+                  single-row header geometry is unchanged at every width. */}
+              <li className="flex items-center py-[10px] nav:ml-[24px] nav:py-0">
+                <LocaleToggle />
+              </li>
             </ul>
           </nav>
         </div>
