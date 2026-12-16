@@ -71,7 +71,13 @@ functions = candidate.functions
 if not functions:
     primary = CATEGORY_PRIMARY_FUNCTIONS.get(candidate.facility_type)
     if primary is not None:
-        functions = [FunctionData(function_code=primary, designation_status=DESIGNATION_STATUS_UNKNOWN, evidence={"derived_from": f"facility_type={candidate.facility_type}"})]
+        functions = [
+            FunctionData(
+                function_code=primary,
+                designation_status=DESIGNATION_STATUS_UNKNOWN,
+                evidence={"derived_from": f"facility_type={candidate.facility_type}"},
+            )
+        ]
 ```
 then loop over `functions` as today. `source_value` stays `None`, so the assertion raw value is the code itself.
 
