@@ -61,8 +61,9 @@ export default function EmergencyIndexPage() {
       </section>
 
       <p className="mt-[40px] max-w-3xl font-sans text-base leading-[20px] text-[#484949]">
-        Content sourced from WHO guidance (linked on each topic page); reviewed 2026-12-16.
-        Specialist review pending — treat as first-aid information, not medical advice.
+        Content sourced from WHO guidance (linked on each topic page); sources checked
+        2026-12-16. Specialist review pending — treat as first-aid information, not
+        medical advice.
       </p>
     </div>
   );

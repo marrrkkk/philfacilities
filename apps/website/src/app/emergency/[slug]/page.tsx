@@ -116,8 +116,8 @@ export default async function EmergencyTopicPage({ params }: { params: Params })
         <a href={topic.sourceUrl} target="_blank" rel="noreferrer">
           official guidance
         </a>
-        ; reviewed 2026-12-16. Specialist review pending — first-aid information, not
-        medical advice.
+        ; sources checked 2026-12-16. Specialist review pending — first-aid information,
+        not medical advice.
       </p>
     </div>
   );
