@@ -466,7 +466,13 @@ export function DirectorySearchBar() {
             </ul>
           ) : null}
         </div>
-        <Button type="submit" variant="primary" className="h-12 shrink-0 px-5" disabled={isSearching}>
+        <Button
+          type="submit"
+          variant="primary"
+          className="h-12 shrink-0 px-5"
+          disabled={isSearching}
+          onMouseDown={() => clearSuggestions()}
+        >
           {isSearching ? (
             <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
           ) : (

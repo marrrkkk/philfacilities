@@ -12,6 +12,7 @@ import {
   DirectoryStatsStripFallback,
   type DirectoryStats,
 } from "@/components/directory/directory-stats-strip";
+import { HealthServiceChips } from "@/components/directory/health-service-chips";
 import { DirectoryResults } from "@/components/directory/directory-results";
 import {
   DirectorySearchBar,
@@ -346,7 +347,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
           }
         />
 
-        <section aria-label="Search and filter facilities" className="mt-[30px]">
+        <section aria-label="Search and filter facilities" className="mt-[30px] scroll-mt-[110px]">
           <DirectorySearchBar />
           {/* An empty action keeps the deployed basePath for the no-JS fallback;
               with JS the form submits through the search context instead. */}
@@ -547,6 +548,16 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
             </details>
           </DirectoryFilterForm>
         </section>
+
+        {/* Service shortcuts sit below the search/filter controls so the
+            search submit stays in its established position on mobile;
+            an open suggestion listbox must never be able to push the
+            primary search action out of reach (see E2E click failures). */}
+        {!browsing ? (
+          <div className="mt-[30px]">
+            <HealthServiceChips regionCode={region || undefined} />
+          </div>
+        ) : null}
 
         {cursorNotice ? (
           <Alert tone="warning" className="mt-6">

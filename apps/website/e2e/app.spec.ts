@@ -26,6 +26,7 @@ const SOURCE_ATTRIBUTION =
   process.env.PHILFACILITIES_E2E_SOURCE_ATTRIBUTION ??
   "© OpenStreetMap contributors, via HOT and BetterGov.PH";
 const SOURCE_RECORD_KEY = process.env.PHILFACILITIES_E2E_SOURCE_RECORD_KEY ?? "way/313366485";
+const HEALTH_SLUG = process.env.PHILFACILITIES_E2E_HEALTH_SLUG ?? "";
 const CONTACT_SLUG = process.env.PHILFACILITIES_E2E_CONTACT_SLUG ?? "";
 const CONTACT_NAME = process.env.PHILFACILITIES_E2E_CONTACT_NAME ?? "";
 const CONTACT_VALUE = process.env.PHILFACILITIES_E2E_CONTACT_VALUE ?? "";
@@ -452,6 +453,32 @@ test.describe("directory", () => {
     await expect(page.locator("article").first()).toBeVisible();
   });
 
+  test("find-by-service chips link to subtype-filtered directory results", async ({ page }) => {
+    await gotoHydrated(page, "/directory");
+    const dialysis = page.getByRole("link", { name: "Dialysis centers" });
+    await expect(dialysis).toBeVisible();
+    const href = await dialysis.getAttribute("href");
+    expect(href).toContain("subtype=DIALYSIS_CENTER");
+    expect(href).toContain("type=health_facility");
+    await dialysis.click();
+    await expectDirectoryHeading(page, /Showing/);
+    expect(page.url()).toContain("subtype=DIALYSIS_CENTER");
+  });
+
+  test("saving a facility from its card lists it on the saved page", async ({ page }) => {
+    await gotoHydrated(page, `/directory?q=${encodeURIComponent(SCHOOL_SEARCH)}`);
+    await expectDirectoryHeading(page, /Showing/);
+    const save = page.getByRole("button", { name: `Save ${SCHOOL_NAME}` });
+    await expect(save).toBeVisible();
+    await save.click();
+    await expect(
+      page.getByRole("button", { name: `Remove ${SCHOOL_NAME} from saved facilities` }),
+    ).toBeVisible();
+    await page.goto(route("/saved"));
+    await expect(page.getByRole("heading", { name: "Saved facilities" })).toBeVisible();
+    await expect(page.getByRole("link", { name: SCHOOL_NAME }).first()).toBeVisible();
+  });
+
   test("submitted search hides coverage figures but keeps the filters in view", async ({
     page,
   }) => {
@@ -516,6 +543,21 @@ test.describe("facility profile", () => {
     ).toBeVisible();
     await expect(page.getByText(CONTACT_VALUE).first()).toBeVisible();
     await expect(page.getByText(/not live availability/)).toBeVisible();
+  });
+
+  test("health profile shows a before-you-go panel without promising availability", async ({
+    page,
+  }) => {
+    test.skip(!HEALTH_SLUG, "health fixture not configured");
+    await page.goto(route(`/facilities/${HEALTH_SLUG}`));
+    await expect(page.getByRole("heading", { name: "Before you go" })).toBeVisible();
+    await expect(page.getByText(/does not confirm the facility is open/)).toBeVisible();
+  });
+
+  test("compare page flags unknown ids instead of inventing rows", async ({ page }) => {
+    await page.goto(route("/compare?ids=does-not-exist"));
+    await expect(page.getByRole("heading", { name: "Compare facilities" })).toBeVisible();
+    await expect(page.getByText("Not found / no longer published")).toBeVisible();
   });
 
   test("keeps wide tables inside their own scroll region on mobile", async ({ page }, testInfo) => {
