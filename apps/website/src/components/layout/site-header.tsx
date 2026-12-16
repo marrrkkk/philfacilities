@@ -118,6 +118,7 @@ export function SiteHeader() {
                     <Link
                       href={link.href}
                       prefetch
+                      onClick={() => setOpen(false)}
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "block py-[10px] text-white no-underline visited:text-white hover:text-white hover:underline nav:py-0",
