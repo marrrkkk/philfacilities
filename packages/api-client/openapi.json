@@ -13110,11 +13110,264 @@
         ],
         "title": "MatchCandidateOut"
       },
+      "NearbyItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "facility_type": {
+            "type": "string",
+            "enum": [
+              "school",
+              "health_facility",
+              "government_office",
+              "community_facility",
+              "emergency_facility",
+              "library",
+              "museum",
+              "social_welfare_facility",
+              "public_market",
+              "transport_facility",
+              "utility_facility",
+              "environmental_monitoring",
+              "public_space",
+              "cultural_facility",
+              "agricultural_facility",
+              "justice_facility",
+              "housing_service",
+              "other_qualifying_facility"
+            ],
+            "title": "Facility Type"
+          },
+          "facility_subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facility Subtype"
+          },
+          "facility_kind": {
+            "type": "string",
+            "enum": [
+              "facility",
+              "site",
+              "building",
+              "facility_unit",
+              "infrastructure_asset",
+              "project"
+            ],
+            "title": "Facility Kind",
+            "default": "facility"
+          },
+          "inclusion_class": {
+            "type": "string",
+            "enum": [
+              "GOVERNMENT_FACILITY",
+              "PRIVATE_PUBLIC_SERVICE_PROVIDER",
+              "PUBLIC_ACCESS_VENUE",
+              "DISCOVERY_CANDIDATE"
+            ],
+            "title": "Inclusion Class"
+          },
+          "ownership": {
+            "type": "string",
+            "enum": [
+              "government",
+              "private",
+              "unknown"
+            ],
+            "title": "Ownership"
+          },
+          "ownership_type": {
+            "type": "string",
+            "enum": [
+              "NATIONAL_GOVERNMENT",
+              "LOCAL_GOVERNMENT",
+              "GOCC",
+              "PUBLIC_EDUCATIONAL_INSTITUTION",
+              "OTHER_PUBLIC_BODY",
+              "GOVERNMENT_UNSPECIFIED",
+              "PRIVATE_CORPORATE",
+              "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP",
+              "NGO_NON_PROFIT",
+              "COOPERATIVE",
+              "RELIGIOUS_FAITH_BASED",
+              "PUBLIC_PRIVATE_JOINT",
+              "PRIVATE_UNSPECIFIED",
+              "UNKNOWN"
+            ],
+            "title": "Ownership Type",
+            "default": "UNKNOWN"
+          },
+          "operator_type": {
+            "type": "string",
+            "enum": [
+              "NATIONAL_GOVERNMENT",
+              "LOCAL_GOVERNMENT",
+              "GOCC",
+              "PUBLIC_EDUCATIONAL_INSTITUTION",
+              "OTHER_PUBLIC_BODY",
+              "GOVERNMENT_UNSPECIFIED",
+              "PRIVATE_CORPORATE",
+              "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP",
+              "NGO_NON_PROFIT",
+              "COOPERATIVE",
+              "RELIGIOUS_FAITH_BASED",
+              "PUBLIC_PRIVATE_JOINT",
+              "PRIVATE_UNSPECIFIED",
+              "UNKNOWN"
+            ],
+            "title": "Operator Type",
+            "default": "UNKNOWN"
+          },
+          "record_status": {
+            "type": "string",
+            "enum": [
+              "active_in_registry",
+              "inactive_in_registry",
+              "unknown",
+              "under_review",
+              "merged"
+            ],
+            "title": "Record Status"
+          },
+          "publication_status": {
+            "type": "string",
+            "title": "Publication Status"
+          },
+          "is_synthetic": {
+            "type": "boolean",
+            "title": "Is Synthetic",
+            "default": false
+          },
+          "functions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Functions"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationOut"
+          },
+          "geography": {
+            "$ref": "#/components/schemas/GeographyOut"
+          },
+          "source_count": {
+            "type": "integer",
+            "title": "Source Count",
+            "default": 0
+          },
+          "source_refs": {
+            "items": {
+              "$ref": "#/components/schemas/SourceRefOut"
+            },
+            "type": "array",
+            "title": "Source Refs"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FacilityParentOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "display_name",
+          "facility_type",
+          "inclusion_class",
+          "ownership",
+          "record_status",
+          "publication_status",
+          "location",
+          "geography",
+          "updated_at",
+          "distance_m"
+        ],
+        "title": "NearbyItem",
+        "description": "A summary with its straight-line distance from the nearby centre.\n\n``distance_m`` is measured from the facility's recorded point (whose\nprecision travels in ``location``), never a routed travel time.",
+        "examples": [
+          {
+            "display_name": "Synthetic Example Library",
+            "facility_kind": "facility",
+            "facility_type": "library",
+            "functions": [],
+            "geography": {
+              "municipality_name": "Example City (demo)",
+              "province_name": "Synthetic Province (demo)",
+              "psgc_code": "9901000001",
+              "region_name": "Synthetic Region (demo)"
+            },
+            "id": "00000000-0000-4000-8000-000000000001",
+            "inclusion_class": "DISCOVERY_CANDIDATE",
+            "is_synthetic": true,
+            "location": {
+              "address_text": "1 Synthetic Road, Example City",
+              "latitude": 14.6,
+              "longitude": 120.98,
+              "precision": "map_geocoded",
+              "psgc_code": "9901000001",
+              "review_status": "source_supplied"
+            },
+            "operator_type": "UNKNOWN",
+            "ownership": "unknown",
+            "ownership_type": "UNKNOWN",
+            "publication_status": "public",
+            "record_status": "active",
+            "slug": "synthetic-example-library",
+            "source_count": 1,
+            "source_refs": [
+              {
+                "agency_code": "SYN",
+                "dataset_slug": "synthetic-example-directory",
+                "source_record_id": "SYN-EXAMPLE-0001"
+              }
+            ],
+            "updated_at": "2026-11-21T09:00:00Z"
+          }
+        ]
+      },
       "NearbyResponse": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/FacilitySummary"
+              "$ref": "#/components/schemas/NearbyItem"
             },
             "type": "array",
             "title": "Items"
