@@ -26,6 +26,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import shapely
 from philfacilities_core.db.models import (
     AdministrativeUnit,
     AttributeAssertion,
@@ -33,9 +34,9 @@ from philfacilities_core.db.models import (
     FacilityLocation,
 )
 from philfacilities_core.domain.taxonomy import REVIEW_STATUS_DERIVED
-from shapely.geometry import Point
+from shapely.geometry import Point, shape
 from shapely.strtree import STRtree
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 import philfacilities_ingest.native as native
@@ -63,6 +64,8 @@ NO_COORDINATES = "no_coordinates"
 NO_SOURCE_RECORD = "no_source_record"
 
 WRITE_OUTCOMES = frozenset({FILL, REFINE, OVERRIDE})
+
+POLYGON_RESOLUTION_VERSION = "psgc-polygon-v1"
 
 
 @dataclass(frozen=True)
@@ -255,6 +258,93 @@ def classify(
     )
 
 
+def load_barangay_polygons(polygons_dir: Path, municipality_code: str) -> list[BoundaryFeature]:
+    """Load one municipality's PSA/COD-AB barangay polygons from atlas GeoJSON.
+
+    Files are named by the 9-digit municipality id (`405628000.json` for
+    PSGC `0405628000`); feature ids are 9-digit barangay codes, left-padded
+    to the 10-digit PSGC form (the same rule the web atlas loader uses).
+    A missing file yields no features so the caller can skip that
+    municipality instead of guessing.
+    """
+
+    path = Path(polygons_dir) / f"{municipality_code[1:]}.json"
+    if not path.exists():
+        return []
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    features: list[BoundaryFeature] = []
+    for feature in payload.get("features", []):
+        properties = feature.get("properties") or {}
+        raw_id = str(properties.get("id") or "")
+        geometry = feature.get("geometry")
+        if not raw_id.isdigit() or not geometry:
+            continue
+        geom = shape(geometry)
+        if geom.is_empty:
+            continue
+        if not geom.is_valid:
+            geom = shapely.make_valid(geom)
+        parent = str(properties.get("parent") or "")
+        features.append(
+            BoundaryFeature(
+                psgc_code=raw_id.zfill(10),
+                admin_level=10,
+                geographic_level="barangay",
+                parent_psgc_code=parent.zfill(10) if parent.isdigit() else municipality_code,
+                geom=geom,
+            )
+        )
+    return features
+
+
+def polygon_validation_decision(
+    current_code: str,
+    index: BoundaryIndex,
+    geography: GeographyIndex,
+    latitude: float,
+    longitude: float,
+) -> SpatialDecision:
+    """Decide a barangay claim against PSA/COD-AB polygon containment.
+
+    A resolved containing barangay overrides a conflicting claim
+    (`prefer_map` semantics). A point outside every polygon of its
+    municipality downgrades to the municipality code rather than keeping a
+    barangay the map evidence contradicts. Conflicts stay unchanged.
+    """
+
+    lookup = index.lookup(latitude, longitude)
+    if lookup.outcome == "resolved":
+        decision = classify(current_code, lookup, geography, prefer_map=True)
+        if decision.outcome == OVERRIDE:
+            return SpatialDecision(
+                decision.outcome,
+                psgc_code=decision.psgc_code,
+                admin_level=decision.admin_level,
+                geographic_level=decision.geographic_level,
+                method="psgc_polygon_override",
+            )
+        if decision.outcome == REFINE:
+            return SpatialDecision(
+                decision.outcome,
+                psgc_code=decision.psgc_code,
+                admin_level=decision.admin_level,
+                geographic_level=decision.geographic_level,
+                method="psgc_polygon_refinement",
+            )
+        return decision
+    if lookup.outcome == NO_BOUNDARY:
+        municipality = current_code[:7] + "000"
+        if municipality in geography.by_code:
+            return SpatialDecision(
+                OVERRIDE,
+                psgc_code=municipality,
+                admin_level=6,
+                geographic_level="municipality",
+                method="psgc_polygon_downgrade",
+            )
+    return SpatialDecision(lookup.outcome, admin_level=lookup.admin_level)
+
+
 POINT_TEMP_TABLE = "tmp_psgc_points"
 BOUNDARY_TEMP_TABLE = "tmp_psgc_subdivided"
 
@@ -397,6 +487,8 @@ def _apply_decision(
     location: FacilityLocation,
     decision: SpatialDecision,
     existing_claims: set[tuple[uuid.UUID, uuid.UUID, str]],
+    *,
+    version: str = SPATIAL_RESOLUTION_VERSION,
 ) -> bool:
     """Write one map-derived code and its source-linked assertion."""
 
@@ -415,7 +507,7 @@ def _apply_decision(
                 source_field="geom",
                 raw_value=f"{location.latitude},{location.longitude}",
                 normalized_value=decision.psgc_code,
-                transformation_version=SPATIAL_RESOLUTION_VERSION,
+                transformation_version=version,
                 review_status=REVIEW_STATUS_DERIVED,
             )
         )
@@ -552,4 +644,129 @@ def fill_location_psgc_from_map(
             json.dumps(stats.to_dict(), indent=2, default=str) + "\n",
             encoding="utf-8",
         )
+    return stats
+
+
+def _barangay_location_rows(session: Session, *, batch_size: int = MAX_IDS_PER_QUERY):
+    """Current locations carrying a barangay-level PSGC code and a point."""
+
+    statement = (
+        select(FacilityLocation, Facility.slug)
+        .join(Facility, Facility.id == FacilityLocation.facility_id)
+        .where(
+            FacilityLocation.is_current.is_(True),
+            FacilityLocation.geom.is_not(None),
+            FacilityLocation.latitude.is_not(None),
+            FacilityLocation.longitude.is_not(None),
+            FacilityLocation.psgc_code.is_not(None),
+            func.substr(FacilityLocation.psgc_code, 8, 3) != "000",
+            Facility.is_synthetic.is_(False),
+        )
+        .order_by(FacilityLocation.facility_id)
+        .execution_options(yield_per=batch_size)
+    )
+    return session.execute(statement).partitions(batch_size)
+
+
+def fill_location_psgc_from_polygons(
+    session: Session,
+    polygons_dir: str | Path,
+    *,
+    apply: bool = False,
+) -> SpatialFillStats:
+    """Validate barangay PSGC claims against PSA/COD-AB polygon containment.
+
+    Source-supplied barangay codes (for example HOT's `adm4_pcode` join) are
+    overridden when the point lies in a different barangay polygon, and
+    downgraded to the municipality when it lies in none of them. Municipalities
+    without a polygon file are skipped. Every write keeps a derived,
+    source-linked assertion (`psgc-polygon-v1`); without ``apply`` the pass
+    only reports planned changes.
+    """
+
+    release = _latest_real_release(session)
+    if release is None:
+        raise ValueError("No real PSGC release is loaded; refusing to use synthetic geography.")
+    geography = GeographyIndex(
+        session.scalars(
+            select(AdministrativeUnit).where(AdministrativeUnit.release_id == release.id)
+        ).all()
+    )
+    stats = SpatialFillStats(
+        refine_enabled=True,
+        prefer_map=True,
+        geography_release=release.release_label,
+        boundary_release="PSA/COD-AB atlas polygons",
+    )
+    existing_claims = _existing_psgc_claims(session) if apply else set()
+    indexes: dict[str, BoundaryIndex] = {}
+    missing: set[str] = set()
+
+    for partition in _barangay_location_rows(session):
+        for location, slug in partition:
+            stats.examined += 1
+            assert location.psgc_code is not None  # filtered in SQL
+            assert location.latitude is not None and location.longitude is not None
+            municipality = location.psgc_code[:7] + "000"
+            if municipality in missing:
+                stats.outcomes[NO_BOUNDARY] += 1
+                continue
+            index = indexes.get(municipality)
+            if index is None:
+                features = load_barangay_polygons(Path(polygons_dir), municipality)
+                stats.boundaries += len(features)
+                if not features:
+                    missing.add(municipality)
+                    stats.outcomes[NO_BOUNDARY] += 1
+                    continue
+                index = BoundaryIndex(features, geography)
+                indexes[municipality] = index
+            decision = polygon_validation_decision(
+                location.psgc_code,
+                index,
+                geography,
+                float(location.latitude),
+                float(location.longitude),
+            )
+            if decision.outcome in WRITE_OUTCOMES and location.source_record_id is None:
+                stats.outcomes[NO_SOURCE_RECORD] += 1
+                continue
+            stats.outcomes[decision.outcome] += 1
+            if decision.outcome == OVERRIDE:
+                stats.overridden += 1
+            elif decision.outcome == REFINE:
+                stats.refined += 1
+            if decision.outcome in WRITE_OUTCOMES and decision.psgc_code:
+                if decision.geographic_level:
+                    stats.by_level[decision.geographic_level] += 1
+                if decision.method:
+                    stats.by_method[decision.method] += 1
+                stats.rows.append(
+                    {
+                        "facility_id": str(location.facility_id),
+                        "facility_slug": slug,
+                        "previous_psgc_code": location.psgc_code,
+                        "psgc_code": decision.psgc_code,
+                        "outcome": decision.outcome,
+                        "admin_level": decision.admin_level,
+                        "geographic_level": decision.geographic_level,
+                        "method": decision.method,
+                        "latitude": str(location.latitude),
+                        "longitude": str(location.longitude),
+                        "source_record_id": str(location.source_record_id),
+                    }
+                )
+                if apply and _apply_decision(
+                    session,
+                    location,
+                    decision,
+                    existing_claims,
+                    version=POLYGON_RESOLUTION_VERSION,
+                ):
+                    stats.applied += 1
+        if apply:
+            session.flush()
+
+    if apply:
+        session.commit()
     return stats

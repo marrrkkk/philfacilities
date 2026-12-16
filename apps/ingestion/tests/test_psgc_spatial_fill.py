@@ -206,3 +206,82 @@ def test_map_fill_requires_a_source_record_for_the_assertion():
     assert spatial._apply_decision(session, location, decision, set()) is False
     assert location.psgc_code is None
     assert session.added == []
+
+
+def _write_mulanay_polygons(tmp_path):
+    import json
+
+    def feature(barangay_id: str, name: str, x0: float, x1: float):
+        return {
+            "type": "Feature",
+            "properties": {
+                "id": barangay_id,
+                "name": name,
+                "level": "barangay",
+                "parent": "405628000",
+            },
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [[[x0, 0], [x1, 0], [x1, 1], [x0, 1], [x0, 0]]],
+            },
+        }
+
+    payload = {
+        "type": "FeatureCollection",
+        "features": [
+            feature("405628013", "Buenavista", 0, 1),
+            feature("405628008", "Barangay 2", 1, 2),
+        ],
+    }
+    (tmp_path / "405628000.json").write_text(json.dumps(payload), encoding="utf-8")
+    return tmp_path
+
+
+MULANAY_UNITS = [
+    _unit("0400000000", "Calabarzon", "region"),
+    _unit("0405600000", "Quezon", "province", "0400000000"),
+    _unit("0405628000", "Mulanay", "municipality", "0405600000"),
+    _unit("0405628013", "Buenavista", "barangay", "0405628000"),
+    _unit("0405628008", "Barangay 2", "barangay", "0405628000"),
+]
+
+
+def test_load_barangay_polygons_maps_nine_digit_ids_to_psgc_codes(tmp_path):
+    _write_mulanay_polygons(tmp_path)
+    features = spatial.load_barangay_polygons(tmp_path, "0405628000")
+    assert {feature.psgc_code for feature in features} == {"0405628013", "0405628008"}
+    assert all(
+        feature.admin_level == 10
+        and feature.geographic_level == "barangay"
+        and feature.parent_psgc_code == "0405628000"
+        for feature in features
+    )
+    assert spatial.load_barangay_polygons(tmp_path, "0405699000") == []
+
+
+def test_polygon_validation_overrides_wrong_barangay(tmp_path):
+    _write_mulanay_polygons(tmp_path)
+    geography = spatial.GeographyIndex(MULANAY_UNITS)
+    index = spatial.BoundaryIndex(spatial.load_barangay_polygons(tmp_path, "0405628000"), geography)
+    # Point (lon 1.5, lat 0.5) lies in Barangay 2, not claimed Buenavista.
+    decision = spatial.polygon_validation_decision("0405628013", index, geography, 0.5, 1.5)
+    assert decision.outcome == spatial.OVERRIDE
+    assert decision.psgc_code == "0405628008"
+
+
+def test_polygon_validation_downgrades_when_outside_all_polygons(tmp_path):
+    _write_mulanay_polygons(tmp_path)
+    geography = spatial.GeographyIndex(MULANAY_UNITS)
+    index = spatial.BoundaryIndex(spatial.load_barangay_polygons(tmp_path, "0405628000"), geography)
+    decision = spatial.polygon_validation_decision("0405628013", index, geography, 5.0, 5.0)
+    assert decision.outcome == spatial.OVERRIDE
+    assert decision.psgc_code == "0405628000"
+    assert decision.method == "psgc_polygon_downgrade"
+
+
+def test_polygon_validation_keeps_matching_barangay(tmp_path):
+    _write_mulanay_polygons(tmp_path)
+    geography = spatial.GeographyIndex(MULANAY_UNITS)
+    index = spatial.BoundaryIndex(spatial.load_barangay_polygons(tmp_path, "0405628000"), geography)
+    decision = spatial.polygon_validation_decision("0405628013", index, geography, 0.5, 0.5)
+    assert decision.outcome == spatial.SAME

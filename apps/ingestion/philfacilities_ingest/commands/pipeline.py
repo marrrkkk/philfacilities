@@ -71,6 +71,7 @@ from philfacilities_ingest.pipeline.finalize import (
     DEFAULT_CAMPUS_ROOT,
     DEFAULT_COVERAGE_PATH,
     DEFAULT_CURATED_ROOT,
+    DEFAULT_POLYGONS_ROOT,
     finalize_data,
 )
 from philfacilities_ingest.pipeline.osm_boundaries import (
@@ -543,6 +544,13 @@ def finalize_data_command(
             help="Write the campus candidate census after reconciliation.",
         ),
     ] = DEFAULT_COVERAGE_PATH,
+    polygons_path: Annotated[
+        Path,
+        typer.Option(
+            "--polygons-path",
+            help="PSA/COD-AB barangay polygon GeoJSON directory for PSGC validation.",
+        ),
+    ] = DEFAULT_POLYGONS_ROOT,
 ) -> None:
     """Finish ingested data: curated inputs, OSM locations, identity, fusion."""
 
@@ -556,6 +564,7 @@ def finalize_data_command(
             curated_path=curated_path,
             campus_path=campus_path,
             coverage_path=coverage_output,
+            polygons_path=polygons_path,
         )
         typer.echo(json.dumps(results, indent=2, default=str))
     finally:

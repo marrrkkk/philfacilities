@@ -79,6 +79,7 @@ def test_source_runner_finalize_uses_repo_defaults(monkeypatch) -> None:
     assert captured["curated_path"] == finalize.DEFAULT_CURATED_ROOT
     assert captured["campus_path"] == finalize.DEFAULT_CAMPUS_ROOT
     assert captured["coverage_path"] == finalize.DEFAULT_COVERAGE_PATH
+    assert captured["polygons_path"] == finalize.DEFAULT_POLYGONS_ROOT
     assert results[0]["key"] == "finalize-data"
 
 
@@ -97,3 +98,22 @@ def test_finalize_library_defaults_skip_reviewed_inputs() -> None:
     assert results["curated_identity"] == {"skipped": "no --curated-path"}
     assert results["campus_reconcile"] == {"skipped": "no --campus-path"}
     assert results["campus_coverage"] == {"skipped": "no --campus-path"}
+    assert results["psgc_polygon_validation"] == {"skipped": "not selected"}
+
+
+def test_finalize_runs_polygon_validation_with_supplied_path(monkeypatch, tmp_path) -> None:
+    calls: list[str] = []
+
+    def fake_polygons(session, polygons_dir, *, apply):
+        calls.append(str(polygons_dir))
+        return {"applied": 1 if apply else 0}
+
+    monkeypatch.setattr(finalize, "fill_location_psgc_from_polygons", fake_polygons)
+    results = finalize.finalize_data(
+        object(),
+        apply=False,
+        only={"psgc_polygon_validation"},
+        polygons_path=tmp_path,
+    )
+    assert calls == [str(tmp_path)]
+    assert results["psgc_polygon_validation"] == {"applied": 0}

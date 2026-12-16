@@ -498,6 +498,7 @@ def run_selection(
             DEFAULT_CAMPUS_ROOT,
             DEFAULT_COVERAGE_PATH,
             DEFAULT_CURATED_ROOT,
+            DEFAULT_POLYGONS_ROOT,
             finalize_data,
         )
 
@@ -512,6 +513,7 @@ def run_selection(
                     curated_path=DEFAULT_CURATED_ROOT,
                     campus_path=DEFAULT_CAMPUS_ROOT,
                     coverage_path=DEFAULT_COVERAGE_PATH,
+                    polygons_path=DEFAULT_POLYGONS_ROOT,
                 ),
             }
         )

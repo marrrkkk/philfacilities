@@ -49,6 +49,7 @@ from philfacilities_ingest.domain.psgc_fill import (
 )
 from philfacilities_ingest.domain.psgc_spatial_fill import (
     fill_location_psgc_from_map,
+    fill_location_psgc_from_polygons,
 )
 from philfacilities_ingest.domain.school_refinement import (
     normalize_school_subtypes,
@@ -67,6 +68,7 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_CURATED_ROOT = REPO_ROOT / "data" / "curated"
 DEFAULT_CAMPUS_ROOT = REPO_ROOT / "data" / "curated" / "campuses"
 DEFAULT_COVERAGE_PATH = REPO_ROOT / "var" / "reports" / "data-integrity" / "campus-coverage.json"
+DEFAULT_POLYGONS_ROOT = REPO_ROOT / "apps" / "website" / "public" / "atlas" / "geo" / "m"
 
 
 def finalize_data(
@@ -78,6 +80,7 @@ def finalize_data(
     curated_path: Path | None = None,
     campus_path: Path | None = None,
     coverage_path: Path | None = None,
+    polygons_path: Path | None = None,
 ) -> dict[str, Any]:
     """Run every deterministic data-finishing pass in dependency order.
 
@@ -132,6 +135,24 @@ def finalize_data(
     except ValueError as exc:
         session.rollback()
         results["psgc_spatial_fill"] = {"skipped": str(exc)}
+
+    # PSA/COD-AB polygon containment then corrects barangay-level claims the
+    # OSM boundary layer cannot adjudicate (missing or wrong polygons).
+    if only is not None and "psgc_polygon_validation" not in only:
+        results["psgc_polygon_validation"] = {"skipped": "not selected"}
+    elif polygons_path is None:
+        results["psgc_polygon_validation"] = {"skipped": "no --polygons-path"}
+    else:
+        try:
+            run(
+                "psgc_polygon_validation",
+                fill_location_psgc_from_polygons,
+                polygons_dir=polygons_path,
+                apply=apply,
+            )
+        except ValueError as exc:
+            session.rollback()
+            results["psgc_polygon_validation"] = {"skipped": str(exc)}
 
     # Identity: queue, resolve deterministic candidates, then merge only the
     # pairs that pass the documented exact/evidence rules. Candidate generation
