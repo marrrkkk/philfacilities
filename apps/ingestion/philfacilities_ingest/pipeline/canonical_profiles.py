@@ -20,12 +20,17 @@ from philfacilities_core.db.models import (
     SourceRecord,
     UtilityProfile,
 )
+from philfacilities_core.domain.taxonomy import (
+    CATEGORY_PRIMARY_FUNCTIONS,
+    DESIGNATION_STATUS_UNKNOWN,
+)
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 import philfacilities_ingest.native as native
 from philfacilities_ingest.contracts import (
     FacilityCandidate,
+    FunctionData,
 )
 from philfacilities_ingest.pipeline.canonical_flush import (
     _queue_domain_profile,
@@ -55,7 +60,22 @@ def _apply_facility_functions(
     created: bool,
     record_is_new: bool,
 ) -> None:
-    for function in candidate.functions:
+    functions = candidate.functions
+    if not functions:
+        # The source classified the facility but recorded no function. For
+        # categories with one unambiguous primary function, derive it from
+        # the category the source record asserts; designation stays "unknown"
+        # so the row reads as derived, not source-listed.
+        primary = CATEGORY_PRIMARY_FUNCTIONS.get(candidate.facility_type)
+        if primary is not None:
+            functions = [
+                FunctionData(
+                    function_code=primary,
+                    designation_status=DESIGNATION_STATUS_UNKNOWN,
+                    evidence={"derived_from": f"facility_type={candidate.facility_type}"},
+                )
+            ]
+    for function in functions:
         existing_function = (
             None
             if created or record_is_new

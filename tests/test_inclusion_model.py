@@ -30,6 +30,26 @@ def test_unknown_ownership_is_never_guessed_as_government() -> None:
     assert ownership_type_from_legacy(None) == "UNKNOWN"
 
 
+def test_primary_function_map_covers_only_unambiguous_categories() -> None:
+    from philfacilities_core.domain.taxonomy import (
+        CATEGORY_PRIMARY_FUNCTIONS,
+        FUNCTION_CODES,
+    )
+
+    assert CATEGORY_PRIMARY_FUNCTIONS == {
+        "school": "EDUCATION",
+        "health_facility": "HEALTHCARE",
+        "library": "PUBLIC_LIBRARY",
+        "museum": "MUSEUM",
+        "social_welfare_facility": "SOCIAL_WELFARE",
+        "environmental_monitoring": "ENVIRONMENTAL_MONITORING",
+        "public_space": "PUBLIC_SPACE",
+        "housing_service": "HOUSING_SERVICE",
+        "justice_facility": "JUSTICE_SERVICE",
+    }
+    assert set(CATEGORY_PRIMARY_FUNCTIONS.values()) <= set(FUNCTION_CODES)
+
+
 def test_statistics_report_inclusion_classes_separately(client):
     stats = _items(client, "/v1/statistics")
     assert set(stats["by_inclusion_class"]) <= set(INCLUSION_CLASSES)
