@@ -2,7 +2,7 @@ import Link from "next/link";
 
 const groups = [
   {
-    title: "Product",
+    title: "Explore",
     links: [
       { href: "/directory", label: "Facility directory" },
       { href: "/saved", label: "Saved facilities" },
@@ -72,8 +72,7 @@ export function SiteFooter() {
         <hr className="mx-0 mb-[40px] mt-[40px] border-0 border-b border-[#8eb8dc]" />
         <div className="flex flex-wrap items-end gap-x-[30px] gap-y-[10px] text-base leading-[20px]">
           <p className="m-0 flex-1 basis-[320px]">
-            Code licensed Apache-2.0. Data rights vary by source and release. GDS Transport font
-            files are Crown copyright under the Open Government Licence v3.0.
+            Code licensed Apache-2.0. Data rights vary by source and release.
           </p>
           <p className="m-0">Built as reusable public data infrastructure. Independent of any agency.</p>
         </div>

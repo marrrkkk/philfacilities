@@ -9,8 +9,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 import "./globals.css";
 
-// Typeface is GDS Transport, self-hosted via @font-face in globals.css
-// (GOV.UK Frontend publishes the exact files the design system uses).
+// Typefaces are Figtree, Inter and JetBrains Mono, self-hosted via @font-face
+// in globals.css (Fontsource builds, SIL OFL; see docs/design-system.md).
 
 export const metadata: Metadata = {
   title: {
