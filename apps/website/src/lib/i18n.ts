@@ -3,8 +3,8 @@
  *
  * Scope is deliberately chrome only: navigation, buttons, and section
  * headings. Facility names, source values, addresses, taxonomy labels and
- * emergency medical copy are never translated here — they stay exactly as
- * published. Missing keys fall back to English rather than rendering blank.
+ * are never translated here — they stay exactly as published. Missing
+ * keys fall back to English rather than rendering blank.
  */
 export type Locale = "en" | "fil" | "ceb";
 
@@ -14,7 +14,6 @@ export const UI_KEYS = [
   "nav_directory",
   "nav_map",
   "nav_saved",
-  "nav_emergency",
   "nav_data",
   "nav_methodology",
   "nav_api",
@@ -39,7 +38,6 @@ export const UI_STRINGS: Record<Locale, Record<UiKey, string>> = {
     nav_directory: "Directory",
     nav_map: "Map",
     nav_saved: "Saved",
-    nav_emergency: "Emergency",
     nav_data: "Data & Sources",
     nav_methodology: "Methodology",
     nav_api: "API",
@@ -57,7 +55,6 @@ export const UI_STRINGS: Record<Locale, Record<UiKey, string>> = {
     nav_directory: "Direktoryo",
     nav_map: "Mapa",
     nav_saved: "Na-save",
-    nav_emergency: "Emergency",
     nav_data: "Data at Pinagmulan",
     nav_methodology: "Metodolohiya",
     nav_api: "API",
@@ -75,7 +72,6 @@ export const UI_STRINGS: Record<Locale, Record<UiKey, string>> = {
     nav_directory: "Direktoryo",
     nav_map: "Mapa",
     nav_saved: "Na-save",
-    nav_emergency: "Emergency",
     nav_data: "Data ug Gigikanan",
     nav_methodology: "Metodolohiya",
     nav_api: "API",

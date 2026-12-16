@@ -1,8 +1,8 @@
 /* PhilFacilities offline shell.
  *
  * Scope: registration scope (the /facilities basePath in production).
- * Only saved-list and emergency navigations are cached, so a visitor
- * with no signal can still open saved facilities and first-aid topics.
+ * Only saved-list navigations are cached, so a visitor with no signal
+ * can still open their saved facilities.
  * Every other navigation (facility profiles, directory results with
  * query strings, ...) is network-only and is never stored: facility
  * data is no-store by policy (docs/web.md §2), and a cached profile
@@ -18,16 +18,10 @@
 const CACHE = "pf-shell-v1";
 
 // Pages worth having offline, relative to the registration scope.
-const PRECACHE_PATHS = [
-  "saved",
-  "emergency",
-  "emergency/animal-bite-rabies",
-  "emergency/snakebite",
-  "emergency/chest-pain-stroke",
-];
+const PRECACHE_PATHS = ["saved"];
 
 // Navigation caching allowlist (scope-relative path segments).
-const ALLOWLIST = ["saved", "emergency"];
+const ALLOWLIST = ["saved"];
 
 function scopeBase() {
   // self.registration.scope ends with "/" (e.g. https://host/facilities/).
@@ -96,7 +90,7 @@ self.addEventListener("fetch", (event) => {
           const cached = await caches.match(request);
           if (cached) return cached;
           // Destination-aware fallback: only other allowlisted pages.
-          return caches.match(new URL("emergency", scopeBase()).href);
+          return caches.match(new URL("saved", scopeBase()).href);
         }
       })(),
     );

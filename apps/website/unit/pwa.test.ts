@@ -17,18 +17,18 @@ test("service worker never caches API traffic", () => {
   // API/proxy traffic must bypass the cache entirely (facility data is no-store).
   assert.ok(sw.includes("/api/"), "sw must passthrough /api/ requests");
   assert.ok(sw.includes("/v1/"), "sw must passthrough /v1/ requests");
-  // Offline value is the saved list and emergency pages only (scope-relative).
+  // Offline value is the saved list only (scope-relative).
   assert.ok(sw.includes('"saved"'), "precache saved page");
-  assert.ok(sw.includes('"emergency"'), "precache emergency pages");
+  assert.ok(!sw.includes('"emergency"'), "emergency pages are gone");
   // Versioned cache that activation can prune.
   assert.match(sw, /pf-shell-v\d+/);
 });
 
-test("service worker caches navigations only for the saved/emergency allowlist", () => {
+test("service worker caches navigations only for the saved allowlist", () => {
   const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
   assert.ok(sw.includes("ALLOWLIST"), "navigation caching must be allowlist-gated");
   assert.ok(sw.includes("saved"), "allowlist includes saved");
-  assert.ok(sw.includes("emergency"), "allowlist includes emergency");
+  assert.ok(!sw.includes('"emergency"'), "allowlist no longer includes emergency");
   // No serving one query's page for another within the navigate handler.
   assert.ok(!/navigate[\s\S]{0,400}ignoreSearch:\s*true/.test(sw), "no ignoreSearch fallback");
 });
