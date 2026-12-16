@@ -1260,3 +1260,94 @@ def test_capability_filter_rejects_unknown_codes_and_accepts_audited_ones(client
     ok = client.get("/v1/facilities", params={"capability": "dialysis_center", "limit": 5})
     assert ok.status_code == 200
     assert all(item["facility_type"] == "health_facility" for item in ok.json()["items"])
+
+
+def test_capability_filter_ignores_profiles_from_restricted_sources(client, db_session):
+    """A restricted-source health profile must not make a facility match (ADR 0017 gate)."""
+
+    import uuid
+    from datetime import UTC, datetime
+
+    from philfacilities_core.db.models import (
+        Agency,
+        Dataset,
+        Facility,
+        HealthProfile,
+        Release,
+        SourceRecord,
+    )
+    from sqlalchemy import select
+
+    token = uuid.uuid4().hex[:10]
+    facility = db_session.scalars(
+        select(Facility).where(Facility.slug == "synthetic-demo-accredited-hospital-01")
+    ).one()
+    agency = db_session.scalars(select(Agency).where(Agency.short_code == "philhealth")).one()
+    dataset = Dataset(
+        agency_id=agency.id,
+        slug=f"internal-capability-{token}",
+        name="Internal capability test dataset",
+        redistribution_status="restricted_non_redistributable",
+        publication_status="blocked",
+        coverage_scope="NATIONAL_PARTIAL",
+    )
+    db_session.add(dataset)
+    db_session.flush()
+    release = Release(
+        dataset_id=dataset.id,
+        source_release_label=f"INTERNAL-{token}",
+        retrieved_at=datetime.now(UTC),
+        sha256=uuid.uuid4().hex * 2,
+        ingestion_status="published",
+        publication_status="blocked",
+    )
+    db_session.add(release)
+    db_session.flush()
+    record = SourceRecord(
+        release_id=release.id,
+        source_record_key=f"internal-capability-{token}",
+        raw_payload={"facility_name": "Restricted Animal Bite Center"},
+        raw_record_hash=uuid.uuid4().hex * 2,
+    )
+    db_session.add(record)
+    db_session.flush()
+    restricted_profile = HealthProfile(
+        facility_id=facility.id,
+        facility_type_detail="Animal Bite Treatment Center",
+        source_record_id=record.id,
+    )
+    db_session.add(restricted_profile)
+    db_session.commit()
+
+    try:
+        listed = client.get(
+            "/v1/facilities", params={"capability": "animal_bite_center", "limit": 100}
+        ).json()
+        assert all(item["id"] != str(facility.id) for item in listed["items"])
+
+        # Positive control: a legacy/manual profile (no source record) with the
+        # same detail value is visible, matching the detail endpoint's gate.
+        db_session.delete(restricted_profile)
+        db_session.commit()
+        public_profile = HealthProfile(
+            facility_id=facility.id,
+            facility_type_detail="Animal Bite Treatment Center",
+            source_record_id=None,
+        )
+        db_session.add(public_profile)
+        db_session.commit()
+        try:
+            listed = client.get(
+                "/v1/facilities", params={"capability": "animal_bite_center", "limit": 100}
+            ).json()
+            assert any(item["id"] == str(facility.id) for item in listed["items"])
+        finally:
+            db_session.delete(public_profile)
+            db_session.commit()
+    finally:
+        db_session.delete(record)
+        db_session.commit()
+        db_session.delete(release)
+        db_session.commit()
+        db_session.delete(dataset)
+        db_session.commit()
