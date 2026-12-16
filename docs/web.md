@@ -23,6 +23,7 @@ redirects to `/facilities` at the edge.
 | `/map` | Two-mode facility map: accessible 2D plan (default) and satellite imagery, with atlas drill-down, filters, and facility markers |
 | `/saved` | Client-side saved-facility list: identifier references only (`localStorage`), each re-fetched from the API on load; merged/unpublished entries are flagged, never rendered from stored payloads |
 | `/compare?ids=` | Side-by-side comparison of up to 3 facilities by id, re-fetched server-side; unknown ids render an explicit not-found column and missing values read "Not recorded" |
+| `/emergency`, `/emergency/[slug]` | First-aid topics (animal bite/rabies, snakebite, chest pain & stroke) sourced from WHO guidance with per-step source links, hotline `tel:` links, and CTAs to capability/subtype-filtered directory results. Pages state plainly what the registry does not record (e.g. antivenom stock) and carry a specialist-review-pending line until a named reviewer signs off (evidence: `docs/operations/evidence/2026-12-16-emergency-content/`) |
 | `/explore` | Redirects to `/map`, preserving the drill state and mode |
 | `/facilities/[id]` | Canonical profile: classification, location, typed details, source evidence, assertions, history, warnings |
 | `/data` | Dataset catalogue with release, rights, publication, and quality state |

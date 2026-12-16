@@ -11,6 +11,7 @@ const links = [
   { href: "/directory", label: "Directory" },
   { href: "/map", label: "Map" },
   { href: "/saved", label: "Saved" },
+  { href: "/emergency", label: "Emergency" },
   { href: "/data", label: "Data & Sources" },
   { href: "/methodology", label: "Methodology" },
   { href: "/api", label: "API" },
@@ -31,6 +32,15 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  // The header stays mounted across soft navigations (adjust-state-during-
+  // render pattern), so close the mobile menu whenever the route changes:
+  // link click, back/forward, or redirect.
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setOpen(false);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -55,6 +65,7 @@ export function SiteHeader() {
           <Link
             href="/"
             prefetch
+            onClick={() => setOpen(false)}
             className="inline-flex items-center gap-[7px] font-sans text-white no-underline visited:text-white hover:text-white"
           >
             <span
