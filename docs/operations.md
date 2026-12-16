@@ -55,7 +55,7 @@ The web app calls the API over HTTP; ingest writes the database and raw store; t
 | `PHILFACILITIES_CORRECTION_INTAKE_ENABLED` | API | Enables `POST /intake/corrections`; default `false` |
 | `PHILFACILITIES_CORRECTION_RATE_LIMIT_PER_MINUTE` | API | Dedicated intake cap; default `10` per client |
 | `PHILFACILITIES_CORRECTION_TURNSTILE_SECRET` | API | Optional server-side Turnstile verification secret |
-| `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED` / `NEXT_PUBLIC_CORRECTION_TURNSTILE_SITEKEY` | web | Build flags for the opt-in intake form |
+| `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED` / `NEXT_PUBLIC_CORRECTION_TURNSTILE_SITEKEY` | web | Build flags for the opt-in intake form. Production sets both this and `PHILFACILITIES_CORRECTION_INTAKE_ENABLED=true` (plus the matching Turnstile secret) so the profile form renders and submissions succeed; either flag alone leaves intake inert (hidden form / API 404). These are deployment variables, not committed defaults — local `.env.example` stays `false`. |
 | `PHILFACILITIES_API_BASE_URL` | MCP | API origin; use the internal origin in production |
 | `PHILFACILITIES_REQUEST_TIMEOUT_SECONDS` | MCP | Upstream timeout |
 | `PHILFACILITIES_MCP_HOST` / `MCP_PORT` | MCP | HTTP bind address (stdio ignores) |
