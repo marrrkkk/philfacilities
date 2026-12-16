@@ -31,11 +31,11 @@ class MountedMCP:
         self.current: Starlette | None = None
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        # Clients POST to /mcp (no trailing slash). The Mount strips that
-        # prefix, leaving an empty remainder the child's "/" route does not
-        # match, so Starlette 307-redirects to /mcp/ — which many MCP HTTP
-        # stacks fail to follow with a body. Answer /mcp directly instead.
-        if scope.get("type") == "http" and scope.get("path") in ("", "/mcp"):
+        # Clients POST to /mcp and /mcp/ and the routes below forward the
+        # full path; the child app only serves "/". Normalize both spellings
+        # to "/" so neither needs a redirect (many MCP HTTP stacks fail to
+        # re-POST a body across a 307).
+        if scope.get("type") == "http" and scope.get("path") in ("", "/mcp", "/mcp/"):
             scope = {**scope, "path": "/"}
             if scope.get("raw_path"):
                 scope["raw_path"] = scope["raw_path"].rstrip(b"/") + b"/"
