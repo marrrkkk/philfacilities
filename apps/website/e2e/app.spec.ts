@@ -465,6 +465,20 @@ test.describe("directory", () => {
     expect(page.url()).toContain("subtype=DIALYSIS_CENTER");
   });
 
+  test("saving a facility from its card lists it on the saved page", async ({ page }) => {
+    await gotoHydrated(page, `/directory?q=${encodeURIComponent(SCHOOL_SEARCH)}`);
+    await expectDirectoryHeading(page, /Showing/);
+    const save = page.getByRole("button", { name: `Save ${SCHOOL_NAME}` });
+    await expect(save).toBeVisible();
+    await save.click();
+    await expect(
+      page.getByRole("button", { name: `Remove ${SCHOOL_NAME} from saved facilities` }),
+    ).toBeVisible();
+    await page.goto(route("/saved"));
+    await expect(page.getByRole("heading", { name: "Saved facilities" })).toBeVisible();
+    await expect(page.getByRole("link", { name: SCHOOL_NAME }).first()).toBeVisible();
+  });
+
   test("submitted search hides coverage figures but keeps the filters in view", async ({
     page,
   }) => {

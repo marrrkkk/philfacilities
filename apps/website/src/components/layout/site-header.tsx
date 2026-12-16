@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 const links = [
   { href: "/directory", label: "Directory" },
   { href: "/map", label: "Map" },
+  { href: "/saved", label: "Saved" },
   { href: "/data", label: "Data & Sources" },
   { href: "/methodology", label: "Methodology" },
   { href: "/api", label: "API" },

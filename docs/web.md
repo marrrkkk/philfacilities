@@ -21,6 +21,7 @@ redirects to `/facilities` at the edge.
 | `/` | Landing page with search, measured coverage, entry points, and provenance explanation |
 | `/directory` | Searchable, filterable facility list with cursor pagination and a map link |
 | `/map` | Two-mode facility map: accessible 2D plan (default) and satellite imagery, with atlas drill-down, filters, and facility markers |
+| `/saved` | Client-side saved-facility list: identifier references only (`localStorage`), each re-fetched from the API on load; merged/unpublished entries are flagged, never rendered from stored payloads |
 | `/explore` | Redirects to `/map`, preserving the drill state and mode |
 | `/facilities/[id]` | Canonical profile: classification, location, typed details, source evidence, assertions, history, warnings |
 | `/data` | Dataset catalogue with release, rights, publication, and quality state |

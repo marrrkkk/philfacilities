@@ -1,4 +1,7 @@
+import Link from "next/link";
+
 import { DataRow, Section } from "@/components/facility/facility-doc";
+import { SaveFacilityButton } from "@/components/facility/save-facility-button";
 import type { FacilityDetail, HealthDetailResponse } from "@/lib/api";
 import { bedCapacitySource, directionsUrl, publishedPhones, telHref } from "@/lib/before-you-go";
 import { formatDate, formatNumber, PRECISION_LABELS } from "@/lib/format";
@@ -40,6 +43,12 @@ export function BeforeYouGo({
       title="Before you go"
       description="This is a registry record linked to published sources. It does not confirm the facility is open or that a service is available today — call ahead."
     >
+      <div className="mb-[20px] flex flex-wrap gap-[10px]">
+        <SaveFacilityButton facility={facility} />
+        <Link href="/saved" className="px-[4px] py-[6px] font-sans text-[19px] leading-[25px]">
+          View saved facilities
+        </Link>
+      </div>
       <dl className="grid gap-x-[60px] lg:grid-cols-2">
         <DataRow label="Address (source text)">
           {facility.location.address_text ?? "Not supplied"}
