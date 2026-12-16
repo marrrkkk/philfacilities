@@ -980,3 +980,82 @@ def test_nhfr_does_not_create_a_facility_for_an_ambiguous_doh_code(db_session) -
         select(QualityIssue).where(QualityIssue.issue_code == "ambiguous_doh_facility_code")
     ).one()
     assert issue.details == {"doh_facility_id": shared_code}
+
+
+def _function_rows(db_session, facility_id):
+    from philfacilities_core.db.models import FacilityFunction
+
+    return db_session.scalars(
+        select(FacilityFunction).where(FacilityFunction.facility_id == facility_id)
+    ).all()
+
+
+def test_school_without_functions_gains_derived_education_function(db_session) -> None:
+    """A source that records only the category still yields its primary function."""
+
+    token = uuid.uuid4().hex[:10]
+    spec = _spec(token)
+    candidate = replace(
+        _candidate("derived-school", "Synthetic Derived Function School"),
+        facility_type="school",
+        facility_subtype="PUBLIC_ELEMENTARY_SCHOOL",
+    )
+
+    result = run_ingestion(
+        spec=spec,
+        adapter=_StaticAdapter(spec, [candidate]),
+        session=db_session,
+    )
+    assert result.status == "published"
+
+    facility = _facility_for_release(db_session, result.release_id)
+    assert facility is not None
+    rows = _function_rows(db_session, facility.id)
+    assert [row.function_code for row in rows] == ["EDUCATION"]
+    assert rows[0].designation_status == "unknown"
+    assert rows[0].evidence["derived_from"] == "facility_type=school"
+
+
+def test_ambiguous_category_gains_no_derived_function(db_session) -> None:
+    token = uuid.uuid4().hex[:10]
+    spec = _spec(token)
+    candidate = replace(
+        _candidate("derived-ambiguous", "Synthetic Ambiguous Office"),
+        facility_type="government_office",
+        facility_subtype="NATIONAL_AGENCY_OFFICE",
+    )
+
+    result = run_ingestion(
+        spec=spec,
+        adapter=_StaticAdapter(spec, [candidate]),
+        session=db_session,
+    )
+    assert result.status == "published"
+
+    facility = _facility_for_release(db_session, result.release_id)
+    assert facility is not None
+    assert _function_rows(db_session, facility.id) == []
+
+
+def test_candidate_functions_are_not_overridden_by_derived_function(db_session) -> None:
+    from philfacilities_ingest.contracts import FunctionData
+
+    token = uuid.uuid4().hex[:10]
+    spec = _spec(token)
+    candidate = replace(
+        _candidate("derived-explicit", "Synthetic Explicit Function School"),
+        facility_type="school",
+        facility_subtype="TRAINING_INSTITUTION",
+        functions=[FunctionData(function_code="TRAINING", designation_status="unknown")],
+    )
+
+    result = run_ingestion(
+        spec=spec,
+        adapter=_StaticAdapter(spec, [candidate]),
+        session=db_session,
+    )
+    assert result.status == "published"
+
+    facility = _facility_for_release(db_session, result.release_id)
+    assert facility is not None
+    assert [row.function_code for row in _function_rows(db_session, facility.id)] == ["TRAINING"]
