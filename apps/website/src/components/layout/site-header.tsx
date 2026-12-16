@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 const links: { href: string; labelKey: UiKey }[] = [
   { href: "/directory", labelKey: "nav_directory" },
   { href: "/map", labelKey: "nav_map" },
-  { href: "/saved", labelKey: "nav_saved" },
   { href: "/emergency", labelKey: "nav_emergency" },
   { href: "/data", labelKey: "nav_data" },
   { href: "/methodology", labelKey: "nav_methodology" },
@@ -100,7 +99,11 @@ export function SiteHeader() {
             </button>
           </div>
 
-          <div className="ml-[16px] flex items-center nav:order-3 nav:ml-[24px]">
+          {/* Hidden in the 1025–1279px band: brand + 8 links already fill
+              the bar there, and showing the toggle wrapped the header to
+              two rows (design-token height test). Visible on mobile
+              (beside Menu) and at ≥1280px. */}
+          <div className="ml-[16px] flex items-center min-[1025px]:hidden min-[1280px]:flex nav:ml-[24px]">
             <LocaleToggle />
           </div>
 
