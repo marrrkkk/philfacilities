@@ -307,7 +307,10 @@ def test_polygon_validation_corrects_wrong_barangay(db_session, tmp_path) -> Non
     db_session.delete(source_release)
     db_session.flush()
     db_session.delete(dataset)
+    db_session.flush()
+    db_session.commit()
     db_session.delete(agency)
+    db_session.flush()
     units_in_db = db_session.scalars(
         select(AdministrativeUnit).where(AdministrativeUnit.release_id == release.id)
     ).all()
