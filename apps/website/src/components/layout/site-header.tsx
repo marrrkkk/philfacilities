@@ -124,7 +124,7 @@ export function SiteHeader() {
                   <li
                     key={link.href}
                     className={cn(
-                      "nav:ml-[24px] nav:first:ml-0",
+                      "nav:ml-[14px] nav:first:ml-0",
                       active &&
                         "border-l-[5px] border-white pl-[10px] nav:border-l-0 nav:pl-0 nav:shadow-[inset_0_-5px_0_#ffffff]",
                     )}
@@ -147,7 +147,7 @@ export function SiteHeader() {
               {/* Language switcher lives inside the nav list (last item):
                   tab order stays Menu → destinations → language, and the
                   single-row header geometry is unchanged at every width. */}
-              <li className="flex items-center py-[10px] nav:ml-[24px] nav:py-0">
+              <li className="flex items-center py-[10px] nav:ml-[14px] nav:py-0 min-[1025px]:hidden min-[1280px]:flex">
                 <LocaleToggle />
               </li>
             </ul>
