@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 const links: { href: string; labelKey: UiKey }[] = [
   { href: "/directory", labelKey: "nav_directory" },
   { href: "/map", labelKey: "nav_map" },
-  { href: "/emergency", labelKey: "nav_emergency" },
   { href: "/data", labelKey: "nav_data" },
   { href: "/methodology", labelKey: "nav_methodology" },
   { href: "/api", labelKey: "nav_api" },
