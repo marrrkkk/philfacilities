@@ -2385,10 +2385,132 @@ export interface components {
              */
             created_at: string;
         };
+        /**
+         * NearbyItem
+         * @description A summary with its straight-line distance from the nearby centre.
+         *
+         *     ``distance_m`` is measured from the facility's recorded point (whose
+         *     precision travels in ``location``), never a routed travel time.
+         * @example {
+         *       "display_name": "Synthetic Example Library",
+         *       "facility_kind": "facility",
+         *       "facility_type": "library",
+         *       "functions": [],
+         *       "geography": {
+         *         "municipality_name": "Example City (demo)",
+         *         "province_name": "Synthetic Province (demo)",
+         *         "psgc_code": "9901000001",
+         *         "region_name": "Synthetic Region (demo)"
+         *       },
+         *       "id": "00000000-0000-4000-8000-000000000001",
+         *       "inclusion_class": "DISCOVERY_CANDIDATE",
+         *       "is_synthetic": true,
+         *       "location": {
+         *         "address_text": "1 Synthetic Road, Example City",
+         *         "latitude": 14.6,
+         *         "longitude": 120.98,
+         *         "precision": "map_geocoded",
+         *         "psgc_code": "9901000001",
+         *         "review_status": "source_supplied"
+         *       },
+         *       "operator_type": "UNKNOWN",
+         *       "ownership": "unknown",
+         *       "ownership_type": "UNKNOWN",
+         *       "publication_status": "public",
+         *       "record_status": "active",
+         *       "slug": "synthetic-example-library",
+         *       "source_count": 1,
+         *       "source_refs": [
+         *         {
+         *           "agency_code": "SYN",
+         *           "dataset_slug": "synthetic-example-directory",
+         *           "source_record_id": "SYN-EXAMPLE-0001"
+         *         }
+         *       ],
+         *       "updated_at": "2026-11-21T09:00:00Z"
+         *     }
+         */
+        NearbyItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug?: string | null;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Facility Type
+             * @enum {string}
+             */
+            facility_type: "school" | "health_facility" | "government_office" | "community_facility" | "emergency_facility" | "library" | "museum" | "social_welfare_facility" | "public_market" | "transport_facility" | "utility_facility" | "environmental_monitoring" | "public_space" | "cultural_facility" | "agricultural_facility" | "justice_facility" | "housing_service" | "other_qualifying_facility";
+            /** Facility Subtype */
+            facility_subtype?: string | null;
+            /**
+             * Facility Kind
+             * @default facility
+             * @enum {string}
+             */
+            facility_kind: "facility" | "site" | "building" | "facility_unit" | "infrastructure_asset" | "project";
+            /**
+             * Inclusion Class
+             * @enum {string}
+             */
+            inclusion_class: "GOVERNMENT_FACILITY" | "PRIVATE_PUBLIC_SERVICE_PROVIDER" | "PUBLIC_ACCESS_VENUE" | "DISCOVERY_CANDIDATE";
+            /**
+             * Ownership
+             * @enum {string}
+             */
+            ownership: "government" | "private" | "unknown";
+            /**
+             * Ownership Type
+             * @default UNKNOWN
+             * @enum {string}
+             */
+            ownership_type: "NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN";
+            /**
+             * Operator Type
+             * @default UNKNOWN
+             * @enum {string}
+             */
+            operator_type: "NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN";
+            /**
+             * Record Status
+             * @enum {string}
+             */
+            record_status: "active_in_registry" | "inactive_in_registry" | "unknown" | "under_review" | "merged";
+            /** Publication Status */
+            publication_status: string;
+            /**
+             * Is Synthetic
+             * @default false
+             */
+            is_synthetic: boolean;
+            /** Functions */
+            functions?: string[];
+            location: components["schemas"]["LocationOut"];
+            geography: components["schemas"]["GeographyOut"];
+            /**
+             * Source Count
+             * @default 0
+             */
+            source_count: number;
+            /** Source Refs */
+            source_refs?: components["schemas"]["SourceRefOut"][];
+            parent?: components["schemas"]["FacilityParentOut"] | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Distance M */
+            distance_m: number;
+        };
         /** NearbyResponse */
         NearbyResponse: {
             /** Items */
-            items: components["schemas"]["FacilitySummary"][];
+            items: components["schemas"]["NearbyItem"][];
             /** Center */
             center: {
                 [key: string]: number;

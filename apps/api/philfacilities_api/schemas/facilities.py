@@ -302,8 +302,18 @@ class FacilityMapPointsResponse(BaseModel):
     truncated: bool = False
 
 
+class NearbyItem(FacilitySummary):
+    """A summary with its straight-line distance from the nearby centre.
+
+    ``distance_m`` is measured from the facility's recorded point (whose
+    precision travels in ``location``), never a routed travel time.
+    """
+
+    distance_m: float
+
+
 class NearbyResponse(BaseModel):
-    items: list[FacilitySummary]
+    items: list[NearbyItem]
     center: dict[str, float]
     radius_m: int
     limit: int
@@ -347,6 +357,7 @@ __all__ = [
     "HealthDetailResponse",
     "HealthProfileOut",
     "LicenseOut",
+    "NearbyItem",
     "NearbyResponse",
     "SchoolDetailResponse",
     "SchoolProfileOut",
