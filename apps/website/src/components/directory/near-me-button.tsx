@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { env } from "@/lib/env";
 import { buildNearHref, DEFAULT_RADIUS_M } from "@/lib/near-me";
 
 /**
@@ -25,7 +26,14 @@ export function NearMeButton() {
     setBusy(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        const href = buildNearHref(window.location.pathname, new URLSearchParams(window.location.search), {
+        // router.push treats paths as app-relative (basePath is added for
+        // us), so strip the prefix window.location already carries —
+        // pushing it verbatim would double it (/facilities/facilities/…).
+        const pathname = window.location.pathname;
+        const appPath = pathname.startsWith(env.basePath)
+          ? pathname.slice(env.basePath.length) || "/"
+          : pathname;
+        const href = buildNearHref(appPath, new URLSearchParams(window.location.search), {
           lat: position.coords.latitude,
           lon: position.coords.longitude,
           radiusM: DEFAULT_RADIUS_M,

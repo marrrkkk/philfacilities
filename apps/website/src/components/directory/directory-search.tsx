@@ -438,7 +438,7 @@ export function DirectorySearchBar() {
             <ul
               id="site-search-suggestions"
               role="listbox"
-              className="absolute z-20 mt-1 w-full border border-border bg-white shadow-md"
+              className="absolute z-20 mt-14 w-full border border-border bg-white shadow-md sm:mt-1"
             >
               {suggestions.map((suggestion, index) => (
                 <li

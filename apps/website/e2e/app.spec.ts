@@ -480,9 +480,13 @@ test.describe("directory", () => {
   });
 
   test("near me lists nearest facilities with straight-line distances", async ({ page, context }) => {
-    await context.grantPermissions(["geolocation"]);
-    await context.setGeolocation({ latitude: 14.5995, longitude: 120.9842 });
     await gotoHydrated(page, "/directory");
+    // Geolocation permission is per-origin: grant it for this origin after
+    // navigating, or the browser reports "permission denied".
+    await context.grantPermissions(["geolocation"], {
+      origin: new URL(page.url()).origin,
+    });
+    await context.setGeolocation({ latitude: 14.5995, longitude: 120.9842 });
     await page.getByRole("button", { name: "Near me" }).click();
     await expect(page.getByRole("heading", { name: /nearest facilities/i })).toBeVisible({
       timeout: 30_000,
