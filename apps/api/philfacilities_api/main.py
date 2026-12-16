@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import hashlib
+import json
 from contextlib import asynccontextmanager
 from copy import deepcopy
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from philfacilities_core.domain.taxonomy import FACILITY_CATEGORIES
 from pydantic import TypeAdapter
@@ -73,8 +75,10 @@ app = FastAPI(
     version=__version__,
     lifespan=lifespan,
     # No bundled docs UI: interactive docs live in the website at /api/docs.
+    # /openapi.json is served by a dedicated cached route below.
     docs_url=None,
     redoc_url=None,
+    openapi_url=None,
     openapi_tags=[
         {"name": "facilities", "description": "Canonical facility search, detail, and provenance."},
         {"name": "schools", "description": "DepEd-linked school profiles and observations."},
@@ -184,6 +188,26 @@ def _openapi_with_error_responses():
 
 
 app.openapi = _openapi_with_error_responses
+
+_openapi_cache: dict = {}
+
+
+@app.get("/openapi.json", include_in_schema=False)
+def openapi_json(request: Request):
+    # The schema is static for the life of the process. Serialize it once
+    # (the default route re-dumps ~228KB on every request) and serve it with
+    # the same ETag/Cache-Control revalidation contract as conditional_json.
+    if "body" not in _openapi_cache:
+        body = json.dumps(
+            _openapi_with_error_responses(), ensure_ascii=False, separators=(",", ":")
+        ).encode("utf-8")
+        _openapi_cache["body"] = body
+        _openapi_cache["etag"] = '"' + hashlib.sha256(body).hexdigest()[:32] + '"'
+    etag = _openapi_cache["etag"]
+    headers = {"ETag": etag, "Cache-Control": "public, max-age=3600"}
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, content=b"", headers={**headers, "Content-Length": "0"})
+    return Response(content=_openapi_cache["body"], media_type="application/json", headers=headers)
 
 
 @app.get("/healthz", tags=["system"], summary="Service health")

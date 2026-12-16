@@ -114,6 +114,21 @@ def test_openapi_contract_is_served_for_the_docs_site(openapi_client):
     assert openapi_client.get("/docs").status_code == 404
 
 
+def test_openapi_is_served_as_a_cacheable_document(openapi_client):
+    # The schema is static per deploy but ~228KB; serve it with the same
+    # ETag/Cache-Control contract as conditional_json so repeat fetches
+    # revalidate instead of re-serializing and re-downloading it.
+    response = openapi_client.get("/openapi.json")
+    assert response.status_code == 200
+    assert response.json()["info"]["title"] == "PhilFacilities API"
+    assert response.headers["cache-control"] == "public, max-age=3600"
+    etag = response.headers["etag"]
+
+    revalidated = openapi_client.get("/openapi.json", headers={"if-none-match": etag})
+    assert revalidated.status_code == 304
+    assert revalidated.content == b""
+
+
 def test_openapi_is_read_only_except_the_intake_route(openapi_client):
     document = openapi_client.get("/openapi.json").json()
     http_methods = {"get", "post", "put", "patch", "delete"}
