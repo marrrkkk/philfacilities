@@ -457,7 +457,7 @@ test.describe("directory", () => {
     await gotoHydrated(page, "/directory");
     const dialysis = page.getByRole("link", { name: "Dialysis centers" });
     await expect(dialysis).toBeVisible();
-    const href = await dialysis.href();
+    const href = await dialysis.getAttribute("href");
     expect(href).toContain("subtype=DIALYSIS_CENTER");
     expect(href).toContain("type=health_facility");
     await dialysis.click();
