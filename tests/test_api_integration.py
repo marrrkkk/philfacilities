@@ -1238,10 +1238,14 @@ def test_nearby_returns_straight_line_distance_in_metres(client):
         phi1, phi2 = math.radians(lat), math.radians(item_lat)
         dphi = math.radians(item_lat - lat)
         dlambda = math.radians(item_lon - lon)
-        haversine = 2 * 6371000 * math.asin(
-            math.sqrt(
-                math.sin(dphi / 2) ** 2
-                + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2
+        haversine = (
+            2
+            * 6371000
+            * math.asin(
+                math.sqrt(
+                    math.sin(dphi / 2) ** 2
+                    + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2
+                )
             )
         )
         assert item["distance_m"] == pytest.approx(haversine, rel=0.05, abs=50)

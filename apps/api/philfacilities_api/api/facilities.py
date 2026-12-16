@@ -757,7 +757,12 @@ def facilities_nearby(
     # prevents the planner from choosing a bitmap scan + exact-distance sort.
     distance = FacilityLocation.geom.op("<->")(point)
     nearest = (
-        select(FacilityLocation.facility_id.label("facility_id"), distance.label("distance"))
+        # Cast to Float: selecting the raw <-> result makes GeoAlchemy2 type
+        # it as Geography, which then binds ST_AsBinary(double) on read.
+        select(
+            FacilityLocation.facility_id.label("facility_id"),
+            cast(distance, Float).label("distance"),
+        )
         .join(Facility, Facility.id == FacilityLocation.facility_id)
         .where(
             *conditions,
