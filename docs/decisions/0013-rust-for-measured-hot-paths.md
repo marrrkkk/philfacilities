@@ -79,8 +79,7 @@ Negative and costs:
 
 ### References
 
-- [05-rust-migration.md](../../.plan/monorepo-reset/05-rust-migration.md)
-- [06-quality-gates.md](../../.plan/monorepo-reset/06-quality-gates.md)
-- [Phase 6](../../.plan/monorepo-reset/plans/phase-6-rust.md)
+- Former `.plan/monorepo-reset/05-rust-migration.md`, `06-quality-gates.md`, and
+  `plans/phase-6-rust.md` planning docs (removed from the tree; retained in git history)
 - [Ingestion performance evidence](../operations/evidence/2026-11-16-ingest-performance/README.md)
 - [Search improvement evidence](../operations/evidence/2026-11-24-search-improvement/README.md)

@@ -109,8 +109,7 @@ Negative and costs:
 
 ### References
 
-- [02-target-architecture.md](../../.plan/monorepo-reset/02-target-architecture.md)
-- [04-migration-plan.md](../../.plan/monorepo-reset/04-migration-plan.md)
-- [05-rust-migration.md](../../.plan/monorepo-reset/05-rust-migration.md)
+- Former `.plan/monorepo-reset/02-target-architecture.md`, `04-migration-plan.md`, and
+  `05-rust-migration.md` planning docs (removed from the tree; retained in git history)
 - [ADR 0001](0001-monorepo-service-boundaries.md); Monorepo with independently deployable services
 - [ADR 0009](0009-mcp-server-boundary.md); MCP is a public-API-only read adapter
