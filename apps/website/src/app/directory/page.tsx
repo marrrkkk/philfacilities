@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
@@ -12,7 +13,9 @@ import {
   DirectoryStatsStripFallback,
   type DirectoryStats,
 } from "@/components/directory/directory-stats-strip";
+import { FacilityCard } from "@/components/directory/facility-card";
 import { HealthServiceChips } from "@/components/directory/health-service-chips";
+import { NearMeButton } from "@/components/directory/near-me-button";
 import { DirectoryResults } from "@/components/directory/directory-results";
 import {
   DirectorySearchBar,
@@ -25,6 +28,7 @@ import {
   getGeography,
   getTaxonomy,
   listFacilities,
+  listNearby,
   listGeographies,
   listSources,
   type AdministrativeUnitOut,
@@ -32,6 +36,11 @@ import {
 } from "@/lib/api";
 import { INCLUSION_CLASS_LABELS, PRECISION_LABELS, titleCase } from "@/lib/format";
 import { firstSearchParam } from "@/lib/api/query";
+import {
+  buildClearNearHref,
+  formatDistanceLabel,
+  parseNearParams,
+} from "@/lib/near-me";
 import {
   categoryLabels,
   FALLBACK_CATEGORY_LABELS,
@@ -96,6 +105,14 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
   const cursor = firstSearchParam(raw.cursor) || undefined;
   const sort = firstSearchParam(raw.sort) || (q ? "relevance" : "updated");
   const ignoreIntent = firstSearchParam(raw.ignore_intent) || undefined;
+  const currentParams = new URLSearchParams(
+    Object.entries(raw).flatMap(([key, value]) => {
+      const first = firstSearchParam(value);
+      return first ? [[key, first]] : [];
+    }),
+  );
+  const near = parseNearParams(currentParams);
+  const nearRequested = currentParams.get("near") === "1";
 
   const filterParams = {
     sort,
@@ -308,12 +325,46 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
   const activeFilterLabels = activeFilters.map((filter) => filter.label);
   const advancedCount = ADVANCED_FILTER_KEYS.filter((key) => Boolean(firstSearchParam(raw[key]))).length;
   const browsing = Boolean(
-    q || cursor || [...PRIMARY_FILTER_KEYS, ...ADVANCED_FILTER_KEYS].some(
+    q || cursor || near || [...PRIMARY_FILTER_KEYS, ...ADVANCED_FILTER_KEYS].some(
       (key) => Boolean(firstSearchParam(raw[key])),
     ),
   );
   // Fast figures come from requests the page already needs. The aggregate
   // geocoded count and as-of date stream in through DirectoryCoverage.
+  let nearby: Awaited<ReturnType<typeof listNearby>> | null = null;
+  let nearbyError: string | null = null;
+  if (near) {
+    try {
+      nearby = await listNearby({
+        lat: near.lat,
+        lon: near.lon,
+        radius_m: near.radiusM,
+        type: type || undefined,
+        subtype: subtype || undefined,
+        inclusion_class: inclusion || undefined,
+        ownership: ownership || undefined,
+        ownership_type: ownershipType || undefined,
+        facility_kind: facilityKind || undefined,
+        q: q || undefined,
+        region_code: region || undefined,
+        province_code: province || undefined,
+        municipality_code: municipality || undefined,
+        barangay_code: barangay || undefined,
+        source: source || undefined,
+        location_precision: precision || undefined,
+        reference_period_start: referencePeriodStart || undefined,
+        reference_period_end: referencePeriodEnd || undefined,
+        updated_since: updatedSince || undefined,
+        limit: 50,
+      });
+    } catch (caught) {
+      nearbyError =
+        caught instanceof ApiError
+          ? caught.message
+          : "The nearby search could not be completed.";
+    }
+  }
+
   const stats: DirectoryStats = {
     published: result?.total ?? null,
     geocoded: null,
@@ -346,6 +397,18 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
             )
           }
         />
+
+        <div className="mt-[20px] flex flex-wrap items-center gap-x-[20px] gap-y-[10px]">
+          <NearMeButton />
+          {near ? (
+            <Link
+              href={buildClearNearHref("/directory", currentParams)}
+              className="font-sans text-[19px] leading-[25px]"
+            >
+              Show all facilities instead
+            </Link>
+          ) : null}
+        </div>
 
         <section aria-label="Search and filter facilities" className="mt-[30px] scroll-mt-[110px]">
           <DirectorySearchBar />
@@ -568,12 +631,52 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
           </Alert>
         ) : null}
 
-        <DirectoryResults
-          activeFilters={activeFilterLabels}
-          filterParams={filterParams}
-          recentItems={result?.items ?? []}
-          filtered={browsing}
-        />
+        {near ? (
+          nearbyError ? (
+            <Alert tone="warning" className="mt-6">
+              <AlertTitle>Nearby search unavailable</AlertTitle>
+              <AlertDescription>{nearbyError}</AlertDescription>
+            </Alert>
+          ) : nearby ? (
+            <section aria-label="Nearest facilities" className="mt-[30px]">
+              <h2 className="font-sans text-[24px] font-bold leading-[30px]">
+                Showing {nearby.items.length} nearest facilities
+              </h2>
+              <p className="mb-0 mt-[10px] max-w-3xl font-sans text-[19px] leading-[25px] text-[#484949]">
+                Within {Math.round(near.radiusM / 1000)} km of your location, from published
+                records only. Distances are straight-line from each facility&apos;s recorded
+                point — not routes or travel times.
+              </p>
+              <div>
+                {nearby.items.map((item) => (
+                  <FacilityCard
+                    key={item.id}
+                    facility={item}
+                    distanceLabel={formatDistanceLabel(
+                      item.distance_m,
+                      PRECISION_LABELS[item.location.precision] ?? item.location.precision,
+                    )}
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null
+        ) : nearRequested ? (
+          <Alert tone="warning" className="mt-6">
+            <AlertTitle>Location link is not usable</AlertTitle>
+            <AlertDescription>
+              The near-me parameters in this link are missing or out of range, so the normal
+              directory results are shown instead.
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <DirectoryResults
+            activeFilters={activeFilterLabels}
+            filterParams={filterParams}
+            recentItems={result?.items ?? []}
+            filtered={browsing}
+          />
+        )}
       </DirectorySearchProvider>
     </div>
   );
