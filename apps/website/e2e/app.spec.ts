@@ -452,6 +452,18 @@ test.describe("directory", () => {
     await expect(page.locator("article").first()).toBeVisible();
   });
 
+  test("find-by-service chips link to subtype-filtered directory results", async ({ page }) => {
+    await gotoHydrated(page, "/directory");
+    const dialysis = page.getByRole("link", { name: "Dialysis centers" });
+    await expect(dialysis).toBeVisible();
+    const href = await dialysis.href();
+    expect(href).toContain("subtype=DIALYSIS_CENTER");
+    expect(href).toContain("type=health_facility");
+    await dialysis.click();
+    await expectDirectoryHeading(page, /Showing/);
+    expect(page.url()).toContain("subtype=DIALYSIS_CENTER");
+  });
+
   test("submitted search hides coverage figures but keeps the filters in view", async ({
     page,
   }) => {

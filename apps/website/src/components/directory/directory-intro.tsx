@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { useDirectorySearch } from "@/components/directory/directory-search";
+import { HealthServiceChips } from "@/components/directory/health-service-chips";
 
 /**
  * Landing state mirrors the open-data portal pattern: headline, search, and a
@@ -13,10 +14,13 @@ import { useDirectorySearch } from "@/components/directory/directory-search";
 export function DirectoryIntro({
   filtered,
   coverage,
+  regionCode,
 }: {
   filtered: boolean;
   /** Coverage strip, streamed by the page. */
   coverage?: ReactNode;
+  /** Active region filter from the server page, preserved by service shortcuts. */
+  regionCode?: string;
 }) {
   const { query } = useDirectorySearch();
   // `query` is only set on submit; the controlled `input` is not, so coverage
@@ -52,6 +56,9 @@ export function DirectoryIntro({
         offices, and community venues. Every record keeps its agency identifier and publication
         decision.
       </p>
+      <div className="mt-[30px]">
+        <HealthServiceChips regionCode={regionCode} />
+      </div>
       {coverage}
     </section>
   );

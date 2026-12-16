@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { HealthServiceChips } from "@/components/directory/health-service-chips";
 import { SearchForm } from "@/components/directory/search-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
@@ -182,6 +183,10 @@ export default async function HomePage() {
         </Alert>
       )}
       </div>
+
+      <section className="container-page pt-[40px]" aria-label="Find by service">
+        <HealthServiceChips />
+      </section>
 
       <section className="container-page py-[40px]">
         <div className="grid gap-x-[30px] gap-y-[30px] md:grid-cols-3">

@@ -333,6 +333,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
       >
         <DirectoryIntro
           filtered={browsing}
+          regionCode={region || undefined}
           coverage={
             browsing ? undefined : (
               <Suspense fallback={<DirectoryStatsStripFallback />}>
