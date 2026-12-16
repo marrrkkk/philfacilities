@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { BeforeYouGo } from "@/components/facility/before-you-go";
+import { CapabilityPanel } from "@/components/facility/capability-panel";
 import { CampusHierarchy } from "@/components/facility/campus-hierarchy";
 import { FacilityHeader } from "@/components/facility/facility-header";
 import { HealthProfile } from "@/components/facility/health-profile";
@@ -79,6 +80,9 @@ export default async function FacilityPage({ params }: { params: Params }) {
 
       <div className="mt-[30px] space-y-10">
         {health ? <BeforeYouGo facility={facility} health={health} /> : null}
+        {facility.facility_type === "health_facility" ? (
+          <CapabilityPanel facilityTypeDetail={facility.health?.facility_type_detail} />
+        ) : null}
         <RegistryClassification facility={facility} />
         <CampusHierarchy facility={facility} registry={registry} />
         <LocationGeography facility={facility} />

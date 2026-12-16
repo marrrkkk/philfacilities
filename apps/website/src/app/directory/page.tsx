@@ -68,6 +68,7 @@ const INCLUSION_CLASSES: [string, string][] = [
 const PRIMARY_FILTER_KEYS = ["type", "region_code"];
 const ADVANCED_FILTER_KEYS = [
   "subtype",
+  "capability",
   "inclusion_class",
   "ownership",
   "ownership_type",
@@ -88,6 +89,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
   const q = firstSearchParam(raw.q).trim();
   const type = firstSearchParam(raw.type);
   const subtype = firstSearchParam(raw.subtype);
+  const capability = firstSearchParam(raw.capability);
   const inclusion = firstSearchParam(raw.inclusion_class);
   const ownership = firstSearchParam(raw.ownership);
   const ownershipType = firstSearchParam(raw.ownership_type);
@@ -119,6 +121,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
     ignore_intent: ignoreIntent,
     type: type || undefined,
     subtype: subtype || undefined,
+    capability: capability || undefined,
     inclusion_class: inclusion || undefined,
     ownership: ownership || undefined,
     ownership_type: ownershipType || undefined,
@@ -293,6 +296,14 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
           }`,
         }
       : null,
+    capability
+      ? {
+          label: `Capability: ${
+            taxonomy?.health_capabilities?.find((item) => item.code === capability)?.label ??
+            titleCase(capability)
+          }`,
+        }
+      : null,
     inclusion
       ? {
           label: `Inclusion: ${INCLUSION_CLASS_LABELS[inclusion] ?? titleCase(inclusion)}`,
@@ -341,6 +352,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
         radius_m: near.radiusM,
         type: type || undefined,
         subtype: subtype || undefined,
+        capability: capability || undefined,
         inclusion_class: inclusion || undefined,
         ownership: ownership || undefined,
         ownership_type: ownershipType || undefined,
@@ -467,6 +479,17 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
                     {subtypeChoices.map(([value, label]) => (
                       <option key={value} value={value}>
                         {label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="filter-capability">Health capability</Label>
+                  <Select id="filter-capability" name="capability" defaultValue={capability}>
+                    <option value="">Any recorded capability</option>
+                    {(taxonomy?.health_capabilities ?? []).map((term) => (
+                      <option key={term.code} value={term.code}>
+                        {term.label}
                       </option>
                     ))}
                   </Select>
