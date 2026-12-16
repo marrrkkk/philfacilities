@@ -95,7 +95,6 @@ export default async function DataPage() {
               <col className="w-[6%]" />
               <col className="w-[11%]" />
               <col className="w-[9%]" />
-              <col className="w-[10%]" />
             </colgroup>
             <thead>
               <tr>
@@ -107,7 +106,6 @@ export default async function DataPage() {
                 <th className="border-b border-border p-3">Rows parsed</th>
                 <th className="border-b border-border p-3">Rights status</th>
                 <th className="border-b border-border p-3">Publication</th>
-                <th className="border-b border-border p-3">Labels</th>
               </tr>
             </thead>
             <tbody>
@@ -125,6 +123,7 @@ export default async function DataPage() {
                       title={source.description ?? undefined}
                       className="mt-[5px] line-clamp-2 text-base leading-[20px] text-[#484949]"
                     >
+                      {source.is_synthetic ? "Synthetic · " : ""}
                       {source.description ?? source.access_method ?? "No description"}
                     </span>
                   </td>
@@ -212,10 +211,6 @@ export default async function DataPage() {
                     >
                       {titleCase(source.publication_status)}
                     </Badge>
-                  </td>
-                  <td className="border-b border-border p-3 text-base leading-[20px] text-[#484949]">
-                    {source.is_synthetic ? "Synthetic · " : ""}
-                    {titleCase(source.access_method ?? "unknown")}
                   </td>
                 </tr>
               ))}
