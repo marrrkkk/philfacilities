@@ -23,6 +23,7 @@ redirects to `/facilities` at the edge.
 | `/map` | Two-mode facility map: accessible 2D plan (default) and satellite imagery, with atlas drill-down, filters, and facility markers |
 | `/saved` | Client-side saved-facility list: identifier references only (`localStorage`), each re-fetched from the API on load; merged/unpublished entries are flagged, never rendered from stored payloads |
 | `/compare?ids=` | Side-by-side comparison of up to 3 facilities by id, re-fetched server-side; unknown ids render an explicit not-found column and missing values read "Not recorded" |
+| `/emergency`, `/emergency/[slug]` | First-aid topics (animal bite/rabies, snakebite, chest pain & stroke) sourced from WHO guidance with per-step source links, hotline `tel:` links, and CTAs to capability/subtype-filtered directory results. Pages state plainly what the registry does not record (e.g. antivenom stock) and carry a specialist-review-pending line until a named reviewer signs off (evidence: `docs/operations/evidence/2026-12-16-emergency-content/`) |
 | `/explore` | Redirects to `/map`, preserving the drill state and mode |
 | `/facilities/[id]` | Canonical profile: classification, location, typed details, source evidence, assertions, history, warnings |
 | `/data` | Dataset catalogue with release, rights, publication, and quality state |
@@ -237,11 +238,14 @@ See [Design system](design-system.md) for measured values and the change procedu
 - Do not add a second CSP header in `next.config.ts`; multiple policies combine and can block nonce-bearing scripts.
 - The policy allows only configured API, tile, and HMR origins; re-check after changing either provider.
 - Security headers (`nosniff`, `DENY` framing, referrer and permissions policies) are in `next.config.ts`.
+- Offline shell (PWA): when `NEXT_PUBLIC_PWA_ENABLED=true` (build flag, default off), a service worker (`public/sw.js`, scope `/facilities/`) precaches only the `/saved` and `/emergency` pages and caches `_next/static` assets. It **never** caches `/facilities/api/*` or `/v1/*` traffic — facility data stays `no-store` and is re-checked on the next visit. Rollback: unset the flag; the registration component then unregisters the worker and clears its caches. The manifest (`src/app/manifest.ts`) reuses the existing SVG icon.
 - The app is read-only by default: it accepts no user-generated content and writes nothing to the API. The sole exception is the opt-in correction form on the facility profile, enabled with `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED`, which posts an anonymous report to `POST /intake/corrections` outside `/v1`. It collects no personal data, posts only allowlisted attributes, and a submission creates an internal `pending` suggestion that never changes public data without review. There are no authentication flows. Reviewer names, notes, and evidence are never rendered.
 
 ## 9. Accessibility and responsiveness
 
 Target WCAG 2.2 AA using GOV.UK Frontend focus states: focused text (yellow fill, black text, double shadow) for links/buttons, inset-shadow focus for form controls, double-ring focus for scrollable table regions; skip link, landmarks, meaningful headings, page titles; service-navigation menu with `aria-expanded`/`aria-controls`, Escape to close, and focus return; keyboard-operable map filters and selection; no colour-only status; `prefers-reduced-motion` respected. Check layouts at 390, 768, 1024, 1440, and 1920 px.
+
+Interface language: the header toggle switches UI chrome (navigation, Menu, Save/Saved, Compare, Near me, Find by service, Before you go) between English, Filipino, and Cebuano (`lib/i18n.ts`, persisted in `localStorage["pf_locale"]`, `document.documentElement.lang` updated). Facility names, source values, taxonomy labels, and emergency medical copy are never translated.
 
 The E2E suite asserts the hydration marker (`<html data-hydrated="true">`) before typing into controlled inputs. Keep it; it prevents flaky tests.
 
@@ -272,6 +276,7 @@ pnpm --filter @philfacilities/website check:responsive
 | `NEXT_PUBLIC_SATELLITE_TILE_ATTRIBUTION` | Satellite mode | Required credit when a custom imagery provider is set |
 | `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED` | Profile intake form | Build flag; hides the correction form unless `true` (default off) |
 | `NEXT_PUBLIC_CORRECTION_TURNSTILE_SITEKEY` | Profile intake form | Optional; shows Turnstile when set, paired with the API's server-side secret |
+| `NEXT_PUBLIC_PWA_ENABLED` | Service worker registration | Build flag; registers the offline shell only when `true` (default off). Turning it off unregisters existing workers on next visit |
 
 ## 12. Common changes
 

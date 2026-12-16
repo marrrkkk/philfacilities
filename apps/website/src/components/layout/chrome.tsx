@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { ServiceWorkerRegister } from "@/components/layout/service-worker-register";
 import { SiteHeader } from "@/components/layout/site-header";
 
 /**
@@ -30,6 +31,7 @@ export function Chrome({
 
   return (
     <>
+      <ServiceWorkerRegister />
       {isDocs ? null : <SiteHeader />}
       {isAppScreen ? null : phaseBanner}
       <main

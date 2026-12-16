@@ -5,6 +5,7 @@ const groups = [
     title: "Product",
     links: [
       { href: "/directory", label: "Facility directory" },
+      { href: "/saved", label: "Saved facilities" },
       { href: "/map", label: "3D, 2D & satellite map" },
       { href: "/data", label: "Data & sources" },
       { href: "/status", label: "Status" },

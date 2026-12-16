@@ -7,6 +7,8 @@ from philfacilities_core.domain.taxonomy import (
     FACILITY_CATEGORIES,
     FACILITY_KIND_LABELS,
     FACILITY_KINDS,
+    HEALTH_CAPABILITIES,
+    HEALTH_CAPABILITY_LABELS,
     INCLUSION_CLASS_LABELS,
     INCLUSION_CLASSES,
     OPERATOR_TYPES,
@@ -55,5 +57,6 @@ def get_taxonomy(request: Request):
         ownership_types=_terms(OWNERSHIP_TYPES, OWNERSHIP_TYPE_LABELS),
         operator_types=_terms(OPERATOR_TYPES, OWNERSHIP_TYPE_LABELS),
         record_statuses=_terms(RECORD_STATUSES, RECORD_STATUS_LABELS),
+        health_capabilities=_terms(HEALTH_CAPABILITIES, HEALTH_CAPABILITY_LABELS),
     )
     return conditional_json(request, payload.model_dump(mode="json"), max_age=86400)

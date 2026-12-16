@@ -242,6 +242,11 @@ jobs:
       - name: Build web application
         run: pnpm build
 
+      - name: Remove broken Microsoft apt repo
+        # microsoft-prod (noble) currently fails apt-get update with
+        # 403/no-longer-signed, which aborts `playwright install --with-deps`.
+        run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+
       - name: Install Playwright Chromium
         run: pnpm --filter @philfacilities/website exec playwright install --with-deps chromium
 

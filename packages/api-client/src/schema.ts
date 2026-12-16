@@ -3083,6 +3083,8 @@ export interface components {
             operator_types: components["schemas"]["TaxonomyTermOut"][];
             /** Record Statuses */
             record_statuses: components["schemas"]["TaxonomyTermOut"][];
+            /** Health Capabilities */
+            health_capabilities?: components["schemas"]["TaxonomyTermOut"][];
         };
         /** TaxonomyTermOut */
         TaxonomyTermOut: {
@@ -3205,6 +3207,8 @@ export interface operations {
                 operator_type?: ("NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN") | null;
                 facility_kind?: ("facility" | "site" | "building" | "facility_unit" | "infrastructure_asset" | "project") | null;
                 function?: string | null;
+                /** @description Audited health capability code (see /v1/taxonomy health_capabilities). */
+                capability?: string | null;
                 q?: string | null;
                 psgc?: string | null;
                 region_code?: string | null;
@@ -3350,6 +3354,8 @@ export interface operations {
                 operator_type?: ("NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN") | null;
                 facility_kind?: ("facility" | "site" | "building" | "facility_unit" | "infrastructure_asset" | "project") | null;
                 function?: string | null;
+                /** @description Audited health capability code (see /v1/taxonomy health_capabilities). */
+                capability?: string | null;
                 q?: string | null;
                 psgc?: string | null;
                 region_code?: string | null;
@@ -3487,6 +3493,8 @@ export interface operations {
                 operator_type?: ("NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN") | null;
                 facility_kind?: ("facility" | "site" | "building" | "facility_unit" | "infrastructure_asset" | "project") | null;
                 function?: string | null;
+                /** @description Audited health capability code (see /v1/taxonomy health_capabilities). */
+                capability?: string | null;
                 q?: string | null;
                 psgc?: string | null;
                 region_code?: string | null;
@@ -3620,6 +3628,8 @@ export interface operations {
                 operator_type?: ("NATIONAL_GOVERNMENT" | "LOCAL_GOVERNMENT" | "GOCC" | "PUBLIC_EDUCATIONAL_INSTITUTION" | "OTHER_PUBLIC_BODY" | "GOVERNMENT_UNSPECIFIED" | "PRIVATE_CORPORATE" | "PRIVATE_INDIVIDUAL_OR_PARTNERSHIP" | "NGO_NON_PROFIT" | "COOPERATIVE" | "RELIGIOUS_FAITH_BASED" | "PUBLIC_PRIVATE_JOINT" | "PRIVATE_UNSPECIFIED" | "UNKNOWN") | null;
                 facility_kind?: ("facility" | "site" | "building" | "facility_unit" | "infrastructure_asset" | "project") | null;
                 function?: string | null;
+                /** @description Audited health capability code (see /v1/taxonomy health_capabilities). */
+                capability?: string | null;
                 q?: string | null;
                 psgc?: string | null;
                 region_code?: string | null;
@@ -4651,6 +4661,8 @@ export interface operations {
             query?: {
                 q?: string | null;
                 ownership?: string | null;
+                /** @description Audited health capability code (see /v1/taxonomy health_capabilities). */
+                capability?: string | null;
                 psgc?: string | null;
                 region_code?: string | null;
                 province_code?: string | null;

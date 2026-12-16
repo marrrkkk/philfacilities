@@ -30,6 +30,7 @@ class TaxonomyResponse(BaseModel):
     ownership_types: list[TaxonomyTermOut]
     operator_types: list[TaxonomyTermOut]
     record_statuses: list[TaxonomyTermOut]
+    health_capabilities: list[TaxonomyTermOut] = Field(default_factory=list)
 
 
 class FieldCoverageEntry(BaseModel):

@@ -197,6 +197,7 @@ The generic `facilities.csv` and `facilities.parquet` accept the same filters as
 |---|---|
 | `type` (alias `facility_type`) | Any code from `/v1/taxonomy`: `school`, `health_facility`, `government_office`, `community_facility`, `emergency_facility`, `library`, `museum`, `social_welfare_facility`, `public_market`, `transport_facility`, `utility_facility`, `environmental_monitoring`, `public_space`, `cultural_facility`, `agricultural_facility`, `justice_facility`, `housing_service`, `other_qualifying_facility`. Both names are accepted and equivalent; neither is removed. |
 | `subtype` | Normalized subtype code |
+| `capability` | Audited health capability code (ADR 0017) from `/v1/taxonomy` `health_capabilities`: presence stated by the published health profile's exact `facility_type_detail` value. Accepted by list, within, map, nearby, and health-facility list endpoints; an explicit value wins over search intent. Unknown codes return `400 invalid_capability`. |
 | `inclusion_class` | `GOVERNMENT_FACILITY`, `PRIVATE_PUBLIC_SERVICE_PROVIDER`, `PUBLIC_ACCESS_VENUE`, `DISCOVERY_CANDIDATE` |
 | `ownership` | Broad legacy flag: `government`, `private`, `unknown` |
 | `ownership_type`, `operator_type` | Detailed vocabularies; see [Data dictionary](data-dictionary.md) |

@@ -120,6 +120,11 @@ def list_facilities(
     operator_type: OperatorType | None = None,
     facility_kind: FacilityKind | None = None,
     function: str | None = Query(None, max_length=60),
+    capability: str | None = Query(
+        None,
+        max_length=40,
+        description="Audited health capability code (see /v1/taxonomy health_capabilities).",
+    ),
     q: str | None = Query(None, max_length=200),
     psgc: str | None = Query(None, max_length=12),
     region_code: str | None = Query(None, max_length=12),
@@ -195,6 +200,7 @@ def list_facilities(
         effective_province = province_code or detected.get("province_code")
         effective_municipality = municipality_code or detected.get("municipality_code")
         effective_barangay = barangay_code or detected.get("barangay_code")
+        effective_capability = capability or detected.get("capability")
 
         conditions = facility_conditions(
             session=db,
@@ -206,6 +212,7 @@ def list_facilities(
             operator_type=operator_type,
             facility_kind=facility_kind,
             function=function,
+            capability=effective_capability,
             q=None if relevance else q,
             psgc=psgc,
             region_code=effective_region,
@@ -369,6 +376,11 @@ def facilities_within(
     operator_type: OperatorType | None = None,
     facility_kind: FacilityKind | None = None,
     function: str | None = Query(None, max_length=60),
+    capability: str | None = Query(
+        None,
+        max_length=40,
+        description="Audited health capability code (see /v1/taxonomy health_capabilities).",
+    ),
     q: str | None = Query(None, max_length=200),
     psgc: str | None = Query(None, max_length=12),
     region_code: str | None = Query(None, max_length=12),
@@ -401,6 +413,7 @@ def facilities_within(
         operator_type=operator_type,
         facility_kind=facility_kind,
         function=function,
+        capability=capability,
         q=q,
         psgc=psgc,
         region_code=region_code,
@@ -475,6 +488,11 @@ def facilities_map(
     operator_type: OperatorType | None = None,
     facility_kind: FacilityKind | None = None,
     function: str | None = Query(None, max_length=60),
+    capability: str | None = Query(
+        None,
+        max_length=40,
+        description="Audited health capability code (see /v1/taxonomy health_capabilities).",
+    ),
     q: str | None = Query(None, max_length=200),
     psgc: str | None = Query(None, max_length=12),
     region_code: str | None = Query(None, max_length=12),
@@ -507,6 +525,7 @@ def facilities_map(
         operator_type=operator_type,
         facility_kind=facility_kind,
         function=function,
+        capability=capability,
         q=q,
         psgc=psgc,
         region_code=region_code,
@@ -707,6 +726,11 @@ def facilities_nearby(
     operator_type: OperatorType | None = None,
     facility_kind: FacilityKind | None = None,
     function: str | None = Query(None, max_length=60),
+    capability: str | None = Query(
+        None,
+        max_length=40,
+        description="Audited health capability code (see /v1/taxonomy health_capabilities).",
+    ),
     q: str | None = Query(None, max_length=200),
     psgc: str | None = Query(None, max_length=12),
     region_code: str | None = Query(None, max_length=12),
@@ -738,6 +762,7 @@ def facilities_nearby(
         operator_type=operator_type,
         facility_kind=facility_kind,
         function=function,
+        capability=capability,
         q=q,
         psgc=psgc,
         region_code=region_code,

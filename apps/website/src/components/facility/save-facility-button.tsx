@@ -2,12 +2,14 @@
 
 import { useSyncExternalStore } from "react";
 
+import { t } from "@/lib/i18n";
 import {
   SAVED_CHANGED_EVENT,
   isSavedFacility,
   notifySavedChanged,
   toggleSavedFacility,
 } from "@/lib/saved-facilities";
+import { useLocale } from "@/lib/use-locale";
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener("storage", onChange);
@@ -29,6 +31,7 @@ export function SaveFacilityButton({
 }: {
   facility: { id: string; slug?: string | null; display_name: string };
 }) {
+  const locale = useLocale();
   const saved = useSyncExternalStore(
     subscribe,
     () => isSavedFacility(facility.id),
@@ -55,7 +58,7 @@ export function SaveFacilityButton({
         notifySavedChanged();
       }}
     >
-      {saved ? "Saved" : "Save"}
+      {saved ? t(locale, "saved") : t(locale, "save")}
     </button>
   );
 }

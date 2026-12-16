@@ -432,6 +432,15 @@ FIELDS: tuple[FieldDefinition, ...] = (
         child=_profile_ids(HealthProfile, HealthProfile.licensing_status),
     ),
     FieldDefinition(
+        "health.facility_type_detail",
+        "profile_health",
+        NULL_SEMANTICS
+        + "; denominator is public health facilities; exact source facility type behind"
+        " the ADR 0017 capability filter — a missing value is not a missing capability",
+        type_scope="health_facility",
+        child=_profile_ids(HealthProfile, HealthProfile.facility_type_detail),
+    ),
+    FieldDefinition(
         "health.accreditations[]",
         "profile_health",
         COLLECTION_SEMANTICS
@@ -450,7 +459,7 @@ FIELDS: tuple[FieldDefinition, ...] = (
 
 # The definition version is about this mapping, not a data release. Bump it when
 # a field path, scope, or counting rule changes so cached clients can invalidate.
-FIELD_COVERAGE_VERSION = "1.6"
+FIELD_COVERAGE_VERSION = "1.7"
 
 COVERAGE_CAVEATS = (
     "Counts are computed at request time over public facilities using the same "

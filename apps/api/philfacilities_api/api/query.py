@@ -10,10 +10,15 @@ from philfacilities_core.db.models import (
     FacilityFunction,
     FacilityLocation,
     FacilitySourceLink,
+    HealthProfile,
     Release,
     SourceRecord,
 )
 from philfacilities_core.db.publication import public_dataset_release_condition
+from philfacilities_core.domain.taxonomy import (
+    HEALTH_CAPABILITIES,
+    HEALTH_CAPABILITY_DETAIL_VALUES,
+)
 from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
@@ -60,6 +65,7 @@ def facility_conditions(
     operator_type: str | None = None,
     facility_kind: str | None = None,
     function: str | None = None,
+    capability: str | None = None,
     q: str | None = None,
     psgc: str | None = None,
     region_code: str | None = None,
@@ -111,6 +117,29 @@ def facility_conditions(
                 .where(
                     FacilityFunction.facility_id == Facility.id,
                     FacilityFunction.function_code == function,
+                )
+                .correlate(Facility)
+            )
+        )
+    if capability:
+        # ADR 0017: presence stated by the published health profile's exact
+        # source facility type. Unknown codes fail loudly instead of
+        # silently returning unfiltered results.
+        detail_values = HEALTH_CAPABILITY_DETAIL_VALUES.get(capability)
+        if detail_values is None:
+            raise ApiError(
+                400,
+                "invalid_capability",
+                "Unknown health capability.",
+                {"capabilities": list(HEALTH_CAPABILITIES)},
+            )
+        conditions.append(
+            exists(
+                select(1)
+                .select_from(HealthProfile)
+                .where(
+                    HealthProfile.facility_id == Facility.id,
+                    HealthProfile.facility_type_detail.in_(detail_values),
                 )
                 .correlate(Facility)
             )

@@ -536,6 +536,20 @@ test.describe("directory", () => {
   });
 });
 
+test.describe("interface language", () => {
+  test("switching to Filipino translates header chrome and sets html lang", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chromium", "nav links are behind the mobile menu");
+    await gotoHydrated(page, "/");
+    await page.getByLabel("Language").selectOption("fil");
+    await expect(page.getByRole("link", { name: "Direktoryo" })).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.lang))
+      .toBe("fil");
+    await page.reload();
+    await expect(page.getByRole("link", { name: "Direktoryo" })).toBeVisible();
+  });
+});
+
 test.describe("facility profile", () => {
   test("shows provenance, source attribution, and quality caveats", async ({ page }) => {
     await page.goto(route(`/facilities/${SCHOOL_SLUG}`));

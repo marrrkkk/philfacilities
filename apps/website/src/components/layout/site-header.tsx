@@ -5,17 +5,20 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 
+import { t, type UiKey } from "@/lib/i18n";
+import { useLocale } from "@/lib/use-locale";
+import { LocaleToggle } from "@/components/layout/locale-toggle";
 import { cn } from "@/lib/utils";
 
-const links = [
-  { href: "/directory", label: "Directory" },
-  { href: "/map", label: "Map" },
-  { href: "/saved", label: "Saved" },
-  { href: "/data", label: "Data & Sources" },
-  { href: "/methodology", label: "Methodology" },
-  { href: "/api", label: "API" },
-  { href: "/mcp", label: "MCP" },
-  { href: "/about", label: "About" },
+const links: { href: string; labelKey: UiKey }[] = [
+  { href: "/directory", labelKey: "nav_directory" },
+  { href: "/map", labelKey: "nav_map" },
+  { href: "/emergency", labelKey: "nav_emergency" },
+  { href: "/data", labelKey: "nav_data" },
+  { href: "/methodology", labelKey: "nav_methodology" },
+  { href: "/api", labelKey: "nav_api" },
+  { href: "/mcp", labelKey: "nav_mcp" },
+  { href: "/about", labelKey: "nav_about" },
 ];
 
 /**
@@ -27,10 +30,20 @@ const links = [
  * the list collapses behind a Menu toggle.
  */
 export function SiteHeader() {
+  const locale = useLocale();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  // The header stays mounted across soft navigations (adjust-state-during-
+  // render pattern), so close the mobile menu whenever the route changes:
+  // link click, back/forward, or redirect.
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setOpen(false);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -55,6 +68,7 @@ export function SiteHeader() {
           <Link
             href="/"
             prefetch
+            onClick={() => setOpen(false)}
             className="inline-flex items-center gap-[7px] font-sans text-white no-underline visited:text-white hover:text-white"
           >
             <span
@@ -77,7 +91,7 @@ export function SiteHeader() {
               aria-controls={panelId}
               onClick={() => setOpen((value) => !value)}
             >
-              Menu
+              {t(locale, "menu")}
               <ChevronDown
                 aria-hidden="true"
                 className={cn("size-5 transition-transform", open && "rotate-180")}
@@ -110,7 +124,7 @@ export function SiteHeader() {
                   <li
                     key={link.href}
                     className={cn(
-                      "nav:ml-[24px] nav:first:ml-0",
+                      "nav:ml-[14px] nav:first:ml-0",
                       active &&
                         "border-l-[5px] border-white pl-[10px] nav:border-l-0 nav:pl-0 nav:shadow-[inset_0_-5px_0_#ffffff]",
                     )}
@@ -125,11 +139,17 @@ export function SiteHeader() {
                         active && "font-bold hover:no-underline",
                       )}
                     >
-                      {link.label}
+                      {t(locale, link.labelKey)}
                     </Link>
                   </li>
                 );
               })}
+              {/* Language switcher lives inside the nav list (last item):
+                  tab order stays Menu → destinations → language, and the
+                  single-row header geometry is unchanged at every width. */}
+              <li className="flex items-center py-[10px] nav:ml-[14px] nav:py-0 min-[1025px]:hidden min-[1280px]:flex">
+                <LocaleToggle />
+              </li>
             </ul>
           </nav>
         </div>
