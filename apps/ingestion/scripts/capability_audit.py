@@ -89,7 +89,10 @@ def _read_nhfr_rows(xlsx_path: Path) -> list[dict]:
             if raw is None:
                 continue
             normalized.append(
-                {key: _clean(raw[position]) if position < len(raw) else "" for key, position in index.items()}
+                {
+                    key: _clean(raw[position]) if position < len(raw) else ""
+                    for key, position in index.items()
+                }
             )
         return normalized
     finally:
@@ -117,15 +120,15 @@ def render_report(xlsx_path: Path, summary: list[dict]) -> str:
         "|---|---|---|---|---|---|",
     ]
     for entry in summary:
+        absence = "yes: " + ", ".join(entry["absence_values"]) if entry["encodes_absence"] else "no"
         lines.append(
             f"| `{entry['field']}` | {entry['non_null']} | {entry['total']} | "
-            f"{entry['fill_ratio']:.4f} | {entry['distinct']} | "
-            f"{'yes: ' + ', '.join(entry['absence_values']) if entry['encodes_absence'] else 'no'} |"
+            f"{entry['fill_ratio']:.4f} | {entry['distinct']} | {absence} |"
         )
     detail = next((e for e in summary if e["field"] == "facility_type_detail"), None)
     if detail is not None:
         lines += ["", "## `facility_type_detail` values (top 60)", ""]
-        lines += [f"- `{value}` × {count}" for value, count in detail["values"]]
+        lines += [f"- `{value}` x {count}" for value, count in detail["values"]]
     return "\n".join(lines) + "\n"
 
 
