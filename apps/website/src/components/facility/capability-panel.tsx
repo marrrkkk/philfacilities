@@ -29,7 +29,10 @@ export function CapabilityPanel({ facilityTypeDetail }: { facilityTypeDetail: st
               {entry.state === "available" ? (
                 <span>
                   <strong>Available</strong>{" "}
-                  <span className="text-[#484949]">(published record states {facilityTypeDetail})</span>
+                  <span className="text-[#484949]">
+                    (stated by the published facility type in this record: “{facilityTypeDetail}” — see
+                    Source evidence below)
+                  </span>
                 </span>
               ) : (
                 <span className="text-[#484949]">Not recorded</span>
