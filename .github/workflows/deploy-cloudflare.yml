@@ -54,4 +54,6 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Deploy to Cloudflare Workers
-        run: pnpm --filter @philfacilities/website exec vinext-cloudflare deploy
+        # deploy:vinext copies the MapLibre worker into public/ first; calling
+        # the vinext-cloudflare binary directly skips that and ships without it.
+        run: pnpm --filter @philfacilities/website deploy:vinext

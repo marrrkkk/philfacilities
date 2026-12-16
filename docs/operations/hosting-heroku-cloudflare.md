@@ -125,7 +125,10 @@ serving is the Worker.
 Deploy is GitHub Actions, mirroring the Heroku workflow:
 [`.github/workflows/deploy-cloudflare.yml`](../../.github/workflows/deploy-cloudflare.yml)
 runs on pushes to `main` that touch the website (and on manual dispatch). It
-installs the workspace and runs `vinext-cloudflare deploy` with the
+installs the workspace and runs `deploy:vinext` (which copies the MapLibre
+worker into `public/vendor/` before `vinext-cloudflare deploy`; that file is
+gitignored, so a fresh checkout does not have it and profile maps fail without
+the step) with the
 `CLOUDFLARE_API_TOKEN` repository secret (scoped token: Workers Scripts and
 Routes Write on the account, DNS Write and Zone Read on the `philapi.org`
 zone) and the `CLOUDFLARE_ACCOUNT_ID` repository variable, building with

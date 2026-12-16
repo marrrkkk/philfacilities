@@ -19,7 +19,7 @@
     "prebuild:vinext": "node scripts/copy-maplibre-worker.mjs",
     "build:vinext": "node scripts/copy-maplibre-worker.mjs && vite build",
     "start:vinext": "vite preview",
-    "deploy:vinext": "vinext-cloudflare deploy"
+    "deploy:vinext": "node scripts/copy-maplibre-worker.mjs && vinext-cloudflare deploy"
   },
   "dependencies": {
     "@philfacilities/api-client": "workspace:*",
