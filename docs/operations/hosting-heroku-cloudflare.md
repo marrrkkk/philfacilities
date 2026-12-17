@@ -267,6 +267,45 @@ so the scheduled `Source monitoring` workflow cannot refill the hosted database.
    projection, and runs `scripts/verify_public_projection.py` against the live
    API. If verification fails, re-run the workflow with the previous release tag.
 
+#### Automatic publishing from the canonical machine
+
+Steps 1–3 are chained by `scripts/auto_publish.sh` (`just auto-publish`):
+`finalize-data --apply`, projection build, then `publish_deploy.sh`. The
+script publishes only when `HEAD` differs from `var/publish/.auto-published-head`
+(the last successful publish) or tracked `data/curated` inputs changed;
+`--force` republishes regardless, `--dry-run` only reports. A failing step
+aborts before the marker moves, so the next run retries. Ingest-only changes
+that were never committed need `--force` — source runs already finalize
+locally, and code/curated fixes arrive via commits, which move `HEAD`.
+
+On every push to `main` touching data/ingestion paths, the
+[Publish data to Heroku](../../.github/workflows/publish-data.yml) workflow
+runs `scripts/auto_publish.sh` on the registered **self-hosted runner**
+(label `philfacilities`) on the canonical machine — the canonical database
+still never leaves that machine; the runner executes the same script and
+only the finished dump is uploaded. Register the runner once:
+
+```bash
+just auto-publish-runner   # scripts/install-self-hosted-runner.sh (prompts for a token)
+```
+
+Jobs queue while the runner is offline and run when it returns. As a
+fallback for pushes made from elsewhere, the scheduler installer below runs
+the same script from Windows Task Scheduler:
+
+```bash
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-auto-publish.ps1
+```
+
+This registers the Windows task **PhilFacilities Auto Publish**, which runs
+the script in WSL at 03:17/09:17/15:17/21:17 local time (log:
+`var/reports/auto-publish.log`). Remove it with the same command plus
+`-Unregister`. Prerequisites: the canonical database is reachable at
+`PHILFACILITIES_DATABASE_URL` (default `localhost:54329/philfacilities`) and
+`uv run` works in the WSL checkout. GitHub-hosted runners remain responsible
+only for the code deploys and for restoring the published dump; they never
+hold the canonical database.
+
 The projection contains **229,274 public facilities** and their current
 locations, profiles, slug aliases, functions/roles/services/contacts, agencies,
 datasets, releases, population observations and geo lookups. It keeps slim

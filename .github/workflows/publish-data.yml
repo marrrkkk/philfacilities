@@ -1,0 +1,51 @@
+name: Publish data to Heroku
+
+# Data changes reach the hosted projection through this workflow. The
+# canonical database exists only on the maintainer's machine, so the job runs
+# on the registered self-hosted runner there (label: philfacilities); GitHub
+# hosts no database and never sees raw payloads. Install/refresh the runner
+# with scripts/install-self-hosted-runner.sh. The job is idempotent: it
+# finalizes, rebuilds the projection, and publish_deploy.sh dispatches the
+# publish-heroku workflow that restores the dump on Heroku. Jobs queue while
+# the runner is offline and run when it comes back.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/curated/**"
+      - "apps/ingestion/**"
+      - "packages/core/**"
+      - "apps/website/public/atlas/geo/**"
+      - "scripts/auto_publish.sh"
+      - "scripts/build_public_projection.py"
+      - "scripts/publish_deploy.sh"
+      - ".github/workflows/publish-data.yml"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Finalize and publish even if HEAD matches the last published marker"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-data
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Finalize and publish projection
+    runs-on: [self-hosted, philfacilities]
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Finalize data and publish projection
+        run: |
+          args=""
+          if [ "${{ inputs.force }}" = "true" ]; then
+            args="--force"
+          fi
+          scripts/auto_publish.sh ${args}
