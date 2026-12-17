@@ -66,6 +66,19 @@ publish:
 publish-deploy *args:
     scripts/publish_deploy.sh {{args}}
 
+# Finish data and publish the projection when main/curated inputs moved since
+# the last successful publish (same chain the scheduled task runs).
+auto-publish *args:
+    scripts/auto_publish.sh {{args}}
+
+# Install the Windows scheduled task that runs auto-publish in WSL every 6 hours.
+auto-publish-install:
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-auto-publish.ps1
+
+# Register this machine as the self-hosted runner that publishes data on push.
+auto-publish-runner:
+    scripts/install-self-hosted-runner.sh
+
 # Verify a deployed projection against its manifest.
 verify-public *args:
     uv run python scripts/verify_public_projection.py {{args}}
