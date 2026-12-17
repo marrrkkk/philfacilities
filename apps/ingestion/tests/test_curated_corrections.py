@@ -414,6 +414,102 @@ def test_location_demotes_old_current(db_session, tmp_path: Path) -> None:
         db_session.rollback()
 
 
+def test_two_location_corrections_compose(db_session, tmp_path: Path) -> None:
+    """Sequential location corrections for one facility compose onto the
+    current row the previous correction created, instead of colliding with
+    the plan-time current row (unique-violation on the current index)."""
+    facility, target = _facility_with_source(db_session)
+    old_location = FacilityLocation(
+        facility_id=facility.id,
+        latitude=14.100000,
+        longitude=121.100000,
+        precision="map_geocoded",
+        method="test_point",
+        psgc_code="0403411012",
+        review_status="source_supplied",
+        is_current=True,
+    )
+    db_session.add(old_location)
+    db_session.flush()
+    # Second source link to the same facility: the planner's conflict key is
+    # the target entity, so corrections via different links both plan, then
+    # apply sequentially onto one facility.
+    suffix2 = _suffix()
+    agency2 = Agency(
+        name=f"Curated test agency two {suffix2}",
+        short_code=f"ct2-{suffix2}",
+        publisher_type="government",
+    )
+    db_session.add(agency2)
+    db_session.flush()
+    dataset2 = Dataset(
+        agency_id=agency2.id,
+        slug=f"curated-test-two-{suffix2}",
+        name="Curated test source two",
+        publication_status="published",
+        redistribution_status="publicly_available_verified",
+        authority_level="official",
+    )
+    db_session.add(dataset2)
+    db_session.flush()
+    release2 = Release(
+        dataset_id=dataset2.id,
+        source_release_label=f"CURATED-TEST-TWO-{suffix2}",
+        retrieved_at=datetime.now(UTC),
+        sha256=uuid.uuid4().hex * 2,
+        ingestion_status="published",
+        publication_status="published",
+    )
+    db_session.add(release2)
+    db_session.flush()
+    record2 = SourceRecord(
+        release_id=release2.id,
+        source_record_key=f"record2-{suffix2}",
+        raw_payload={"name": "Curated Test Facility Two"},
+        raw_record_hash=uuid.uuid4().hex * 2,
+    )
+    db_session.add(record2)
+    db_session.flush()
+    entity2 = f"entity2-{suffix2}"
+    db_session.add(
+        FacilitySourceLink(
+            facility_id=facility.id,
+            source_record_id=record2.id,
+            source_entity_id=entity2,
+            match_method="exact",
+            match_status="accepted",
+        )
+    )
+    db_session.flush()
+    target2 = {"agency_code": agency2.short_code, "source_entity_id": entity2}
+    postal = _record(
+        target,
+        attribute="location",
+        observed_value={"postal_code": None},
+        proposed_value={"postal_code": "4301"},
+    )
+    psgc = _record(
+        target2,
+        attribute="location",
+        observed_value={"psgc_code": "0403411012"},
+        proposed_value={"psgc_code": "0403411004"},
+    )
+    path = _write(tmp_path, postal, psgc)
+    try:
+        apply_curated(db_session, path, apply=True)
+        currents = db_session.scalars(
+            select(FacilityLocation).where(
+                FacilityLocation.facility_id == facility.id,
+                FacilityLocation.is_current.is_(True),
+            )
+        ).all()
+        assert len(currents) == 1
+        assert currents[0].postal_code == "4301"
+        assert currents[0].psgc_code == "0403411004"
+    finally:
+        db_session.rollback()
+
+
 def test_correction_survives_replay(db_session, tmp_path: Path) -> None:
     facility, target = _facility_with_source(db_session)
     path = _write(tmp_path, _record(target))

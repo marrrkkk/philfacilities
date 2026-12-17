@@ -964,7 +964,10 @@ def _apply_name(session: Session, plan: PlannedCorrection, source_record: Source
 def _apply_location(session: Session, plan: PlannedCorrection, source_record: SourceRecord) -> None:
     record = plan.record
     facility = plan.facility
-    old_location = plan.current_location
+    # Re-query at apply time: an earlier correction for the same facility in
+    # this batch already retired the plan-time current row and inserted its
+    # own; composing onto that row keeps one current location per facility.
+    old_location = _current_location(session, facility.id) or plan.current_location
     proposed = dict(plan.proposed_location or {})
     today = datetime.now(UTC).date()
 
