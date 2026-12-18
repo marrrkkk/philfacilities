@@ -15,7 +15,9 @@ the preserved raw source releases only.
 
 A point is a mapped school location, not a surveyed building or parcel. It is
 published with ``map_geocoded`` precision and the source layer's own method
-label; no PSGC code is inferred from the coordinates or address text.
+label. The layer publishes administrative names but no PSGC code, so the code
+is left null here and resolved downstream by the PSGC name-hierarchy and
+map-containment passes, which record the write as a derived assertion.
 """
 
 from __future__ import annotations
@@ -289,10 +291,11 @@ class DepEdShsArcgisAdapter:
                     ),
                 },
                 {
-                    "code": "no_psgc_inference",
+                    "code": "deferred_psgc_resolution",
                     "message": (
                         "The layer publishes administrative names but no PSGC code. "
-                        "No code is inferred from the address or coordinates."
+                        "The code is left null and resolved downstream by the PSGC "
+                        "name-hierarchy and map-containment passes."
                     ),
                 },
             ],

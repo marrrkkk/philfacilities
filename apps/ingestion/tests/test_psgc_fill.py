@@ -103,6 +103,45 @@ def test_name_hierarchy_resolves_a_stale_osm_barangay():
     assert outcome.match.method == "admin_name_hierarchy"
 
 
+def test_shs_arcgis_capitalised_name_keys_resolve_by_hierarchy():
+    """DepEd SHS ArcGIS payloads use Region/Province/Municipality/Barangay keys."""
+    index = fill.GeographyIndex(
+        [
+            _unit("0400000000", "Region IV-A (CALABARZON)", "region"),
+            _unit("0405600000", "Quezon", "province", "0400000000"),
+            _unit("0405628000", "Mulanay", "municipality", "0405600000"),
+            _unit("0405628027", "Patabog", "barangay", "0405628000"),
+        ]
+    )
+    outcome = index.resolve_payload(
+        {
+            "Barangay": "Patabog",
+            "Municipality": "MULANAY",
+            "Province": "QUEZON",
+            "Region": "Region IV-A (CALABARZON)",
+        }
+    )
+    assert outcome.reason == "resolved"
+    assert outcome.match is not None
+    assert outcome.match.psgc_code == "0405628027"
+    assert outcome.match.method == "admin_name_hierarchy"
+
+
+def test_name_hierarchy_prefers_barangay_over_municipality_only():
+    index = fill.GeographyIndex(
+        [
+            _unit("0400000000", "Region IV-A (CALABARZON)", "region"),
+            _unit("0405600000", "Quezon", "province", "0400000000"),
+            _unit("0405628000", "Mulanay", "municipality", "0405600000"),
+            _unit("0405628027", "Patabog", "barangay", "0405628000"),
+        ]
+    )
+    outcome = index.resolve_payload({"Municipality": "Mulanay", "Province": "Quezon"})
+    assert outcome.reason == "resolved"
+    assert outcome.match is not None
+    assert outcome.match.psgc_code == "0405628000"
+
+
 def test_ambiguous_barangay_name_stays_unresolved():
     index = fill.GeographyIndex(UNITS)
     outcome = index.resolve_payload({"adm4_name": "Poblacion"})
@@ -173,6 +212,47 @@ def test_resolution_never_overwrites_a_non_null_location_code():
     assert session.added == []
 
 
+def test_resolution_refines_municipality_code_to_descendant_barangay():
+    location = SimpleNamespace(facility_id=uuid.uuid4(), psgc_code="0405628000")
+    match = fill.SourcedMatch(
+        match=fill.PsgcMatch(
+            psgc_code="0405628027",
+            method="admin_name_hierarchy",
+            source_field="Barangay",
+            raw_value="Patabog",
+        ),
+        source_record_id=uuid.uuid4(),
+        dataset_slug="deped-shs-arcgis",
+    )
+    session = SimpleNamespace(added=[])
+    session.add = session.added.append
+
+    assert fill._apply_resolution(session, location, match, set()) is True
+    assert location.psgc_code == "0405628027"
+    assert session.added[0].normalized_value == "0405628027"
+
+
+def test_resolution_does_not_replace_with_cousin_or_ancestor():
+    # 0405601013 is a barangay of a different municipality; 0405600000 is the province.
+    for candidate in ("0405601013", "0405600000"):
+        location = SimpleNamespace(facility_id=uuid.uuid4(), psgc_code="0405628000")
+        match = fill.SourcedMatch(
+            match=fill.PsgcMatch(
+                psgc_code=candidate,
+                method="source_code_exact",
+                source_field="brgy_psgc",
+                raw_value=candidate,
+            ),
+            source_record_id=uuid.uuid4(),
+            dataset_slug="osm-education-facilities",
+        )
+        session = SimpleNamespace(added=[])
+        session.add = session.added.append
+
+        assert fill._apply_resolution(session, location, match, set()) is False
+        assert location.psgc_code == "0405628000"
+
+
 def test_resolution_writes_a_source_linked_assertion():
     facility_id = uuid.uuid4()
     record_id = uuid.uuid4()
@@ -200,7 +280,7 @@ def test_resolution_writes_a_source_linked_assertion():
     assert assertion.review_status == "derived"
 
 
-def test_backfill_targets_only_current_null_codes():
+def test_backfill_targets_null_codes_and_pointed_municipality_codes():
     class EmptyResult:
         def partitions(self, size):
             return iter(())
@@ -217,3 +297,5 @@ def test_backfill_targets_only_current_null_codes():
     sql = str(session.statement.compile(compile_kwargs={"literal_binds": True}))
     assert "psgc_code IS NULL" in sql
     assert "is_current" in sql
+    # Pointed facilities at municipality level are refinement candidates too.
+    assert "geom IS NOT NULL" in sql
