@@ -453,6 +453,17 @@ test.describe("directory", () => {
     await expect(page.locator("article").first()).toBeVisible();
   });
 
+  test("landing search submits to the directory under the basePath", async ({ page }) => {
+    // Regression: the plain landing form once submitted to the bare origin
+    // (/directory?...) instead of /facilities/directory and 404'd in prod.
+    await gotoHydrated(page, "/");
+    await page.locator("#site-search").fill("Mulanay");
+    await page.getByRole("button", { name: "Search" }).click();
+    await page.waitForURL((url) => url.pathname === route("/directory"));
+    expect(new URL(page.url()).searchParams.get("q")).toBe("Mulanay");
+    await expectDirectoryHeading(page, /Showing/);
+  });
+
   test("find-by-service chips link to subtype-filtered directory results", async ({ page }) => {
     await gotoHydrated(page, "/directory");
     const dialysis = page.getByRole("link", { name: "Dialysis centers" });

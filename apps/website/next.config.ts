@@ -46,6 +46,16 @@ const nextConfig: NextConfig = {
         basePath: false,
         permanent: false,
       },
+      {
+        // Same bare-origin rescue for the directory: hand-typed or stale
+        // /directory?sort=relevance&q=... links (e.g. from the pre-fix
+        // landing search form) land on the real route instead of a 404.
+        // Next passes the query string through to the destination.
+        source: "/directory",
+        destination: "/facilities/directory",
+        basePath: false,
+        permanent: false,
+      },
     ];
   },
   async rewrites() {
