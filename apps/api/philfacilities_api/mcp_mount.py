@@ -39,6 +39,16 @@ class MountedMCP:
             scope = {**scope, "path": "/"}
             if scope.get("raw_path"):
                 scope["raw_path"] = scope["raw_path"].rstrip(b"/") + b"/"
+        elif scope.get("type") == "http" and scope.get("path") in (
+            "/mcp/healthz",
+            "/mcp/readyz",
+        ):
+            # The child app registers these as custom routes at its root;
+            # strip the /mcp prefix so they resolve there.
+            child_path = scope["path"].removeprefix("/mcp")
+            scope = {**scope, "path": child_path}
+            if scope.get("raw_path"):
+                scope["raw_path"] = child_path.encode()
         if self.current is None:
             response = JSONResponse(
                 {"status": "unavailable", "service": "philfacilities-mcp"},
@@ -95,7 +105,8 @@ async def _delegate_to_mcp(request: Request) -> Response:
 
 
 def mount_mcp(app: FastAPI) -> None:
-    """Serve MCP at /mcp (and /mcp/) only, so every other unmatched path
+    """Serve MCP at /mcp (and /mcp/), plus the child's /healthz and /readyz
+    probes under /mcp/healthz and /mcp/readyz, so every other unmatched path
     keeps the API's normal 404 error envelope.
 
     Explicit routes instead of ``app.mount("/mcp", ...)``: a Mount
@@ -108,6 +119,13 @@ def mount_mcp(app: FastAPI) -> None:
             path,
             _delegate_to_mcp,
             methods=["GET", "POST", "DELETE"],
+            include_in_schema=False,
+        )
+    for path in ("/mcp/healthz", "/mcp/readyz"):
+        app.add_api_route(
+            path,
+            _delegate_to_mcp,
+            methods=["GET"],
             include_in_schema=False,
         )
 
