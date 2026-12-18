@@ -36,7 +36,7 @@ from philfacilities_core.db.models import (
 from philfacilities_core.domain.taxonomy import REVIEW_STATUS_DERIVED
 from shapely.geometry import Point, shape
 from shapely.strtree import STRtree
-from sqlalchemy import func, select, text
+from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.orm import Session
 
 import philfacilities_ingest.native as native
@@ -304,12 +304,15 @@ def polygon_validation_decision(
     latitude: float,
     longitude: float,
 ) -> SpatialDecision:
-    """Decide a barangay claim against PSA/COD-AB polygon containment.
+    """Decide a PSGC claim against PSA/COD-AB polygon containment.
 
-    A resolved containing barangay overrides a conflicting claim
-    (`prefer_map` semantics). A point outside every polygon of its
-    municipality downgrades to the municipality code rather than keeping a
-    barangay the map evidence contradicts. Conflicts stay unchanged.
+    A resolved containing barangay overrides a conflicting barangay claim
+    (`prefer_map` semantics) and refines a municipality-level code down to
+    its containing barangay. A point outside every polygon of its
+    municipality downgrades an existing barangay claim to the municipality
+    rather than keeping a barangay the map evidence contradicts; a code
+    already at municipality level has nothing to downgrade. Conflicts stay
+    unchanged.
     """
 
     lookup = index.lookup(latitude, longitude)
@@ -334,13 +337,20 @@ def polygon_validation_decision(
         return decision
     if lookup.outcome == NO_BOUNDARY:
         municipality = current_code[:7] + "000"
-        if municipality in geography.by_code:
+        if current_code != municipality and municipality in geography.by_code:
             return SpatialDecision(
                 OVERRIDE,
                 psgc_code=municipality,
                 admin_level=6,
                 geographic_level="municipality",
                 method="psgc_polygon_downgrade",
+            )
+        if current_code == municipality:
+            return SpatialDecision(
+                SAME,
+                psgc_code=current_code,
+                admin_level=6,
+                geographic_level="municipality",
             )
     return SpatialDecision(lookup.outcome, admin_level=lookup.admin_level)
 
@@ -648,7 +658,12 @@ def fill_location_psgc_from_map(
 
 
 def _barangay_location_rows(session: Session, *, batch_size: int = MAX_IDS_PER_QUERY):
-    """Current locations carrying a barangay-level PSGC code and a point."""
+    """Current pointed locations whose PSGC code can still be polygon-checked.
+
+    Barangay-level codes are validated against containment; municipality-level
+    codes refine down to the containing barangay. Coarser codes (province and
+    above) have no single municipality polygon file to check against.
+    """
 
     statement = (
         select(FacilityLocation, Facility.slug)
@@ -659,7 +674,13 @@ def _barangay_location_rows(session: Session, *, batch_size: int = MAX_IDS_PER_Q
             FacilityLocation.latitude.is_not(None),
             FacilityLocation.longitude.is_not(None),
             FacilityLocation.psgc_code.is_not(None),
-            func.substr(FacilityLocation.psgc_code, 8, 3) != "000",
+            or_(
+                func.substr(FacilityLocation.psgc_code, 8, 3) != "000",
+                and_(
+                    func.substr(FacilityLocation.psgc_code, 5, 3) != "000",
+                    func.substr(FacilityLocation.psgc_code, 8, 3) == "000",
+                ),
+            ),
             Facility.is_synthetic.is_(False),
         )
         .order_by(FacilityLocation.facility_id)
@@ -674,14 +695,15 @@ def fill_location_psgc_from_polygons(
     *,
     apply: bool = False,
 ) -> SpatialFillStats:
-    """Validate barangay PSGC claims against PSA/COD-AB polygon containment.
+    """Validate and refine PSGC claims against PSA/COD-AB polygon containment.
 
     Source-supplied barangay codes (for example HOT's `adm4_pcode` join) are
     overridden when the point lies in a different barangay polygon, and
-    downgraded to the municipality when it lies in none of them. Municipalities
-    without a polygon file are skipped. Every write keeps a derived,
-    source-linked assertion (`psgc-polygon-v1`); without ``apply`` the pass
-    only reports planned changes.
+    downgraded to the municipality when it lies in none of them.
+    Municipality-level codes refine down to the containing barangay.
+    Municipalities without a polygon file are skipped. Every write keeps a
+    derived, source-linked assertion (`psgc-polygon-v1`); without ``apply``
+    the pass only reports planned changes.
     """
 
     release = _latest_real_release(session)

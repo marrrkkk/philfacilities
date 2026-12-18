@@ -43,7 +43,7 @@ from philfacilities_core.db.models import (
     SourceRecord,
 )
 from philfacilities_core.domain.taxonomy import REVIEW_STATUS_DERIVED
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from philfacilities_ingest.domain.matching import (
@@ -78,10 +78,12 @@ _LEVEL_RANK = {
 }
 
 # level -> (flat payload keys, OSM tag keys), most specific first for reporting.
+# Capitalised keys cover ArcGIS-style layers (e.g. DepEd SHS `Barangay`,
+# `Municipality`, `Province`, `Region`); resolution is case-insensitive too.
 _NAME_FIELDS = (
     (
         "barangay",
-        ("brgy_name", "barangay_name", "adm4_name"),
+        ("brgy_name", "barangay_name", "adm4_name", "Barangay"),
         ("addr:barangay",),
     ),
     (
@@ -94,17 +96,18 @@ _NAME_FIELDS = (
             "city_name",
             "municipality_name",
             "adm3_name",
+            "Municipality",
         ),
         ("addr:city", "addr:town", "addr:municipality"),
     ),
     (
         "province",
-        ("prov_name", "province_name", "province", "adm2_name"),
+        ("prov_name", "province_name", "province", "adm2_name", "Province"),
         ("addr:province",),
     ),
     (
         "region",
-        ("reg_name", "region_name", "region", "adm1_name"),
+        ("reg_name", "region_name", "region", "adm1_name", "Region"),
         ("addr:region",),
     ),
 )
@@ -158,14 +161,23 @@ def _first_text(
     keys: Iterable[str],
     tags: Iterable[str] = (),
 ) -> tuple[str, str] | None:
+    def lookup(source: dict[str, Any], key: str) -> Any:
+        if key in source:
+            return source[key]
+        wanted = key.casefold()
+        for name, value in source.items():
+            if str(name).casefold() == wanted:
+                return value
+        return None
+
     for key in keys:
-        value = _text(payload.get(key))
+        value = _text(lookup(payload, key))
         if value:
             return key, value
     raw_tags = payload.get("tags")
     tags_by_key = raw_tags if isinstance(raw_tags, dict) else {}
     for key in tags:
-        value = _text(tags_by_key.get(key))
+        value = _text(lookup(tags_by_key, key))
         if value:
             return key, value
     return None
@@ -477,11 +489,22 @@ def _apply_resolution(
     sourced: SourcedMatch,
     existing_claims: set[tuple[uuid.UUID, uuid.UUID, str]],
 ) -> bool:
-    """Write one resolution unless the location already has a non-null code."""
+    """Write one resolution, or refine to a deeper descendant code.
 
-    if location.psgc_code is not None:
-        return False
+    A non-null code is only replaced when the resolved code is a strict
+    descendant of it; same-level, cousin, or ancestor claims never overwrite
+    the stored code here (the map passes own those corrections).
+    """
+
     match = sourced.match
+    # Only a municipality -> barangay refinement may replace a stored code
+    # here; everything else keeps the stored value.
+    if location.psgc_code is not None and not (
+        location.psgc_code[7:] == "000"
+        and match.psgc_code[7:] != "000"
+        and location.psgc_code[:7] == match.psgc_code[:7]
+    ):
+        return False
     location.psgc_code = match.psgc_code
     claim = (location.facility_id, sourced.source_record_id, match.psgc_code)
     if claim not in existing_claims:
@@ -649,13 +672,27 @@ def _latest_real_release(session: Session) -> GeographicRelease | None:
 
 
 def _target_rows(session: Session, *, batch_size: int = MAX_IDS_PER_QUERY):
+    """Current locations the name hierarchy can still refine.
+
+    Null codes resolve outright; pointed locations below barangay level
+    refine only when the payload names a deeper unit (a descendant), never
+    sideways or upwards. Pointless locations at province level or coarser
+    are not targeted: without a point there is no map evidence to confirm a
+    refinement, and the polygon pass cannot check them either.
+    """
     statement = (
         select(FacilityLocation, Facility.slug)
         .join(Facility, Facility.id == FacilityLocation.facility_id)
         .where(
             FacilityLocation.is_current.is_(True),
-            FacilityLocation.psgc_code.is_(None),
             Facility.is_synthetic.is_(False),
+            or_(
+                FacilityLocation.psgc_code.is_(None),
+                and_(
+                    FacilityLocation.geom.is_not(None),
+                    func.substr(FacilityLocation.psgc_code, 8, 3) == "000",
+                ),
+            ),
         )
         .order_by(FacilityLocation.facility_id)
         .execution_options(yield_per=batch_size)

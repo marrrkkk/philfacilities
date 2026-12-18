@@ -279,6 +279,27 @@ def test_polygon_validation_downgrades_when_outside_all_polygons(tmp_path):
     assert decision.method == "psgc_polygon_downgrade"
 
 
+def test_polygon_refines_municipality_code_to_containing_barangay(tmp_path):
+    """A pointed facility already at municipality level refines to its barangay."""
+    _write_mulanay_polygons(tmp_path)
+    geography = spatial.GeographyIndex(MULANAY_UNITS)
+    index = spatial.BoundaryIndex(spatial.load_barangay_polygons(tmp_path, "0405628000"), geography)
+    # Point (lon 1.5, lat 0.5) lies in Barangay 2; current code is the municipality.
+    decision = spatial.polygon_validation_decision("0405628000", index, geography, 0.5, 1.5)
+    assert decision.outcome == spatial.REFINE
+    assert decision.psgc_code == "0405628008"
+    assert decision.method == "psgc_polygon_refinement"
+
+
+def test_polygon_keeps_municipality_when_point_outside_all_polygons(tmp_path):
+    _write_mulanay_polygons(tmp_path)
+    geography = spatial.GeographyIndex(MULANAY_UNITS)
+    index = spatial.BoundaryIndex(spatial.load_barangay_polygons(tmp_path, "0405628000"), geography)
+    decision = spatial.polygon_validation_decision("0405628000", index, geography, 5.0, 5.0)
+    assert decision.outcome == spatial.SAME
+    assert decision.psgc_code == "0405628000"
+
+
 def test_polygon_validation_keeps_matching_barangay(tmp_path):
     _write_mulanay_polygons(tmp_path)
     geography = spatial.GeographyIndex(MULANAY_UNITS)
