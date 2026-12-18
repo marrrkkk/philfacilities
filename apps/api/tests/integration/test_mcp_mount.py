@@ -60,6 +60,21 @@ def test_unknown_path_keeps_the_api_error_envelope():
     assert response.json()["code"] == "not_found"
 
 
+def test_mounted_readyz_and_healthz_reach_the_child_app():
+    # The child app registers /healthz and /readyz as custom routes; the
+    # parent must forward them under /mcp or probes (and the publish
+    # verifier's /mcp/readyz check) 404 at the API boundary. /readyz reports
+    # 503 when its upstream API (127.0.0.1:8010 by default) is unreachable, so
+    # accept the child's own "unavailable" there but never the API's 404 envelope.
+    with mounted_client() as client:
+        ready = client.get("/mcp/readyz")
+        health = client.get("/mcp/healthz")
+    assert ready.status_code in (200, 503), ready.text
+    assert ready.json()["service"] == "philfacilities-mcp"
+    assert health.status_code == 200, health.text
+    assert health.json()["service"] == "philfacilities-mcp"
+
+
 def test_mcp_host_validation_still_applies_when_mounted():
     with mounted_client() as client:
         response = client.post("/mcp", json=INITIALIZE, headers={"host": "evil.example"})
