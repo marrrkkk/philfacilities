@@ -32,8 +32,6 @@ import {
   PRECISION_LABELS,
   titleCase,
 } from "@/lib/format";
-import { CompareToggle } from "@/components/facility/compare-toggle";
-import { SaveFacilityButton } from "@/components/facility/save-facility-button";
 import { Badge } from "@/components/ui/badge";
 
 export function FacilityCard({
@@ -136,17 +134,6 @@ export function FacilityCard({
               {formatDateTime(facility.updated_at)}
             </p>
           </div>
-        </div>
-        <div className="flex shrink-0 flex-col items-start gap-[10px] sm:items-end">
-          <Link
-            href={`/facilities/${facility.slug ?? facility.id}`}
-            className="font-sans text-base leading-[20px]"
-            aria-label={`View profile for ${facility.display_name}`}
-          >
-            View profile
-          </Link>
-          <SaveFacilityButton facility={facility} />
-          <CompareToggle facilityId={facility.id} displayName={facility.display_name} />
         </div>
       </div>
     </article>

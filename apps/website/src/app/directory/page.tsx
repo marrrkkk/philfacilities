@@ -14,7 +14,7 @@ import {
   type DirectoryStats,
 } from "@/components/directory/directory-stats-strip";
 import { FacilityCard } from "@/components/directory/facility-card";
-import { HealthServiceChips } from "@/components/directory/health-service-chips";
+import { FacilityTypeChips } from "@/components/directory/facility-type-chips";
 import { NearMeButton } from "@/components/directory/near-me-button";
 import { DirectoryResults } from "@/components/directory/directory-results";
 import {
@@ -635,13 +635,13 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
           </DirectoryFilterForm>
         </section>
 
-        {/* Service shortcuts sit below the search/filter controls so the
+        {/* Facility-type shortcuts sit below the search/filter controls so the
             search submit stays in its established position on mobile;
             an open suggestion listbox must never be able to push the
             primary search action out of reach (see E2E click failures). */}
         {!browsing ? (
           <div className="mt-[30px]">
-            <HealthServiceChips regionCode={region || undefined} />
+            <FacilityTypeChips categories={taxonomy?.categories} regionCode={region || undefined} />
           </div>
         ) : null}
 

@@ -4,6 +4,7 @@ import { ArrowRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import type { TaxonomyTermOut } from "@/lib/api";
+import { env } from "@/lib/env";
 
 export function SearchForm({
   defaultQuery = "",
@@ -19,8 +20,11 @@ export function SearchForm({
   preserve?: Record<string, string | undefined>;
 }) {
   return (
+    // A plain form action bypasses Next's basePath handling (unlike next/link),
+    // so the deployed prefix must be included explicitly or the submit 404s
+    // at the bare origin (/directory instead of /facilities/directory).
     <form
-      action="/directory"
+      action={`${env.basePath}/directory`}
       method="get"
       role="search"
       className="border border-border bg-white p-3 shadow-sun"

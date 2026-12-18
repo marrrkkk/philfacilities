@@ -13,8 +13,10 @@ The app is deployed with `basePath: "/facilities"` so it can live at
 `philapi.tech/facilities` alongside sibling dataset clients. Every route below
 is served under that prefix (for example `/directory` →
 `/facilities/directory`). `next/link` applies the prefix automatically; plain
-anchors and `next/image` sources must include it explicitly. The root `/`
-redirects to `/facilities` at the edge.
+anchors, form actions, and `next/image` sources must include it explicitly
+(a bare `<form action="/directory">` submits to the bare origin and 404s).
+The root `/` redirects to `/facilities` at the edge, and a bare `/directory`
+redirects to `/facilities/directory` preserving the query string.
 
 | Route | Purpose |
 |---|---|
@@ -62,7 +64,7 @@ browser → facility-profile map → MapLibre → OpenStreetMap tiles
 
 `apps/website/src/app/directory/page.tsx` reads every filter from the URL, so results are linkable and reloadable. It sends the same filter vocabulary as the API: query, type, subtype, inclusion class, ownership, ownership type, operator type, facility kind, function, PSGC levels, source, coordinate presence, precision, reference period, and update time.
 
-- The directory has two states. The landing state follows the open-data portal pattern: headline, search, a measured coverage strip, and a "Recently updated" list of compact facility rows. Once a query or filter is submitted, the coverage strip is replaced by a "Browse facilities" heading, a "Showing … of … facilities" count, and the full result list. Coverage figures come from `/v1/statistics` and `/v1/sources`; they are never invented and disappear as soon as a search starts. The fast figures render with the page from requests it already needs; the aggregate geocoded count and as-of date stream into a Suspense boundary, so the search form, filters, and results never wait for `/v1/statistics`.
+- The directory has two states. The landing state follows the open-data portal pattern: headline, search, a measured coverage strip, and a "Recently updated" list of compact facility rows. Below the filters (landing state only) and on the home page, "Browse by facility type" shortcuts link to the directory filtered by taxonomy category (`type=`), with plain labels (Schools, Health facilities, …) over the abstract taxonomy labels; the home page shows only categories with published records. Once a query or filter is submitted, the coverage strip is replaced by a "Browse facilities" heading, a "Showing … of … facilities" count, and the full result list. Coverage figures come from `/v1/statistics` and `/v1/sources`; they are never invented and disappear as soon as a search starts. The fast figures render with the page from requests it already needs; the aggregate geocoded count and as-of date stream into a Suspense boundary, so the search form, filters, and results never wait for `/v1/statistics`.
 - Filters are always visible in one wash panel: search plus a primary row (category, location, sort) and a "More filters" disclosure holding every other API filter. The disclosure opens automatically when an advanced filter is present in the URL and shows the number of active advanced filters. Applying or resetting filters uses the same in-place request as search: the query is preserved, the URL is updated for reloads, and the button spinner and result skeletons show progress without navigation.
 - Search runs only when the user submits the form (Search button or Enter). Typing updates the controlled input and the suggestion listbox but never replaces results, the URL, or the coverage figures; the stats disappear only after a search is submitted. An in-place search aborts stale requests and replaces only the count, cards, pagination, filter chips, and map link. The URL stays shareable via `history.replaceState`.
 - Pagination and map links use the `sort` from the live API response, not the server render's stale default, so a relevance cursor is never sent with `sort=updated`. An old or hand-edited URL with a mismatched cursor is detected and retried from the first page with a visible notice instead of an error.

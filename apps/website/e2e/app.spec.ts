@@ -453,30 +453,46 @@ test.describe("directory", () => {
     await expect(page.locator("article").first()).toBeVisible();
   });
 
-  test("find-by-service chips link to subtype-filtered directory results", async ({ page }) => {
-    await gotoHydrated(page, "/directory");
-    const dialysis = page.getByRole("link", { name: "Dialysis centers" });
-    await expect(dialysis).toBeVisible();
-    const href = await dialysis.getAttribute("href");
-    expect(href).toContain("capability=dialysis_center");
-    expect(href).toContain("type=health_facility");
-    await dialysis.click();
+  test("landing search submits to the directory under the basePath", async ({ page }) => {
+    // Regression: the plain landing form once submitted to the bare origin
+    // (/directory?...) instead of /facilities/directory and 404'd in prod.
+    await gotoHydrated(page, "/");
+    await page.locator("#site-search").fill("Mulanay");
+    await page.getByRole("button", { name: "Search" }).click();
+    await page.waitForURL((url) => url.pathname === route("/directory"));
+    expect(new URL(page.url()).searchParams.get("q")).toBe("Mulanay");
     await expectDirectoryHeading(page, /Showing/);
-    expect(page.url()).toContain("capability=dialysis_center");
   });
 
-  test("saving a facility from its card lists it on the saved page", async ({ page }) => {
+  test("facility-type chips link to type-filtered directory results", async ({ page }) => {
+    await gotoHydrated(page, "/directory");
+    await expect(page.getByRole("heading", { name: "Browse by facility type" })).toBeVisible();
+    const schools = page.getByRole("link", { name: "Schools" });
+    await expect(schools).toBeVisible();
+    const href = await schools.getAttribute("href");
+    expect(href).toContain("type=school");
+    expect(href).not.toContain("subtype=");
+    expect(href).not.toContain("capability=");
+    await schools.click();
+    await expectDirectoryHeading(page, /Showing/);
+    expect(page.url()).toContain("type=school");
+    await expect(page.locator("#filter-type")).toHaveValue("school");
+  });
+
+  test("facility cards link to the profile by title, without card action buttons", async ({
+    page,
+  }) => {
     await gotoHydrated(page, `/directory?q=${encodeURIComponent(SCHOOL_SEARCH)}`);
     await expectDirectoryHeading(page, /Showing/);
-    const save = page.getByRole("button", { name: `Save ${SCHOOL_NAME}` });
-    await expect(save).toBeVisible();
-    await save.click();
-    await expect(
-      page.getByRole("button", { name: `Remove ${SCHOOL_NAME} from saved facilities` }),
-    ).toBeVisible();
-    await page.goto(route("/saved"));
-    await expect(page.getByRole("heading", { name: "Saved facilities" })).toBeVisible();
-    await expect(page.getByRole("link", { name: SCHOOL_NAME }).first()).toBeVisible();
+    // The card's View profile / Saved / Compare stack is gone; the title
+    // link is the card's profile entry point.
+    await expect(page.getByRole("link", { name: /View profile/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: `Save ${SCHOOL_NAME}` })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Compare/ })).toHaveCount(0);
+    await page.getByRole("link", { name: SCHOOL_NAME }).first().click();
+    await expect(page.getByRole("heading", { name: SCHOOL_NAME, level: 1 })).toBeVisible({
+      timeout: 30_000,
+    });
   });
 
   test("near me lists nearest facilities with straight-line distances", async ({ page, context }) => {
