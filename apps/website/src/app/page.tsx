@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { HealthServiceChips } from "@/components/directory/health-service-chips";
+import { FacilityTypeChips } from "@/components/directory/facility-type-chips";
 import { SearchForm } from "@/components/directory/search-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
@@ -184,8 +184,8 @@ export default async function HomePage() {
       )}
       </div>
 
-      <section className="container-page pt-[40px]" aria-label="Find by service">
-        <HealthServiceChips />
+      <section className="container-page pt-[40px]" aria-label="Browse by facility type">
+        <FacilityTypeChips categories={categories} />
       </section>
 
       <section className="container-page py-[40px]">

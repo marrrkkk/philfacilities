@@ -464,16 +464,19 @@ test.describe("directory", () => {
     await expectDirectoryHeading(page, /Showing/);
   });
 
-  test("find-by-service chips link to subtype-filtered directory results", async ({ page }) => {
+  test("facility-type chips link to type-filtered directory results", async ({ page }) => {
     await gotoHydrated(page, "/directory");
-    const dialysis = page.getByRole("link", { name: "Dialysis centers" });
-    await expect(dialysis).toBeVisible();
-    const href = await dialysis.getAttribute("href");
-    expect(href).toContain("capability=dialysis_center");
-    expect(href).toContain("type=health_facility");
-    await dialysis.click();
+    await expect(page.getByRole("heading", { name: "Browse by facility type" })).toBeVisible();
+    const schools = page.getByRole("link", { name: "Schools" });
+    await expect(schools).toBeVisible();
+    const href = await schools.getAttribute("href");
+    expect(href).toContain("type=school");
+    expect(href).not.toContain("subtype=");
+    expect(href).not.toContain("capability=");
+    await schools.click();
     await expectDirectoryHeading(page, /Showing/);
-    expect(page.url()).toContain("capability=dialysis_center");
+    expect(page.url()).toContain("type=school");
+    await expect(page.locator("#filter-type")).toHaveValue("school");
   });
 
   test("saving a facility from its card lists it on the saved page", async ({ page }) => {
