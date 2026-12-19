@@ -315,8 +315,8 @@ those tables and every facility detail request returned 404. It excludes
 `attribute_assertions`, fusions, snapshots, change history, quality issues,
 internal rows and non-current locations.
 
-A local probe measured **~835 MB** after compaction; the first hosted publish
-measured **842 MB**, leaving ~180 MB of headroom. Heroku's dashboard `Data Size`
+Earlier probes measured ~835-842 MB at 229k facilities; growth later breached
+the cap (see the dated slimming note below for the current build). Heroku's dashboard `Data Size`
 metric lags behind the actual size; verify with
 `SELECT pg_database_size(current_database())` in a one-off dyno rather than
 trusting `heroku pg:info` immediately after a restore.
@@ -324,6 +324,26 @@ trusting `heroku pg:info` immediately after a restore.
 This is a deliberate no-cost trade-off: directory, map, detail, profiles,
 sources metadata, statistics and downloads work; field-level assertions remain
 in the authoritative local database only.
+
+#### Slimming (2026-12-20)
+
+Growth pushed the hosted database to **1.18 GB / 1 GB (above limits)** at
+216,657 public facilities. The builder now copies only what the hosted
+API/MCP reads: facility source links from the newest published release per
+dataset (639,456 of 947,285 rows — the set the evidence loader and
+publication gate surface; records referenced by current locations and
+profiles are kept regardless of release age), no `geo.osm_admin_boundaries`
+rows (ingest-only geometry), empty `source.records.raw_record_hash`, nulled
+link `reviewed_by`, and nulled `stats.population_observations.source_record_id`
+(which drops the 134,748 records only population rows referenced). The index
+trim list was also corrected: several entries named indexes that do not exist
+(silent no-ops), leaving the plain 23 MB `facility_locations` geom index and
+the index on the nulled `source_entity_id` column in every publish. The
+resulting dump is 118 MB (was 232 MB on 2026-12-18) and the scratch database
+measures 856 MB, leaving ~140 MB of headroom on Essential-0. During the same
+rebuild the nationwide polygon pass (`finalize-data --only
+psgc_polygon_validation`) resolved every pointed local location to its
+containing PSA/COD-AB barangay, so hosted geography matches the map pins.
 
 #### First hosted publish (verified 2026-11-22)
 

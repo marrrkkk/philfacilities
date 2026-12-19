@@ -25,6 +25,9 @@ def test_projection_contains_evidence_and_excludes_provenance() -> None:
     assert "source.records" in build.TABLE_ORDER
     assert "source.facility_source_links" in build.TABLE_ORDER
     assert "core.facility_locations" in build.TABLE_ORDER
+    # Ingest-only reference geometry is never read by the hosted API.
+    assert "geo.osm_admin_boundaries" not in build.TABLE_ORDER
+    assert "geo.osm_admin_boundaries" in build.OMITTED_TABLES
     for table in build.OMITTED_TABLES:
         assert table not in build.TABLE_ORDER
 
@@ -34,6 +37,11 @@ def test_public_filters() -> None:
     assert "is_current IS TRUE" in (build.table_filter("core.facility_locations") or "")
     assert "publication_status = 'public'" in (build.table_filter("school.profiles") or "")
     assert build.table_filter("source.agencies") is None
+    # Links ship only from the newest gate-passing release per dataset, which
+    # is the set the evidence loader and publication gate can surface.
+    links_filter = build.table_filter("source.facility_source_links") or ""
+    assert "DISTINCT ON (dataset_id)" in links_filter
+    assert "ingestion_status = 'published'" in links_filter
 
 
 def test_dump_includes_all_migration_schemas() -> None:
@@ -46,18 +54,25 @@ def test_dump_includes_all_migration_schemas() -> None:
 def test_record_reference_query_is_set_based() -> None:
     query = build.record_reference_query("src.id")
     assert "publication_status = 'public'" in query
-    assert "stats.population_observations" in query
+    # Population rows no longer keep their source records alive: the endpoint
+    # serves their own key/release columns, and the projection nulls the FK.
+    assert "stats.population_observations" not in query
     assert "JOIN referenced r ON r.id = src.id" in query
     assert query.count("UNION") == len(build.RECORD_REFERENCE_TABLES) - 1
+    # Records are kept for copied (latest-release) links only.
+    assert "DISTINCT ON (dataset_id)" in query
 
 
 def test_select_expression_strips_provenance() -> None:
     assert build.select_expression("source.records", "raw_payload") == "'{}'::jsonb"
+    assert build.select_expression("source.records", "raw_record_hash") == "''"
     assert build.select_expression("source.records", "id") == 'src."id"'
     assert build.select_expression("source.facility_source_links", "evidence") == "NULL"
+    assert build.select_expression("source.facility_source_links", "reviewed_by") == "NULL"
     assert build.select_expression("source.facility_source_links", "match_status") == (
         'src."match_status"'
     )
+    assert build.select_expression("stats.population_observations", "source_record_id") == "NULL"
 
 
 def test_manifest_counts_and_checksum(tmp_path: Any) -> None:

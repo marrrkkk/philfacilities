@@ -9,8 +9,10 @@ a JSON manifest. Heroku never runs ingestion and never receives provenance.
 The copy is intentionally small enough for `heroku-postgresql:essential-0`
 (1 GB including indexes). It contains public facilities, current locations,
 profiles, global lookups, and a slim source-evidence layer so detail pages and
-the publication gate keep working. Assertions, fusions, change history, raw
-payloads and internal rows stay in the authoritative database.
+the publication gate keep working. Links are copied from the newest published
+release per dataset only (the set the evidence loader and gate surface), and
+ingest-only reference geometry is not copied. Assertions, fusions, change
+history, raw payloads and internal rows stay in the authoritative database.
 
 Usage:
     uv run python scripts/build_public_projection.py \
@@ -31,6 +33,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import psycopg
+from philfacilities_core.domain.rights import PUBLIC_GATE_STATUSES
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SCRATCH_DB = "philfacilities_public_projection_test"
@@ -49,7 +52,6 @@ TABLE_ORDER: tuple[str, ...] = (
     "geo.geographic_releases",
     "geo.administrative_units",
     "geo.geography_crosswalk",
-    "geo.osm_admin_boundaries",
     "source.records",
     "stats.population_observations",
     "core.facilities",
@@ -80,17 +82,40 @@ FACILITY_CHILD_TABLES: frozenset[str] = frozenset(
 )
 
 # Indexes/constraints the API does not need in a read-only projection. Dropping
-# them keeps the dump comfortably below the 1 GB hosted quota.
+# them keeps the dump comfortably below the 1 GB hosted quota. Names are the
+# live index names: a wrong name is a silent no-op (DROP INDEX IF EXISTS in a
+# schema-qualified lookup), which is how the plain facility_locations geom
+# index (23 MB) survived an earlier trim round.
 PROJECTION_INDEXES_TO_DROP: tuple[str, ...] = (
     "source.ix_source_records_source_key_trgm",
     "source.uq_records_release_source_key",
     "source.ix_source_records_release",
-    "source.ix_links_source_entity",
+    "source.ix_links_source_entity_facility",
     "source.uq_links_facility_source_record",
-    "core.idx_facility_locations_geom",
+    # The partial current-geometry index stays: map queries filter is_current,
+    # so the planner can use it. The plain geom index duplicates it here
+    # because the projection copies current locations only.
+    "core.ix_core_facility_locations_geom",
+    # Duplicates of partial indexes that already cover these lookups when
+    # every copied row is current (facility_id / psgc_code).
+    "core.ix_core_facility_locations_facility",
+    "core.ix_core_facility_locations_psgc",
+    # The publication-gated feed index covers updated_at ordering for every
+    # public read; the ungated variant only served write-side scans.
+    "core.ix_core_facilities_updated_feed",
+    "core.ix_core_facilities_publication",
+    # Write-side uniqueness the read-only copy never enforces.
+    "stats.uq_population_release_source_key",
+    # Prefix duplicates of the unique source constraints on these tables.
+    "school.ix_school_profiles_facility",
+    "health.ix_health_licenses_facility",
+    "health.ix_health_accreditations_facility",
 )
 
 # Tables deliberately absent from the read model. Their data stays authoritative.
+# geo.osm_admin_boundaries is ingest-only reference geometry: no API/MCP read
+# path uses it, so its rows (34 MB hosted) are not copied; the empty table
+# still exists in the hosted schema from migrations.
 OMITTED_TABLES: tuple[str, ...] = (
     "core.attribute_assertions",
     "core.facility_attribute_fusions",
@@ -98,6 +123,7 @@ OMITTED_TABLES: tuple[str, ...] = (
     "history.facility_change_events",
     "quality.issues",
     "quality.match_candidates",
+    "geo.osm_admin_boundaries",
 )
 
 # (table, facility foreign key or None for global rows) for record references.
@@ -111,7 +137,10 @@ RECORD_REFERENCE_TABLES: tuple[tuple[str, str | None], ...] = (
     ("health.accreditations", "facility_id"),
     ("health.licenses", "facility_id"),
     ("utility.profiles", "facility_id"),
-    ("stats.population_observations", None),
+    # stats.population_observations is deliberately absent: its rows keep
+    # their own source_record_key/release columns for the population endpoint,
+    # and the 134k source records only it referenced (~40 MB hosted) are not
+    # copied. The projection nulls population.source_record_id instead.
 )
 
 
@@ -166,12 +195,38 @@ def select_expression(table: str, column: str) -> str:
 
     if table == "source.records" and column == "raw_payload":
         return "'{}'::jsonb"
+    if table == "source.records" and column == "raw_record_hash":
+        # NOT NULL in the schema; the empty string keeps the constraint while
+        # dropping ~63 bytes x ~1M rows. The hash is never exposed by the API.
+        return "''"
     if table == "source.facility_source_links" and column in {
         "source_entity_id",
         "evidence",
+        "reviewed_by",
     }:
         return "NULL"
+    if table == "stats.population_observations" and column == "source_record_id":
+        return "NULL"
     return f'src."{column}"'
+
+
+def latest_release_ids_sql() -> str:
+    """Ids of the newest gate-passing published release per dataset.
+
+    Mirrors `latest_public_release_cte()` in the core publication predicates:
+    the evidence loader and the public-facility gate only ever surface links
+    from these releases, so superseded-release links (~1/3 of hosted rows)
+    are not copied at all.
+    """
+
+    gates = ", ".join(f"'{status}'" for status in sorted(PUBLIC_GATE_STATUSES))
+    return (
+        "SELECT id FROM ("
+        "SELECT DISTINCT ON (dataset_id) id FROM source.releases "
+        f"WHERE ingestion_status = 'published' AND publication_status IN ({gates}) "
+        "ORDER BY dataset_id, retrieved_at DESC, created_at DESC"
+        ") latest"
+    )
 
 
 def record_reference_query(select_list: str) -> str:
@@ -185,10 +240,20 @@ def record_reference_query(select_list: str) -> str:
     references: list[str] = []
     for table, facility_column in RECORD_REFERENCE_TABLES:
         if facility_column:
+            extra = ""
+            if table == "source.facility_source_links":
+                # Only links the projection actually copies (latest release
+                # per dataset) keep their records; records referenced only
+                # by superseded links stay in the authoritative database.
+                extra = (
+                    " AND EXISTS (SELECT 1 FROM source.records r "
+                    f"WHERE r.id = x.source_record_id "
+                    f"AND r.release_id IN ({latest_release_ids_sql()}))"
+                )
             references.append(
                 f"SELECT x.source_record_id AS id FROM {table} x "
                 f"JOIN public_facilities f ON f.id = x.{facility_column} "
-                "WHERE x.source_record_id IS NOT NULL"
+                f"WHERE x.source_record_id IS NOT NULL{extra}"
             )
         else:
             references.append(
@@ -213,7 +278,9 @@ def table_filter(table: str) -> str | None:
     if table == "source.facility_source_links":
         return (
             "EXISTS (SELECT 1 FROM core.facilities f "
-            "WHERE f.id = src.facility_id AND f.publication_status = 'public')"
+            "WHERE f.id = src.facility_id AND f.publication_status = 'public') "
+            "AND EXISTS (SELECT 1 FROM source.records r "
+            f"WHERE r.id = src.source_record_id AND r.release_id IN ({latest_release_ids_sql()}))"
         )
     if table == "core.facility_locations":
         return (
@@ -270,6 +337,7 @@ def copy_public_rows(source: psycopg.Connection, target: psycopg.Connection) -> 
     results: list[CopyResult] = []
     for table in TABLE_ORDER:
         rows = copy_table(source, target, table, where=table_filter(table))
+        print(f"copied {table}: {rows:,} rows", flush=True)
         results.append(CopyResult(table=table, rows=rows))
     return results
 
