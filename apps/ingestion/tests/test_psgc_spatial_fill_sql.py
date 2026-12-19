@@ -169,6 +169,8 @@ def test_polygon_validation_corrects_wrong_barangay(db_session, tmp_path) -> Non
         ("0405628000", "Mulanay", "municipality", "0405600000"),
         ("0405628013", "Buenavista", "barangay", "0405628000"),
         ("0405628008", "Barangay 2", "barangay", "0405628000"),
+        ("0405629000", "Neighbour", "municipality", "0405600000"),
+        ("0405629001", "Neighbour Barangay", "barangay", "0405629000"),
     ]
     for code, name, level, parent in units:
         db_session.add(
@@ -219,7 +221,12 @@ def test_polygon_validation_corrects_wrong_barangay(db_session, tmp_path) -> Non
     db_session.flush()
 
     locations = {}
-    for label, latitude, longitude in (("wrong", 0.5, 1.5), ("outside", 5.0, 5.0)):
+    for label, latitude, longitude, psgc_code in (
+        ("wrong", 0.5, 1.5, "0405628013"),
+        ("outside", 5.0, 5.0, "0405628013"),
+        ("nocode", 0.5, 1.5, None),
+        ("neighbour", 0.5, 2.5, "0405628013"),
+    ):
         facility = Facility(
             slug=f"poly-{label}-{token}",
             display_name="Polygon validation test",
@@ -240,7 +247,7 @@ def test_polygon_validation_corrects_wrong_barangay(db_session, tmp_path) -> Non
             longitude=longitude,
             precision="map_geocoded",
             method="openstreetmap_bbox_center",
-            psgc_code="0405628013",
+            psgc_code=psgc_code,
             is_current=True,
         )
         db_session.add(location)
@@ -270,6 +277,35 @@ def test_polygon_validation_corrects_wrong_barangay(db_session, tmp_path) -> Non
         ],
     }
     (tmp_path / "405628000.json").write_text(_json.dumps(payload), encoding="utf-8")
+    neighbour_payload = {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "properties": {
+                    "id": "405629001",
+                    "name": "Neighbour Barangay",
+                    "parent": "405629000",
+                },
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[[2, 0], [3, 0], [3, 1], [2, 1], [2, 0]]],
+                },
+            }
+        ],
+    }
+    (tmp_path / "405629000.json").write_text(_json.dumps(neighbour_payload), encoding="utf-8")
+    (tmp_path / "index.json").write_text(
+        _json.dumps(
+            {
+                "municipalities": [
+                    {"id": "405628000", "b": [0, 0, 2, 1]},
+                    {"id": "405629000", "b": [2, 0, 3, 1]},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
 
     stats = fill_location_psgc_from_polygons(db_session, tmp_path, apply=True)
 
@@ -278,6 +314,10 @@ def test_polygon_validation_corrects_wrong_barangay(db_session, tmp_path) -> Non
     db_session.refresh(locations["outside"])
     assert locations["wrong"].psgc_code == "0405628008"
     assert locations["outside"].psgc_code == "0405628000"
+    # A pointed location with no code at all fills from bbox-candidate polygons,
+    # and a point in the neighbouring municipality overrides (not downgrades).
+    assert locations["nocode"].psgc_code == "0405628008"
+    assert locations["neighbour"].psgc_code == "0405629001"
     claims = db_session.scalars(
         select(AttributeAssertion).where(
             AttributeAssertion.facility_id == locations["wrong"].facility_id
@@ -292,6 +332,9 @@ def test_polygon_validation_corrects_wrong_barangay(db_session, tmp_path) -> Non
     # this test created (dependency order) or later release-listing tests
     # observe the TEST-POLY release as unexpected state.
     facility_ids = [location.facility_id for location in locations.values()]
+    claims = db_session.scalars(
+        select(AttributeAssertion).where(AttributeAssertion.facility_id.in_(facility_ids))
+    ).all()
     for claim in claims:
         db_session.delete(claim)
     db_session.flush()

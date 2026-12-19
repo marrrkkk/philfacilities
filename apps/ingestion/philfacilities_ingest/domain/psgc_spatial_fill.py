@@ -36,7 +36,7 @@ from philfacilities_core.db.models import (
 from philfacilities_core.domain.taxonomy import REVIEW_STATUS_DERIVED
 from shapely.geometry import Point, shape
 from shapely.strtree import STRtree
-from sqlalchemy import and_, func, or_, select, text
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 import philfacilities_ingest.native as native
@@ -261,15 +261,27 @@ def classify(
 def load_barangay_polygons(polygons_dir: Path, municipality_code: str) -> list[BoundaryFeature]:
     """Load one municipality's PSA/COD-AB barangay polygons from atlas GeoJSON.
 
-    Files are named by the 9-digit municipality id (`405628000.json` for
-    PSGC `0405628000`); feature ids are 9-digit barangay codes, left-padded
-    to the 10-digit PSGC form (the same rule the web atlas loader uses).
+    Files are named by the COD-AB municipality id: the PSGC code without its
+    leading zero (`405628000.json` for PSGC `0405628000`), which stays
+    10 digits for regions >= 10 (`1705910000.json` for Romblon). Feature ids
+    follow the same rule and are left-padded to the 10-digit PSGC form.
     A missing file yields no features so the caller can skip that
     municipality instead of guessing.
     """
 
-    path = Path(polygons_dir) / f"{municipality_code[1:]}.json"
-    if not path.exists():
+    root = Path(polygons_dir)
+    path = next(
+        (
+            candidate
+            for candidate in (
+                root / f"{municipality_code.lstrip('0')}.json",
+                root / f"{municipality_code}.json",
+            )
+            if candidate.exists()
+        ),
+        None,
+    )
+    if path is None:
         return []
     payload = json.loads(path.read_text(encoding="utf-8"))
     features: list[BoundaryFeature] = []
@@ -297,6 +309,83 @@ def load_barangay_polygons(polygons_dir: Path, municipality_code: str) -> list[B
     return features
 
 
+def polygon_containment_decision(
+    current_code: str | None,
+    lookup: BoundaryLookup,
+    geography: GeographyIndex,
+) -> SpatialDecision:
+    """Resolve a containing barangay against any current code level.
+
+    Unlike a source-supplied code in the same municipality, a null, province,
+    region, or different-branch municipality code carries no barangay claim to
+    preserve: the containing polygon fills or overrides it (`prefer_map`
+    semantics, recorded as `psgc-polygon-v1` assertions by the caller).
+    """
+
+    if lookup.outcome != "resolved" or lookup.psgc_code is None:
+        return SpatialDecision(lookup.outcome, admin_level=lookup.admin_level)
+    decision = classify(current_code, lookup, geography, prefer_map=True)
+    method = {
+        FILL: "psgc_polygon_fill",
+        REFINE: "psgc_polygon_refinement",
+        OVERRIDE: "psgc_polygon_override",
+    }.get(decision.outcome)
+    return SpatialDecision(
+        decision.outcome,
+        psgc_code=decision.psgc_code,
+        admin_level=decision.admin_level,
+        geographic_level=decision.geographic_level,
+        method=method,
+    )
+
+
+def load_municipality_bboxes(
+    polygons_dir: str | Path,
+) -> list[tuple[str, tuple[float, float, float, float]]]:
+    """Municipality bboxes from the atlas `index.json`, keyed by 10-digit PSGC code.
+
+    The index sits beside the municipality directory (`geo/index.json` next to
+    `geo/m/`); a directory or test fixture that carries its own `index.json`
+    is honoured first. A missing/unreadable index yields no candidates, so
+    callers without one only ever check a location's claimed municipality.
+    """
+
+    root = Path(polygons_dir)
+    path = next((c for c in (root / "index.json", root.parent / "index.json") if c.exists()), None)
+    if path is None:
+        return []
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    bboxes: list[tuple[str, tuple[float, float, float, float]]] = []
+    for entry in payload.get("municipalities", []):
+        raw_id = str(entry.get("id") or "")
+        bbox = entry.get("b")
+        if not raw_id.isdigit() or not isinstance(bbox, list) or len(bbox) != 4:
+            continue
+        try:
+            west, south, east, north = (float(value) for value in bbox)
+        except (TypeError, ValueError):
+            continue
+        bboxes.append((raw_id.zfill(10), (west, south, east, north)))
+    return bboxes
+
+
+def municipality_codes_containing(
+    bboxes: list[tuple[str, tuple[float, float, float, float]]],
+    latitude: float,
+    longitude: float,
+) -> list[str]:
+    """Municipality PSGC codes whose atlas bbox contains the point, in index order."""
+
+    return [
+        code
+        for code, (west, south, east, north) in bboxes
+        if west <= longitude <= east and south <= latitude <= north
+    ]
+
+
 def polygon_validation_decision(
     current_code: str,
     index: BoundaryIndex,
@@ -317,24 +406,7 @@ def polygon_validation_decision(
 
     lookup = index.lookup(latitude, longitude)
     if lookup.outcome == "resolved":
-        decision = classify(current_code, lookup, geography, prefer_map=True)
-        if decision.outcome == OVERRIDE:
-            return SpatialDecision(
-                decision.outcome,
-                psgc_code=decision.psgc_code,
-                admin_level=decision.admin_level,
-                geographic_level=decision.geographic_level,
-                method="psgc_polygon_override",
-            )
-        if decision.outcome == REFINE:
-            return SpatialDecision(
-                decision.outcome,
-                psgc_code=decision.psgc_code,
-                admin_level=decision.admin_level,
-                geographic_level=decision.geographic_level,
-                method="psgc_polygon_refinement",
-            )
-        return decision
+        return polygon_containment_decision(current_code, lookup, geography)
     if lookup.outcome == NO_BOUNDARY:
         municipality = current_code[:7] + "000"
         if current_code != municipality and municipality in geography.by_code:
@@ -657,12 +729,13 @@ def fill_location_psgc_from_map(
     return stats
 
 
-def _barangay_location_rows(session: Session, *, batch_size: int = MAX_IDS_PER_QUERY):
-    """Current pointed locations whose PSGC code can still be polygon-checked.
+def _pointed_location_rows(session: Session, *, batch_size: int = MAX_IDS_PER_QUERY):
+    """Every current pointed location, whatever PSGC level it currently carries.
 
-    Barangay-level codes are validated against containment; municipality-level
-    codes refine down to the containing barangay. Coarser codes (province and
-    above) have no single municipality polygon file to check against.
+    Barangay-level codes are validated against containment and
+    municipality-level codes refine down to the containing barangay; locations
+    with a missing or coarser code (or a point in a neighbouring municipality)
+    are resolved through the atlas municipality bboxes instead.
     """
 
     statement = (
@@ -673,14 +746,6 @@ def _barangay_location_rows(session: Session, *, batch_size: int = MAX_IDS_PER_Q
             FacilityLocation.geom.is_not(None),
             FacilityLocation.latitude.is_not(None),
             FacilityLocation.longitude.is_not(None),
-            FacilityLocation.psgc_code.is_not(None),
-            or_(
-                func.substr(FacilityLocation.psgc_code, 8, 3) != "000",
-                and_(
-                    func.substr(FacilityLocation.psgc_code, 5, 3) != "000",
-                    func.substr(FacilityLocation.psgc_code, 8, 3) == "000",
-                ),
-            ),
             Facility.is_synthetic.is_(False),
         )
         .order_by(FacilityLocation.facility_id)
@@ -695,15 +760,19 @@ def fill_location_psgc_from_polygons(
     *,
     apply: bool = False,
 ) -> SpatialFillStats:
-    """Validate and refine PSGC claims against PSA/COD-AB polygon containment.
+    """Resolve every pointed location to its containing PSA/COD-AB barangay.
 
     Source-supplied barangay codes (for example HOT's `adm4_pcode` join) are
     overridden when the point lies in a different barangay polygon, and
     downgraded to the municipality when it lies in none of them.
-    Municipality-level codes refine down to the containing barangay.
-    Municipalities without a polygon file are skipped. Every write keeps a
-    derived, source-linked assertion (`psgc-polygon-v1`); without ``apply``
-    the pass only reports planned changes.
+    Municipality-level codes refine down to the containing barangay. Locations
+    with no code, a province/region-level code, or a point that lies in a
+    neighbouring municipality are resolved through the atlas `index.json`
+    municipality bboxes, so a mapped facility lands on its actual barangay
+    wherever in the Philippines its point falls. Municipalities without a
+    polygon file are skipped. Every write keeps a derived, source-linked
+    assertion (`psgc-polygon-v1`); without ``apply`` the pass only reports
+    planned changes.
     """
 
     release = _latest_real_release(session)
@@ -721,40 +790,104 @@ def fill_location_psgc_from_polygons(
         boundary_release="PSA/COD-AB atlas polygons",
     )
     existing_claims = _existing_psgc_claims(session) if apply else set()
+    root = Path(polygons_dir)
+    bboxes = load_municipality_bboxes(root)
     indexes: dict[str, BoundaryIndex] = {}
     missing: set[str] = set()
 
-    for partition in _barangay_location_rows(session):
+    def get_index(municipality: str) -> BoundaryIndex | None:
+        if municipality in missing:
+            return None
+        index = indexes.get(municipality)
+        if index is not None:
+            return index
+        features = load_barangay_polygons(root, municipality)
+        stats.boundaries += len(features)
+        if not features:
+            missing.add(municipality)
+            return None
+        index = BoundaryIndex(features, geography)
+        indexes[municipality] = index
+        return index
+
+    search_cache: dict[tuple[tuple[str, str], tuple[str, ...]], BoundaryLookup] = {}
+
+    def search_lookup(
+        latitude: float, longitude: float, *, exclude: tuple[str, ...] = ()
+    ) -> BoundaryLookup:
+        """The single containing barangay across bbox-candidate municipalities."""
+
+        cache_key = ((str(latitude), str(longitude)), exclude)
+        if cache_key in search_cache:
+            return search_cache[cache_key]
+        resolved: set[str] = set()
+        ambiguous = False
+        for code in municipality_codes_containing(bboxes, latitude, longitude):
+            if code in exclude:
+                continue
+            index = get_index(code)
+            if index is None:
+                continue
+            hit = index.lookup(latitude, longitude)
+            if hit.outcome == "resolved":
+                if hit.psgc_code in geography.by_code:
+                    resolved.add(hit.psgc_code)
+            elif hit.outcome in {POLYGON_CONFLICT, INCONSISTENT}:
+                ambiguous = True
+        if len(resolved) == 1 and not ambiguous:
+            lookup = BoundaryLookup("resolved", psgc_code=next(iter(resolved)), admin_level=10)
+        elif resolved or ambiguous:
+            lookup = BoundaryLookup(POLYGON_CONFLICT, admin_level=10)
+        else:
+            lookup = BoundaryLookup(NO_BOUNDARY)
+        search_cache[cache_key] = lookup
+        return lookup
+
+    for partition in _pointed_location_rows(session):
         for location, slug in partition:
             stats.examined += 1
-            assert location.psgc_code is not None  # filtered in SQL
             assert location.latitude is not None and location.longitude is not None
-            municipality = location.psgc_code[:7] + "000"
-            if municipality in missing:
-                stats.outcomes[NO_BOUNDARY] += 1
-                continue
-            index = indexes.get(municipality)
-            if index is None:
-                features = load_barangay_polygons(Path(polygons_dir), municipality)
-                stats.boundaries += len(features)
-                if not features:
-                    missing.add(municipality)
-                    stats.outcomes[NO_BOUNDARY] += 1
-                    continue
-                index = BoundaryIndex(features, geography)
-                indexes[municipality] = index
-            decision = polygon_validation_decision(
-                location.psgc_code,
-                index,
-                geography,
-                float(location.latitude),
-                float(location.longitude),
+            latitude = float(location.latitude)
+            longitude = float(location.longitude)
+            current = location.psgc_code
+            # Barangay and municipality codes name a claimed municipality;
+            # province/region/null codes do not (their 5:8 slice is "000").
+            claimed = (
+                current[:7] + "000"
+                if current and len(current) == 10 and current[5:8] != "000"
+                else None
             )
+            claimed_index = get_index(claimed) if claimed else None
+            if claimed and claimed_index is not None:
+                assert current is not None
+                lookup = claimed_index.lookup(latitude, longitude)
+                if lookup.outcome == NO_BOUNDARY:
+                    neighbour = search_lookup(latitude, longitude, exclude=(claimed,))
+                    decision = (
+                        polygon_containment_decision(current, neighbour, geography)
+                        if neighbour.outcome == "resolved"
+                        else polygon_validation_decision(
+                            current, claimed_index, geography, latitude, longitude
+                        )
+                    )
+                else:
+                    decision = polygon_validation_decision(
+                        current, claimed_index, geography, latitude, longitude
+                    )
+            else:
+                lookup = search_lookup(latitude, longitude)
+                decision = (
+                    polygon_containment_decision(current, lookup, geography)
+                    if lookup.outcome == "resolved"
+                    else SpatialDecision(lookup.outcome, admin_level=lookup.admin_level)
+                )
             if decision.outcome in WRITE_OUTCOMES and location.source_record_id is None:
                 stats.outcomes[NO_SOURCE_RECORD] += 1
                 continue
             stats.outcomes[decision.outcome] += 1
-            if decision.outcome == OVERRIDE:
+            if decision.outcome == FILL:
+                stats.filled += 1
+            elif decision.outcome == OVERRIDE:
                 stats.overridden += 1
             elif decision.outcome == REFINE:
                 stats.refined += 1

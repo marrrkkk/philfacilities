@@ -259,6 +259,34 @@ def test_load_barangay_polygons_maps_nine_digit_ids_to_psgc_codes(tmp_path):
     assert spatial.load_barangay_polygons(tmp_path, "0405699000") == []
 
 
+def test_load_barangay_polygons_finds_ten_digit_atlas_files(tmp_path):
+    """Regions >= 10 ship 10-digit filenames (e.g. Romblon's 1705910000.json).
+
+    Stripping the first PSGC digit unconditionally looked for 705910000.json,
+    so every municipality in those regions was skipped as "no boundary" and
+    pointed facilities kept an unknown barangay despite having coordinates.
+    """
+    import json
+
+    payload = {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "properties": {"id": "1705910030", "name": "Sawang", "parent": "1705910000"},
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]],
+                },
+            }
+        ],
+    }
+    (tmp_path / "1705910000.json").write_text(json.dumps(payload), encoding="utf-8")
+    features = spatial.load_barangay_polygons(tmp_path, "1705910000")
+    assert {feature.psgc_code for feature in features} == {"1705910030"}
+    assert features[0].parent_psgc_code == "1705910000"
+
+
 def test_polygon_validation_overrides_wrong_barangay(tmp_path):
     _write_mulanay_polygons(tmp_path)
     geography = spatial.GeographyIndex(MULANAY_UNITS)
@@ -298,6 +326,56 @@ def test_polygon_keeps_municipality_when_point_outside_all_polygons(tmp_path):
     decision = spatial.polygon_validation_decision("0405628000", index, geography, 5.0, 5.0)
     assert decision.outcome == spatial.SAME
     assert decision.psgc_code == "0405628000"
+
+
+def test_municipality_bboxes_come_from_atlas_index(tmp_path):
+    """Coarse/null codes locate their municipality file via index.json bboxes."""
+    import json
+
+    geo_root = tmp_path / "geo"
+    (geo_root / "m").mkdir(parents=True)
+    (geo_root / "index.json").write_text(
+        json.dumps(
+            {
+                "municipalities": [
+                    {"id": "405628000", "name": "Mulanay", "b": [121.0, 13.0, 122.0, 14.0]},
+                    {"id": "1705910000", "name": "Romblon", "b": [122.23, 12.478, 122.327, 12.671]},
+                    {"id": "999", "name": "No bbox"},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    bboxes = spatial.load_municipality_bboxes(geo_root / "m")
+    assert dict(bboxes)["0405628000"] == (121.0, 13.0, 122.0, 14.0)
+    assert dict(bboxes)["1705910000"] == (122.23, 12.478, 122.327, 12.671)
+    assert len(bboxes) == 2
+    assert spatial.municipality_codes_containing(bboxes, 12.547002, 122.261189) == ["1705910000"]
+    assert spatial.load_municipality_bboxes(tmp_path / "nowhere") == []
+
+
+def test_polygon_containment_fills_refines_and_overrides_any_level():
+    """A containing barangay resolves null, province, and wrong-branch codes."""
+    geography = spatial.GeographyIndex(MULANAY_UNITS)
+    lookup = spatial.BoundaryLookup("resolved", psgc_code="0405628008", admin_level=10)
+
+    filled = spatial.polygon_containment_decision(None, lookup, geography)
+    assert filled.outcome == spatial.FILL
+    assert filled.psgc_code == "0405628008"
+    assert filled.method == "psgc_polygon_fill"
+
+    refined = spatial.polygon_containment_decision("0405600000", lookup, geography)
+    assert refined.outcome == spatial.REFINE
+    assert refined.method == "psgc_polygon_refinement"
+
+    same = spatial.polygon_containment_decision("0405628008", lookup, geography)
+    assert same.outcome == spatial.SAME
+
+    outside = spatial.polygon_containment_decision(
+        "0405628000", spatial.BoundaryLookup(spatial.NO_BOUNDARY), geography
+    )
+    assert outside.outcome == spatial.NO_BOUNDARY
+    assert outside.psgc_code is None
 
 
 def test_polygon_validation_keeps_matching_barangay(tmp_path):
