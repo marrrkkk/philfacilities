@@ -8,7 +8,6 @@ const groups = [
     title: "Explore",
     links: [
       { href: "/directory", label: "Facility directory" },
-      { href: "/saved", label: "Saved facilities" },
       { href: "/map", label: "3D, 2D & satellite map" },
       { href: "/data", label: "Data & sources" },
       ...(env.statusUrl ? [{ href: env.statusUrl, label: "Status" }] : []),

@@ -7,9 +7,9 @@ const FLAG_ON = process.env.NEXT_PUBLIC_PWA_ENABLED === "true";
 test.describe("offline shell (flag-gated)", () => {
   test.skip(!FLAG_ON, "start the suite with NEXT_PUBLIC_PWA_ENABLED=true");
 
-  test("saved page shell loads offline; API data is never served stale", async ({ page, context }) => {
-    await page.goto(route("/saved"));
-    await expect(page.getByRole("heading", { name: "Saved facilities" })).toBeVisible();
+  test("directory shell loads offline; API data is never served stale", async ({ page, context }) => {
+    await page.goto(route("/directory"));
+    await expect(page.getByRole("heading", { name: /Public facility data/ })).toBeVisible();
     await page.evaluate(() =>
       navigator.serviceWorker.ready.then((registration) => registration.active?.postMessage("ping")),
     );
@@ -24,7 +24,7 @@ test.describe("offline shell (flag-gated)", () => {
 
     await context.setOffline(true);
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Saved facilities" })).toBeVisible({
+    await expect(page.getByRole("heading", { name: /Public facility data/ })).toBeVisible({
       timeout: 15_000,
     });
     // A facility API call made offline must fail, not resolve from cache.
