@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
-import { env } from "@/lib/env";
-import { isCorrectionIntakeEnabled } from "@/lib/intake";
+import { correctionIssueUrl } from "@/lib/correction";
 
 export const metadata: Metadata = {
   title: "About",
@@ -39,8 +38,6 @@ const principles: [string, string][] = [
 ];
 
 export default function AboutPage() {
-  const intakeEnabled = isCorrectionIntakeEnabled();
-
   return (
     <div className="container-page py-10">
       <Breadcrumbs items={[{ label: "About" }]} />
@@ -132,19 +129,15 @@ export default function AboutPage() {
           public official document if you have one. Do not send personal information about facility
           staff or learners.
         </p>
-        {intakeEnabled ? (
-          <p className="mb-0 font-sans text-[19px] leading-[25px]">
-            On a facility profile, <strong>Suggest a correction</strong> opens the intake form. It asks
-            only for the field, the proposed value, a reason, and an optional public URL — no name,
-            email or contact detail. A submission goes to human review and never edits public data
-            directly.
-          </p>
-        ) : (
-          <p className="mb-0 font-sans text-[19px] leading-[25px]">
-            Correction intake is not enabled in this deployment, so there is no public form to send
-            one to. Do not treat this site as a channel for official corrections.
-          </p>
-        )}
+        <p className="mb-0 font-sans text-[19px] leading-[25px]">
+          Corrections are reported as GitHub issues through the project&apos;s data-correction
+          template, using one on the facility profile or the{" "}
+          <a href={correctionIssueUrl()} target="_blank" rel="noreferrer">
+            correction form
+          </a>
+          . A GitHub account is needed to file one. A report goes to human review and never edits
+          public data directly.
+        </p>
       </section>
 
       <section id="licensing" className="mt-[40px] max-w-3xl border-t border-[#cecece] pt-[30px]">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { correctionIssueUrl } from "@/lib/correction";
 import { env } from "@/lib/env";
 
 const groups = [
@@ -27,7 +28,7 @@ const groups = [
     title: "Project",
     links: [
       { href: "/about", label: "About & governance" },
-      { href: "/about#corrections", label: "Report a correction" },
+      { href: correctionIssueUrl(), label: "Report a correction" },
       { href: "/about#licensing", label: "Licensing" },
     ],
   },

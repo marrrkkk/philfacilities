@@ -93,8 +93,8 @@ export default function ApiPage() {
       <Alert tone="info" className="mt-6">
         <AlertTitle>Public reads need no key</AlertTitle>
         <AlertDescription>
-          The /v1 endpoints are read-only and rate-limited. A submission to the opt-in correction
-          intake is a separate route and never edits public data. Published records trace to a
+          The /v1 endpoints are read-only and rate-limited. Corrections are reported through a
+          GitHub issue template and never edit public data directly. Published records trace to a
           rights-cleared source release.
         </AlertDescription>
       </Alert>
