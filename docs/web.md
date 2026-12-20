@@ -36,8 +36,9 @@ redirects to `/facilities/directory` preserving the query string.
 | `/api/docs` | Interactive API docs in the website design system: searchable endpoint explorer loaded from `/openapi.json`, with parameters, curl examples and live send-request responses via the same-origin proxy. The API serves no docs UI of its own. On screens below `lg` the content leads full-width and the endpoint explorer (search, family filter, section and endpoint list) sits behind a persistent "Browse endpoints" bar showing the current selection; picking an entry closes the panel, scrolls the content to the top, and reveals the new page. At `lg` and above it is the always-visible sidebar |
 | `/mcp` | MCP guide: read-only AI access, client setup, curated tools, reading rules, and configuration |
 | `/about` | Mission, governance, contribution, and correction routes |
-| `/status` | Service and ingestion status measured from the API |
 | `/error`, `/not-found` | Shared error and 404 states. There are deliberately no route `loading.tsx` skeletons: navigation keeps the current page until the next is ready, GOV.UK-style |
+
+Uptime monitoring is external: the site has no `/status` route. When `NEXT_PUBLIC_STATUS_URL` is set, footer, About, Sources, and Methodology link to the public Uppies status page for the deployment; when unset, those Status links are hidden. See [Operations](operations.md) for running Uppies.
 
 Route files live in `apps/website/src/app/`; reusable components in `apps/website/src/components/`.
 
