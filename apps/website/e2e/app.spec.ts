@@ -799,6 +799,18 @@ test.describe("source register", () => {
   });
 });
 
+test.describe("statistics", () => {
+  test("shows registry counts and chart sections with values", async ({ page }) => {
+    await page.goto(route("/stats"));
+    await expect(page.getByRole("heading", { name: /What the published registry contains/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: "By facility type" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "By region" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Location precision" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Education" })).toBeVisible();
+    await expect(page.getByText(/Published facilities/).first()).toBeVisible();
+  });
+});
+
 test.describe("keyboard access", () => {
   test("skip link moves focus to the main content", async ({ page }) => {
     await page.goto(route("/"));
@@ -1089,6 +1101,7 @@ test.describe("accessibility", () => {
     "/methodology",
     "/api",
     "/mcp",
+    "/stats",
   ].map(route)) {
     test(`axe finds no serious or critical violations on ${path}`, async ({ page }) => {
       await page.goto(path, { waitUntil: "load" });

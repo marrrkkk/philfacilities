@@ -30,6 +30,7 @@ redirects to `/facilities/directory` preserving the query string.
 | `/data/dictionary` | Field definitions, null semantics, precision, provenance, match statuses |
 | `/methodology` | Public, illustrated explanation of the nine-stage pipeline, validation, identity, rights, geography, delivery, replay, and how to audit a record |
 | `/sources` | Agency/source register and freshness state |
+| `/stats` | Registry statistics charts measured from `GET /v1/statistics`: headline counts, plus bar charts by facility type (map-marker colours, linked to the filtered directory), region, ownership type, and inclusion class, and a stacked location-precision bar. Every bar carries its count and percentage as text; bars are decorative |
 | `/api` | API reference: base URL, quick start, searchable endpoint catalogue, and contract rules |
 | `/api/docs` | Interactive API docs in the website design system: searchable endpoint explorer loaded from `/openapi.json`, with parameters, curl examples and live send-request responses via the same-origin proxy. The API serves no docs UI of its own. On screens below `lg` the content leads full-width and the endpoint explorer (search, family filter, section and endpoint list) sits behind a persistent "Browse endpoints" bar showing the current selection; picking an entry closes the panel, scrolls the content to the top, and reveals the new page. At `lg` and above it is the always-visible sidebar |
 | `/mcp` | MCP guide: read-only AI access, client setup, curated tools, reading rules, and configuration |
