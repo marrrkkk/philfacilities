@@ -31,6 +31,8 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       API_BASE_URL: https://api.philapi.org
+      # Public Uppies status page; shown as the site Status link when set.
+      NEXT_PUBLIC_STATUS_URL: ${{ vars.NEXT_PUBLIC_STATUS_URL }}
     steps:
       - uses: actions/checkout@v4
 

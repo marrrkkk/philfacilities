@@ -89,6 +89,31 @@ heroku run -a <api-app> \
 curl -s https://<api-domain>/healthz
 ```
 
+### Uppies uptime monitoring (same dyno)
+
+[Uppies](https://github.com/schmayterling/uppies) runs in the same web dyno,
+behind Caddy (`bin/start-web.sh`, `Caddyfile`): `/s/*`, `/admin*`, `/overview`,
+`/editor/*`, `/viewer/*`, `/auth/*`, `/push/*`, `/api/v1/*`, `/static/*` and a
+few public assets route to Uppies on `127.0.0.1:8080`; everything else,
+including `/healthz`, goes to uvicorn. Binaries are built in CI
+(`deploy-heroku.yml` compiles Uppies from a pinned upstream commit and
+downloads a checksum-verified Caddy, staging both into a runner-only commit
+for the slug — they are never committed). Uppies uses the existing Postgres
+(`-db-backend postgres`, `UPPIES_DATABASE_URL` derived from `DATABASE_URL` in
+the start script); its tables land in `public`, outside the projection
+schemas, so publish restores do not drop them. Watch DB size (checks at
+60–120s intervals) and the 20-connection Essential-0 limit.
+
+First setup: set the `UPPIES_ADMIN_PASSWORD` repository secret and re-run
+the Heroku deploy workflow (its setup step is skipped when the secret is
+unset), or run `scripts/setup-uppies.sh` manually with `UPPIES_URL` and
+`UPPIES_ADMIN_PASSWORD` in the environment. It creates the admin account,
+the `philfacilities` status page, and Website/API/MCP monitors. Then set the
+`NEXT_PUBLIC_STATUS_URL` repository variable to
+`https://<api-domain>/s/philfacilities` so the Cloudflare web build links
+Status there. The Uppies admin UI is login-protected but internet-facing;
+consider Cloudflare Access on `/admin*` at the zone level.
+
 ## 3. Load data with GitHub Actions
 
 Never run ingest on the Heroku dyno: its filesystem is ephemeral. The workflow
