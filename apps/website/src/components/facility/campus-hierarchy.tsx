@@ -25,7 +25,7 @@ export function CampusHierarchy({
           <DataRow label="Part of">
             <Link
               
-              href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
+              href={`/${facility.parent.slug ?? facility.parent.id}`}
             >
               {facility.parent.display_name}
             </Link>
@@ -51,7 +51,7 @@ export function CampusHierarchy({
                 <li key={child.id}>
                   <Link
                     
-                    href={`/facilities/${child.slug ?? child.id}`}
+                    href={`/${child.slug ?? child.id}`}
                   >
                     {child.display_name}
                   </Link>

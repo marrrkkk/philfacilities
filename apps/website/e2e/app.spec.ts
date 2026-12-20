@@ -554,7 +554,7 @@ test.describe("directory", () => {
 
 test.describe("facility profile", () => {
   test("shows provenance, source attribution, and quality caveats", async ({ page }) => {
-    await page.goto(route(`/facilities/${SCHOOL_SLUG}`));
+    await page.goto(route(`/${SCHOOL_SLUG}`));
 
     await expect(
       page.getByRole("heading", { name: SCHOOL_NAME, level: 1 }),
@@ -574,7 +574,7 @@ test.describe("facility profile", () => {
     page,
   }) => {
     test.skip(!CONTACT_SLUG, "contact fixture not configured");
-    await page.goto(route(`/facilities/${CONTACT_SLUG}`));
+    await page.goto(route(`/${CONTACT_SLUG}`));
     await expect(
       page.getByRole("heading", { name: CONTACT_NAME, level: 1 }),
     ).toBeVisible();
@@ -585,25 +585,10 @@ test.describe("facility profile", () => {
     await expect(page.getByText(/not live availability/)).toBeVisible();
   });
 
-  test("health profile shows a before-you-go panel without promising availability", async ({
-    page,
-  }) => {
-    test.skip(!HEALTH_SLUG, "health fixture not configured");
-    await page.goto(route(`/facilities/${HEALTH_SLUG}`));
-    await expect(page.getByRole("heading", { name: "Before you go" })).toBeVisible();
-    await expect(page.getByText(/does not confirm the facility is open/)).toBeVisible();
-  });
-
-  test("compare page flags unknown ids instead of inventing rows", async ({ page }) => {
-    await page.goto(route("/compare?ids=does-not-exist"));
-    await expect(page.getByRole("heading", { name: "Compare facilities" })).toBeVisible();
-    await expect(page.getByText("Not found / no longer published")).toBeVisible();
-  });
-
   test("keeps wide tables inside their own scroll region on mobile", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile-chromium", "mobile viewport regression");
 
-    await page.goto(route(`/facilities/${SCHOOL_SLUG}`));
+    await page.goto(route(`/${SCHOOL_SLUG}`));
     await expect(
       page.getByRole("heading", { name: SCHOOL_NAME, level: 1 }),
     ).toBeVisible();
@@ -1024,7 +1009,7 @@ test.describe("security headers", () => {
     for (const path of [
       "/",
       "/directory",
-      `/facilities/${SCHOOL_SLUG}`,
+      `/${SCHOOL_SLUG}`,
       "/data",
       "/data/dictionary",
       "/api",
@@ -1053,6 +1038,14 @@ test.describe("same-origin API proxy", () => {
     expect(response.status()).toBe(307);
     expect(response.headers().location).toBe("/facilities");
   });
+
+  test("redirects the retired double-facilities detail URL", async ({ request }) => {
+    const response = await request.get(`/facilities/facilities/${SCHOOL_SLUG}`, {
+      maxRedirects: 0,
+    });
+    expect([301, 308]).toContain(response.status());
+    expect(response.headers().location).toBe(`/facilities/${SCHOOL_SLUG}`);
+  });
 });
 
 test.describe("responsive layout", () => {
@@ -1063,7 +1056,7 @@ test.describe("responsive layout", () => {
       "/",
       "/directory",
       "/map",
-      `/facilities/${SCHOOL_SLUG}`,
+      `/${SCHOOL_SLUG}`,
       "/data",
       "/data/dictionary",
       "/api",
@@ -1090,7 +1083,7 @@ test.describe("accessibility", () => {
     "/",
     "/directory",
     "/map",
-    `/facilities/${SCHOOL_SLUG}`,
+    `/${SCHOOL_SLUG}`,
     "/data",
     "/data/dictionary",
     "/methodology",

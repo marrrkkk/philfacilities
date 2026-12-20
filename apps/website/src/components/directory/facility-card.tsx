@@ -89,7 +89,7 @@ export function FacilityCard({
           ) : null}
           <h3 className="font-sans text-[24px] font-bold leading-[30px]">
             <Link
-              href={`/facilities/${facility.slug ?? facility.id}`}
+              href={`/${facility.slug ?? facility.id}`}
               className="no-underline hover:underline hover:decoration-2 hover:underline-offset-4"
             >
               <Highlighted text={facility.display_name} terms={highlight} />
@@ -99,7 +99,7 @@ export function FacilityCard({
             <p className="mb-0 mt-[5px] font-sans text-base leading-[20px] text-[#484949]">
               Part of{" "}
               <Link
-                href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
+                href={`/${facility.parent.slug ?? facility.parent.id}`}
                 className="font-medium text-primary underline-offset-4 hover:underline"
               >
                 {facility.parent.display_name}

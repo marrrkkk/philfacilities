@@ -169,7 +169,7 @@ export function AtlasDetailsPanel({
                 </button>
               </div>
               <Link
-                href={`/facilities/${selectedFacility.slug ?? selectedFacility.id}`}
+                href={`/${selectedFacility.slug ?? selectedFacility.id}`}
                 className="mt-3 inline-flex items-center gap-1 font-ui text-xs font-bold text-primary underline underline-offset-2 hover:text-blue-dark"
               >
                 Open facility record
@@ -302,7 +302,7 @@ export function AtlasDetailsPanel({
                       />
                       <div className="min-w-0 flex-1">
                         <Link
-                          href={`/facilities/${item.slug ?? item.id}`}
+                          href={`/${item.slug ?? item.id}`}
                           className="block truncate font-ui text-[13px] font-semibold text-foreground hover:text-primary"
                         >
                           {facilityName(item)}
