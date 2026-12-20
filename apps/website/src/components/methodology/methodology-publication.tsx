@@ -82,8 +82,8 @@ export function DeliverySection() {
     >
       <CopyCards cards={deliveryCards} />
       <p className="mb-0 font-sans text-[19px] leading-[25px]">
-        <strong>Corrections.</strong> Facility pages can carry an opt-in report form. A submission
-        creates an internal <code>pending</code> suggestion with the reporter&apos;s evidence link. It
+        <strong>Corrections.</strong> Facility pages link to a GitHub issue template for reporting
+        a wrong field value with evidence. A report is a tip, not authoritative evidence, and it
         does not edit the published record. A maintainer applies a correction only with official
         evidence, as a source-linked assertion under the same gate. Reviewer names and notes are
         never shown.

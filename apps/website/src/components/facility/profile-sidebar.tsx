@@ -2,10 +2,11 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 
 import { Section } from "@/components/facility/facility-doc";
-import { CorrectionForm } from "@/components/facility/correction-form";
+import { buttonVariants } from "@/components/ui/button";
 import type { FacilityDetail } from "@/lib/api";
+import { correctionIssueUrl } from "@/lib/correction";
 import { isPreciseLocation } from "@/lib/format";
-import { publishedCorrectionValues } from "@/lib/intake";
+import { cn } from "@/lib/utils";
 
 /**
  * Closing section of the profile: how to treat the record, and the opt-in
@@ -31,7 +32,15 @@ export function RecordCareSection({ facility }: { facility: FacilityDetail }) {
         </p>
       </div>
       <div className="mt-[20px]">
-        <CorrectionForm facilityId={facility.id} currentValues={publishedCorrectionValues(facility)} />
+        <a
+          href={correctionIssueUrl(facility)}
+          target="_blank"
+          rel="noreferrer"
+          className={cn(buttonVariants({ variant: "outline" }))}
+        >
+          Report a correction
+          <ExternalLink aria-hidden="true" className="size-4" />
+        </a>
       </div>
       <p className="mb-0 mt-[15px] font-sans text-[19px] leading-[25px]">
         <Link href="/about#corrections" className="inline-flex items-center gap-1">

@@ -111,7 +111,7 @@ Apply the narrowest scope that resolves the issue; a takedown does not require d
 
 ### User-submitted corrections
 
-When correction intake is enabled, an anonymous user may report a wrong field value on an **existing** facility through the opt-in form at `POST /intake/corrections`. The scope is narrow: no new facilities, no merges, no closure reports, no names, coordinates, inclusion class, publication status, or operational/licence status. Only `facility_subtype`, `ownership`, `ownership_type`, `operator_type`, and `record_status` are accepted. No reporter identity or contact is collected; do not put personal data in a reason or evidence field.
+When correction intake is enabled, an anonymous user may report a wrong field value on an **existing** facility through the opt-in endpoint `POST /intake/corrections` (the website instead links reporters to the data-correction GitHub issue template). The scope is narrow: no new facilities, no merges, no closure reports, no names, coordinates, inclusion class, publication status, or operational/licence status. Only `facility_subtype`, `ownership`, `ownership_type`, `operator_type`, and `record_status` are accepted. No reporter identity or contact is collected; do not put personal data in a reason or evidence field.
 
 - A submission is a **tip, not authoritative evidence**. It is stored as an internal `quality.correction_suggestions` row with `status = pending` and changes no public field.
 - A maintainer reviews it with `corrections list`, `corrections accept`, `corrections reject`, and `corrections apply`. Acceptance requires an official `evidence_url` (optional at submit, **mandatory at accept**); the user's own report never qualifies as evidence.

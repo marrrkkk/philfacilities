@@ -41,14 +41,6 @@ const SATELLITE_ORIGIN = originOf(
   "https://tiles.maps.eox.at",
 );
 
-// The widget only renders when intake is enabled and a site key is configured.
-// Keep the extra origins behind that same gate so every other deployment keeps
-// its current strict policy (including frame-src 'none').
-const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
-const TURNSTILE_ENABLED =
-  env.correctionIntakeEnabled &&
-  Boolean(env.correctionTurnstileSiteKey);
-
 function buildPolicy(nonce: string, request: NextRequest): string {
   const isDev = env.isDevelopment;
   const isHttps =
@@ -59,10 +51,8 @@ function buildPolicy(nonce: string, request: NextRequest): string {
 
   const scriptSources = ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'"];
   if (isDev) scriptSources.push("'unsafe-eval'");
-  if (TURNSTILE_ENABLED) scriptSources.push(TURNSTILE_ORIGIN);
 
   const connectSources = ["'self'", API_ORIGIN, TILE_ORIGIN, SATELLITE_ORIGIN];
-  if (TURNSTILE_ENABLED) connectSources.push(TURNSTILE_ORIGIN);
   if (isDev) connectSources.push(wsOrigin);
 
   const directives = [
@@ -77,7 +67,7 @@ function buildPolicy(nonce: string, request: NextRequest): string {
     `connect-src ${connectSources.join(" ")}`,
     "media-src 'none'",
     "object-src 'none'",
-    `frame-src ${TURNSTILE_ENABLED ? `'self' ${TURNSTILE_ORIGIN}` : "'none'"}`,
+    "frame-src 'none'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

@@ -12,7 +12,7 @@ discover → acquire → preserve → parse → validate → normalize
         → resolve → publication gate → report
 ```
 
-There are nine stages. Each has one check to make, and none of them grants publication permission on its own. The website, map, downloads and MCP server read the API; they do not write to the database behind it. The optional correction intake is a **separate, opt-in reviewed queue**, not an edit path: an anonymous report of a wrong field value becomes an internal `pending` suggestion and changes nothing public. A maintainer applies it only with official evidence, through a source-linked assertion and change event under the same publication gate. The nine stages above are unchanged. See [Public API](api.md) §12 and [ADR 0010](decisions/0010-correction-intake-and-safe-application.md).
+There are nine stages. Each has one check to make, and none of them grants publication permission on its own. The website, map, downloads and MCP server read the API; they do not write to the database behind it. Correction reports are a **separate, opt-in reviewed queue**, not an edit path: the website links reporters to a GitHub issue template, and API clients may use the opt-in intake endpoint; either way a report of a wrong field value changes nothing public until a maintainer reviews it. A maintainer applies it only with official evidence, through a source-linked assertion and change event under the same publication gate. The nine stages above are unchanged. See [Public API](api.md) §12 and [ADR 0010](decisions/0010-correction-intake-and-safe-application.md).
 
 | # | Stage | What goes in, what comes out | What stops it going wrong |
 |---|---|---|---|

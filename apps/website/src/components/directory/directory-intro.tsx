@@ -53,8 +53,8 @@ export function DirectoryIntro({
         decision.
       </p>
       <p className="mb-0 mt-[15px] max-w-2xl font-sans text-[19px] leading-[25px]">
-        Spot an error in a record? Open its profile and use “Suggest a correction” —
-        submissions are reviewed by a person and never edit the record directly.
+        Spot an error in a record? Open its profile and use “Report a correction” — it opens a
+        GitHub issue for maintainer review and never edits the record directly.
       </p>
       {coverage}
     </section>

@@ -211,7 +211,7 @@ The profile joins three API calls: facility detail, change history, and attribut
 
 Rules: never imply operational status from registry presence, licensure, or accreditation; never infer government ownership from a government publisher; show precision and method next to the map; keep `updated_at` distinct from source dates; never expose reviewer names/notes, personal contacts, or restricted source evidence. A parent and its children stay individually visible in the directory and map; do not collapse a child into its parent or hide either side of the hierarchy.
 
-When `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED=true`, the profile also mounts an opt-in "suggest a correction" client form (in `components/`, rendered from `app/facilities/[id]/page.tsx`) that posts to `POST /intake/corrections`; the only write surface, separate from the read-only `/v1` API. The form accepts only the allowlisted classification attributes and an optional official evidence link, never names, coordinates, or personal data; it shows Turnstile when `NEXT_PUBLIC_CORRECTION_TURNSTILE_SITEKEY` is set. A submission creates an internal `pending` suggestion; it does not edit the record, and the profile still never shows reviewer names or notes. The form is hidden by default. See [Public API](api.md) §12 and [ADR 0010](decisions/0010-correction-intake-and-safe-application.md).
+The profile's **Report a correction** button (`lib/correction.ts`) opens the data-correction GitHub issue template prefilled with the facility; the footer and About page link to the same template unprefilled. A report is a tip for maintainer review and never edits the record directly; reviewer names and notes are never shown. The website posts nothing to the API for corrections — the opt-in `POST /intake/corrections` endpoint remains available to API clients and is unchanged. See [Public API](api.md) §12 and [ADR 0010](decisions/0010-correction-intake-and-safe-application.md).
 
 ## 6. Data, source, and methodology pages
 
@@ -241,7 +241,7 @@ See [Design system](design-system.md) for measured values and the change procedu
 - The policy allows only configured API, tile, and HMR origins; re-check after changing either provider.
 - Security headers (`nosniff`, `DENY` framing, referrer and permissions policies) are in `next.config.ts`.
 - Offline shell (PWA): when `NEXT_PUBLIC_PWA_ENABLED=true` (build flag, default off), a service worker (`public/sw.js`, scope `/facilities/`) precaches only the `/saved` page and caches `_next/static` assets. It **never** caches `/facilities/api/*` or `/v1/*` traffic — facility data stays `no-store` and is re-checked on the next visit. Rollback: unset the flag; the registration component then unregisters the worker and clears its caches. The manifest (`src/app/manifest.ts`) reuses the existing SVG icon.
-- The app is read-only by default: it accepts no user-generated content and writes nothing to the API. The sole exception is the opt-in correction form on the facility profile, enabled with `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED`, which posts an anonymous report to `POST /intake/corrections` outside `/v1`. It collects no personal data, posts only allowlisted attributes, and a submission creates an internal `pending` suggestion that never changes public data without review. There are no authentication flows. Reviewer names, notes, and evidence are never rendered.
+- The app is read-only: it accepts no user-generated content and writes nothing to the API. The one outbound route is **Report a correction**, which links to a GitHub issue template instead of submitting to this site. There are no authentication flows. Reviewer names and notes are never rendered.
 
 ## 9. Accessibility and responsiveness
 
@@ -274,8 +274,6 @@ pnpm --filter @philfacilities/website check:responsive
 | `NEXT_PUBLIC_MAP_TILE_MAXZOOM` | Profile map | Optional max zoom |
 | `NEXT_PUBLIC_SATELLITE_TILE_URL` | Satellite mode, CSP | Optional imagery tile template; defaults to Esri World Imagery |
 | `NEXT_PUBLIC_SATELLITE_TILE_ATTRIBUTION` | Satellite mode | Required credit when a custom imagery provider is set |
-| `NEXT_PUBLIC_CORRECTION_INTAKE_ENABLED` | Profile intake form | Build flag; hides the correction form unless `true` (default off) |
-| `NEXT_PUBLIC_CORRECTION_TURNSTILE_SITEKEY` | Profile intake form | Optional; shows Turnstile when set, paired with the API's server-side secret |
 | `NEXT_PUBLIC_PWA_ENABLED` | Service worker registration | Build flag; registers the offline shell only when `true` (default off). Turning it off unregisters existing workers on next visit |
 
 ## 12. Common changes
@@ -291,4 +289,4 @@ pnpm --filter @philfacilities/website check:responsive
 | Add a page | `app/<route>/page.tsx`, breadcrumbs, metadata, nav |
 | Revise the methodology | `lib/methodology.ts` → `components/methodology/` → `app/methodology/page.tsx` → [Methodology](methodology.md) |
 | Fix an API error state | `lib/api.ts`, the route's `try/catch`, shared `Alert` |
-| Change the correction intake form | API §12 contract → profile component in `components/` → build flags in §11 → E2E |
+| Change the correction route | `lib/correction.ts` (issue deep link) → `.github/ISSUE_TEMPLATE/data_correction.yml` → profile sidebar |
