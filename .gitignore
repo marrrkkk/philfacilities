@@ -32,3 +32,8 @@ target/
 
 # Shrike analysis cache (generated per-machine).
 .shrike/
+
+# Staged by the Heroku deploy workflow (built in CI, never committed).
+/bin/uppies
+/bin/caddy
+

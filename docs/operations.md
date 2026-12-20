@@ -114,7 +114,7 @@ The workflow requires a `PHILFACILITIES_DATABASE_URL` secret and skips cleanly w
 
 ## 7. Monitoring signals
 
-Production monitoring and paging are **not configured**. Use `scripts/smoke_check.sh` as a post-deploy/uptime check.
+Uptime monitoring is external, via [Uppies](https://github.com/schmayterling/uppies) (self-hosted Go monitor with a public status page per project). The website has no status route of its own: set `NEXT_PUBLIC_STATUS_URL` to the Uppies page (`/s/<slug>`) and the site's Status links point there. Run Uppies anywhere durable (Docker Compose with SQLite, or `go build ./cmd/uppies`), create monitors for the web origin, `https://api.philapi.org/healthz`, and `https://api.philapi.org/mcp/readyz`, and keep its database backed up like any other state. Paging beyond Uppies alert channels is still **not configured**. Use `scripts/smoke_check.sh` as a post-deploy check.
 
 - **API**: uptime, error rate, p50/p95 latency, DB pool/query latency, 429 and 5xx rates. `apps/api/scripts/api_benchmark.py` is a local regression signal, not a load test.
 - **ETL**: last successful run per source, discovery/download failures, parser/schema drift, row-count anomalies, acceptance/rejection rates, quarantined releases, PSGC match rate, ambiguous matches, quality backlog, gate status.

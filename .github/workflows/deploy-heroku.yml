@@ -31,6 +31,33 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Uppies and Caddy are built/downloaded here, never committed: a
+      # runner-only staging commit carries the binaries into the slug.
+      - name: Build Uppies binary
+        uses: actions/checkout@v4
+        with:
+          repository: schmayterling/uppies
+          ref: 3ab3308985e055b71148ddf1c7c1faba7977affa
+          path: uppies-src
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: uppies-src/go.mod
+      - name: Compile Uppies and fetch Caddy
+        run: |
+          go build -C uppies-src -o "$GITHUB_WORKSPACE/bin/uppies" ./cmd/uppies
+          CADDY_VERSION=$(curl -fsSL https://api.github.com/repos/caddyserver/caddy/releases/latest | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -1)
+          VER=${CADDY_VERSION#v}
+          curl -fsSLO "https://github.com/caddyserver/caddy/releases/download/${CADDY_VERSION}/caddy_${VER}_linux_amd64.tar.gz"
+          curl -fsSLO "https://github.com/caddyserver/caddy/releases/download/${CADDY_VERSION}/caddy_${VER}_checksums.txt"
+          grep "caddy_${VER}_linux_amd64.tar.gz" "caddy_${VER}_checksums.txt" | sha256sum -c -
+          tar -xzf "caddy_${VER}_linux_amd64.tar.gz" caddy
+          cp caddy bin/caddy
+          chmod +x bin/uppies bin/caddy
+      - name: Stage binaries for the slug
+        run: |
+          git add bin/uppies bin/caddy
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "ci: stage uppies and caddy binaries" -- bin/uppies bin/caddy
+
       - name: Check deploy secret
         run: |
           if [ -z "${HEROKU_API_KEY:-}" ]; then
@@ -41,3 +68,14 @@ jobs:
       - name: Push main to Heroku
         run: |
           git push "https://heroku:${HEROKU_API_KEY}@git.heroku.com/${HEROKU_APP}.git" HEAD:main
+
+      # First-deploy bootstrap (idempotent): creates the Uppies admin
+      # account, status page, and monitors when the operator has set the
+      # UPPIES_ADMIN_PASSWORD repository secret. Skipped when unset.
+      - name: Set up Uppies
+        if: ${{ secrets.UPPIES_ADMIN_PASSWORD != '' }}
+        env:
+          UPPIES_ADMIN_PASSWORD: ${{ secrets.UPPIES_ADMIN_PASSWORD }}
+        run: |
+          for i in $(seq 1 30); do curl -fsS https://api.philapi.org/healthz && break; sleep 10; done
+          bash scripts/setup-uppies.sh

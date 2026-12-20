@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { env } from "@/lib/env";
 import { isCorrectionIntakeEnabled } from "@/lib/intake";
 
 export const metadata: Metadata = {
@@ -52,8 +53,13 @@ export default function AboutPage() {
       <p className="mb-0 max-w-3xl font-sans text-[19px] leading-[25px]">
         The directory, map, downloads and API all read the same published records. Coverage is
         partial: it includes only releases we could verify and clear for publication. The{" "}
-        <Link href="/methodology">methodology</Link> page explains the checks. The{" "}
-        <Link href="/status">status page</Link> shows measured service and ingestion state.
+        <Link href="/methodology">methodology</Link> page explains the checks.
+        {env.statusUrl ? (
+          <>
+            {" "}
+            The <a href={env.statusUrl}>status page</a> shows live uptime for this deployment.
+          </>
+        ) : null}
       </p>
 
       <section className="mt-[40px] max-w-3xl">

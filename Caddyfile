@@ -1,0 +1,56 @@
+:{$PORT} {
+	handle /s/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /static/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /admin* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /overview {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /editor/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /viewer/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /auth/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /push/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /api/v1/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /status-pages* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /incidents* {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /theme.css {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /sign-in-background {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /favicon.ico {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /logo {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /robots.txt {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle /sitemap.xml {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8001
+	}
+}
