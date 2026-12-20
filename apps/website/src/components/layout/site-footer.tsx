@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { env } from "@/lib/env";
+
 const groups = [
   {
     title: "Explore",
@@ -8,7 +10,7 @@ const groups = [
       { href: "/saved", label: "Saved facilities" },
       { href: "/map", label: "3D, 2D & satellite map" },
       { href: "/data", label: "Data & sources" },
-      { href: "/status", label: "Status" },
+      ...(env.statusUrl ? [{ href: env.statusUrl, label: "Status" }] : []),
     ],
   },
   {

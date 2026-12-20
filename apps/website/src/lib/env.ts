@@ -20,6 +20,8 @@ export const env = {
   publicApiUrl,
   /** Normalized public API origin for browser code (trailing slashes removed). */
   browserApiBase: publicApiUrl?.trim().replace(/\/+$/, "") || undefined,
+  /** Public Uppies uptime status page URL; unset hides every Status link. */
+  statusUrl: trimmed(process.env.NEXT_PUBLIC_STATUS_URL),
   basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? "/facilities",
 
   mapTileUrl: process.env.NEXT_PUBLIC_MAP_TILE_URL,

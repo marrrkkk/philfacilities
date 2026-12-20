@@ -11,6 +11,7 @@ import {
   listMonitoring,
   listSources,
 } from "@/lib/api";
+import { env } from "@/lib/env";
 import { coverageScopeLabel, formatDateTime, ingestionRunTone, titleCase } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -149,9 +150,11 @@ export default async function SourcesPage() {
               delete an earlier published release.
             </p>
           </div>
-          <Link href="/status" className="font-ui text-sm font-bold text-primary">
-            Full status page
-          </Link>
+          {env.statusUrl ? (
+            <a href={env.statusUrl} className="font-ui text-sm font-bold text-primary">
+              Full status page
+            </a>
+          ) : null}
         </div>
         {monitoringError ? (
           <Alert tone="warning" className="mt-4">

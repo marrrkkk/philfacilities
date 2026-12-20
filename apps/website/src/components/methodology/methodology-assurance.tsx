@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { DataTable, DocSection, Note } from "@/components/methodology/methodology-doc";
 import { buttonVariants } from "@/components/ui/button";
+import { env } from "@/lib/env";
 import { auditSteps, idempotencyRows, limits, techniques } from "@/lib/methodology";
 import { cn } from "@/lib/utils";
 
@@ -152,9 +153,11 @@ export function MethodologyFooter() {
             <Link href="/sources" className={cn(buttonVariants({ variant: "outline" }))}>
               Sources
             </Link>
-            <Link href="/status" className={cn(buttonVariants({ variant: "outline" }))}>
-              Status
-            </Link>
+            {env.statusUrl ? (
+              <a href={env.statusUrl} className={cn(buttonVariants({ variant: "outline" }))}>
+                Status
+              </a>
+            ) : null}
           </div>
         </div>
       </section>

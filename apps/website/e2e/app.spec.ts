@@ -814,34 +814,6 @@ test.describe("source register", () => {
   });
 });
 
-test.describe("status", () => {
-  test("shows measured service state and identity review counts", async ({ page }) => {
-    await page.goto(route("/status"));
-    await expect(page.getByRole("heading", { name: "Service and data status" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Identity review" })).toBeVisible();
-    await expect(page.getByText(/pending$/).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: "Pending candidates JSON" })).toBeVisible();
-    await expect(page.getByText(/never merged automatically/)).toBeVisible();
-  });
-
-  test("shows latest ingestion runs and per-source run metrics", async ({ page }) => {
-    await page.goto(route("/status"));
-    await expect(
-      page.getByRole("heading", { name: "Latest ingestion runs" }),
-    ).toBeVisible();
-
-    const finished = page.getByRole("region", { name: "Latest ingestion runs" });
-    await expect(finished.getByRole("columnheader", { name: "Report" })).toBeVisible();
-    await expect(finished.getByText("Published", { exact: true }).first()).toBeVisible();
-
-    const monitoring = page.getByRole("region", { name: "Source acquisition monitoring" });
-    await expect(
-      monitoring.getByRole("columnheader", { name: "Latest run" }),
-    ).toBeVisible();
-    await expect(monitoring.getByText(/accepted|Acceptance unknown/).first()).toBeVisible();
-  });
-});
-
 test.describe("keyboard access", () => {
   test("skip link moves focus to the main content", async ({ page }) => {
     await page.goto(route("/"));
@@ -1058,7 +1030,6 @@ test.describe("security headers", () => {
       "/api",
       "/mcp",
       "/sources",
-      "/status",
       "/about",
     ].map(route)) {
       await page.goto(path, { waitUntil: "load" });
@@ -1097,7 +1068,6 @@ test.describe("responsive layout", () => {
       "/data/dictionary",
       "/api",
       "/mcp",
-      "/status",
     ].map(route)) {
       await page.goto(path, { waitUntil: "load" });
       // App Router streams the page after `load`; measuring during the
@@ -1126,7 +1096,6 @@ test.describe("accessibility", () => {
     "/methodology",
     "/api",
     "/mcp",
-    "/status",
   ].map(route)) {
     test(`axe finds no serious or critical violations on ${path}`, async ({ page }) => {
       await page.goto(path, { waitUntil: "load" });
