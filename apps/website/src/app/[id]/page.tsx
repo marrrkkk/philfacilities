@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 
-import { BeforeYouGo } from "@/components/facility/before-you-go";
 import { CapabilityPanel } from "@/components/facility/capability-panel";
 import { CampusHierarchy } from "@/components/facility/campus-hierarchy";
 import { FacilityHeader } from "@/components/facility/facility-header";
@@ -56,7 +55,7 @@ export default async function FacilityPage({ params }: { params: Params }) {
   // Send the browser to the canonical URL so the address bar and shared links
   // match the facility that now holds the evidence.
   if (id !== facility.slug && id !== facility.id) {
-    permanentRedirect(`/facilities/${facility.slug}`);
+    permanentRedirect(`/${facility.slug}`);
   }
 
   // Each optional detail degrades independently: a missing typed profile,
@@ -79,7 +78,6 @@ export default async function FacilityPage({ params }: { params: Params }) {
       <FacilityHeader facility={facility} />
 
       <div className="mt-[30px] space-y-10">
-        {health ? <BeforeYouGo facility={facility} health={health} /> : null}
         {facility.facility_type === "health_facility" ? (
           <CapabilityPanel facilityTypeDetail={facility.health?.facility_type_detail} />
         ) : null}

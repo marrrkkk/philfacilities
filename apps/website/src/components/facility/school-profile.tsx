@@ -36,7 +36,7 @@ export function SchoolProfile({
             <>
               <span className="text-muted-foreground">Inherited from </span>
               <Link
-                href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
+                href={`/${facility.parent.slug ?? facility.parent.id}`}
               >
                 {facility.parent.display_name}
               </Link>
@@ -59,7 +59,7 @@ export function SchoolProfile({
           <DataRow label="CHED HEI code">
             <span className="text-muted-foreground">Inherited from </span>
             <Link
-              href={`/facilities/${facility.parent.slug ?? facility.parent.id}`}
+              href={`/${facility.parent.slug ?? facility.parent.id}`}
             >
               {facility.parent.display_name}
             </Link>

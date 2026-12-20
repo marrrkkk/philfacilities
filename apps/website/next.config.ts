@@ -47,6 +47,15 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
+        // Facility details used to live at app/facilities/[id], rendering as
+        // /facilities/facilities/<slug> under the basePath. They now live at
+        // app/[id]; keep old shared links working.
+        source: "/facilities/facilities/:id",
+        destination: "/facilities/:id",
+        basePath: false,
+        permanent: true,
+      },
+      {
         // Same bare-origin rescue for the directory: hand-typed or stale
         // /directory?sort=relevance&q=... links (e.g. from the pre-fix
         // landing search form) land on the real route instead of a 404.
