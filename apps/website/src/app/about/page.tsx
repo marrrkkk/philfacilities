@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { correctionIssueUrl } from "@/lib/correction";
+import { env } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "About",
