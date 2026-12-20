@@ -26,6 +26,8 @@ jobs:
     env:
       HEROKU_APP: philfacilities-api
       HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+      # Secrets are not available in step `if:` conditions; gate via env.
+      UPPIES_SECRET_SET: ${{ secrets.UPPIES_ADMIN_PASSWORD != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -73,7 +75,7 @@ jobs:
       # account, status page, and monitors when the operator has set the
       # UPPIES_ADMIN_PASSWORD repository secret. Skipped when unset.
       - name: Set up Uppies
-        if: ${{ secrets.UPPIES_ADMIN_PASSWORD != '' }}
+        if: env.UPPIES_SECRET_SET == 'true'
         env:
           UPPIES_ADMIN_PASSWORD: ${{ secrets.UPPIES_ADMIN_PASSWORD }}
         run: |
