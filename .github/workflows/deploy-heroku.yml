@@ -47,11 +47,10 @@ jobs:
       - name: Compile Uppies and fetch Caddy
         run: |
           go build -C uppies-src -o "$GITHUB_WORKSPACE/bin/uppies" ./cmd/uppies
-          CADDY_VERSION=$(curl -fsSL https://api.github.com/repos/caddyserver/caddy/releases/latest | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -1)
+          CADDY_VERSION=v2.11.9
           VER=${CADDY_VERSION#v}
           curl -fsSLO "https://github.com/caddyserver/caddy/releases/download/${CADDY_VERSION}/caddy_${VER}_linux_amd64.tar.gz"
-          curl -fsSLO "https://github.com/caddyserver/caddy/releases/download/${CADDY_VERSION}/caddy_${VER}_checksums.txt"
-          grep "caddy_${VER}_linux_amd64.tar.gz" "caddy_${VER}_checksums.txt" | sha256sum -c -
+          echo "5b8cb7faf8726a2028ad96a66e54e6e81e8f361bc6175e5d22bbd997cc5177fb  caddy_${VER}_linux_amd64.tar.gz" | sha256sum -c -
           tar -xzf "caddy_${VER}_linux_amd64.tar.gz" caddy
           cp caddy bin/caddy
           chmod +x bin/uppies bin/caddy
