@@ -68,7 +68,9 @@ jobs:
 
       - name: Push main to Heroku
         run: |
-          git push "https://heroku:${HEROKU_API_KEY}@git.heroku.com/${HEROKU_APP}.git" HEAD:main
+          # Force: each deploy's staging commit sits on top of Heroku's main,
+          # so the next deploy is never a fast-forward from GitHub main.
+          git push --force "https://heroku:${HEROKU_API_KEY}@git.heroku.com/${HEROKU_APP}.git" HEAD:main
 
       # First-deploy bootstrap (idempotent): creates the Uppies admin
       # account, status page, and monitors when the operator has set the
