@@ -10,6 +10,7 @@ const groups = [
       { href: "/directory", label: "Facility directory" },
       { href: "/map", label: "3D, 2D & satellite map" },
       { href: "/data", label: "Data & sources" },
+      { href: "/stats", label: "Statistics" },
       ...(env.statusUrl ? [{ href: env.statusUrl, label: "Status" }] : []),
     ],
   },
