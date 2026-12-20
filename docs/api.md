@@ -295,7 +295,7 @@ The API covers 18 categories, but the data and typed profiles are asymmetric. Au
 
 ## 12. Correction intake (opt-in, outside `/v1`)
 
-When enabled, the API accepts `POST /intake/corrections`. This is the **only write surface**; it is deliberately outside the read-only `/v1` contract and is documented here, not in `/v1`. `/v1` and MCP remain read-only. A submission creates an internal suggestion and **never changes public data on its own**: see [Data policy](data-policy.md) and [ADR 0010](decisions/0010-correction-intake-and-safe-application.md).
+When enabled, the API accepts `POST /intake/corrections`. This is the **only write surface**; it is deliberately outside the read-only `/v1` contract and is documented here, not in `/v1`. The website itself does not use this endpoint — its Report-a-correction buttons link to the data-correction GitHub issue template instead. `/v1` and MCP remain read-only. A submission creates an internal suggestion and **never changes public data on its own**: see [Data policy](data-policy.md) and [ADR 0010](decisions/0010-correction-intake-and-safe-application.md).
 
 ### Enabling intake
 
