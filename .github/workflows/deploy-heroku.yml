@@ -56,7 +56,7 @@ jobs:
           chmod +x bin/uppies bin/caddy
       - name: Stage binaries for the slug
         run: |
-          git add bin/uppies bin/caddy
+          git add -f bin/uppies bin/caddy
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "ci: stage uppies and caddy binaries" -- bin/uppies bin/caddy
 
       - name: Check deploy secret
